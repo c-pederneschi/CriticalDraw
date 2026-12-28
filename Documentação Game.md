@@ -77,3 +77,22 @@ A ordem exata dos acontecimentos em cada rodada:
 ## 8. Progressão e Meta-game (se aplicável)
 * Como o jogador desbloqueia novas cartas: [Ex.: Recompensa após cada vitória / Pacotes na loja / Crafting].
 * Modos de jogo planejados: [Ex.: Campanha PvE, Ranqueada PvP, Draft].
+
+
+
+_________________
+
+
+ID;Nome;Tipo;Faccao;Custo;Ataque;Vida;Palavras_Chave;Texto_de_Efeito;Raridade;Status;Notas_de_Balanceamento
+C001;Escudeiro Leal;Criatura;Ordem;1;1;3;Provocar;Nenhuma;Comum;Teste;Barreira inicial sólida contra decks agressivos
+C002;Batedor das Sombras;Criatura;Sombra;2;3;1;Investida;Nenhuma;Comum;Ideia;Troca bem com unidades de custo 2 ou 3
+C003;Raio Arcano;Feitico;Arcano;2;0;0;Nenhuma;Cause 3 de dano a qualquer alvo.;Comum;Balanceada;Referência base de custo/dano do jogo
+C004;Golem de Pedra;Criatura;Terra;4;3;5;Provocar, Escudo;Nenhuma;Rara;Teste;Testar se 5 de vida + Escudo está forte demais no turno 4
+C005;Sacerdotisa da Aurora;Criatura;Ordem;3;2;3;Grito de Guerra;Restaure 3 de Vida do seu herói ou de uma unidade aliada.;Rara;Ideia;Boa sinergia com Provocar
+
+
+(#### Dica de 2 abas extras para adicionar na sua planilha:
+
+1.  **Aba** `**Curva_de_Mana**`**:** use fórmulas `=CONT.SE(Cartas!E:E; 1)` para contar quantas cartas de custo 1, 2, 3, 4... você já criou e evitar buracos na progressão.
+    
+2.  **Aba** `**Keywords**`**:** mantenha a lista de palavras-chave separada para poder usar validação de dados (menu suspenso) na coluna `Palavras_Chave`.)
