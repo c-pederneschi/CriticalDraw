@@ -1,0 +1,2 @@
+render.yaml text eol=lf
+site/** -text

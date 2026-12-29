@@ -1,7 +1,9 @@
 // Testes do servidor das salas. Uso: node testes/teste_servidor.js
-const {spawn}=require('child_process'),path=require('path'),net=require('net');
+const {spawn}=require('child_process'),path=require('path'),net=require('net'),fs=require('fs'),os=require('os'),zlib=require('zlib');
 const PORTA=8071,ESPERA=2;
-const s=spawn(process.execPath,[path.join(__dirname,'..','servidor','servidor.js')],{env:{...process.env,PORT:PORTA,ESPERA,SILENCIO:2},stdio:['ignore','pipe','inherit']});
+const PASTA=fs.mkdtempSync(path.join(os.tmpdir(),'criticaldraw-site-'));
+fs.writeFileSync(path.join(PASTA,'index.html'),'<p>jogo</p>');fs.writeFileSync(path.join(PASTA,'a.js'),'original');fs.writeFileSync(path.join(PASTA,'a.js.gz'),zlib.gzipSync('já comprimido'));
+const s=spawn(process.execPath,[path.join(__dirname,'..','servidor','servidor.js')],{env:{...process.env,PORT:PORTA,PASTA,ESPERA,SILENCIO:2},stdio:['ignore','pipe','inherit']});
 let certos=0,falhas=0;
 const conferir=(ok,nome)=>{if(ok)certos++;else{falhas++;console.log('FALHOU:',nome);}};
 const dormir=ms=>new Promise(r=>setTimeout(r,ms));
@@ -24,6 +26,14 @@ async function sala(vagas,gente){
 const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].espera('comecar');};
 (async()=>{
 	await new Promise(r=>s.stdout.once('data',r));
+	{ // páginas
+		const site='http://127.0.0.1:'+PORTA,p=await fetch(site+'/');
+		conferir(p.status===200&&await p.text()==='<p>jogo</p>'&&p.headers.get('content-encoding')==='gzip','entrega a página comprimida');
+		conferir(await(await fetch(site+'/',{headers:{'accept-encoding':'identity'}})).text()==='<p>jogo</p>','entrega sem comprimir a quem não aceita');
+		conferir(await(await fetch(site+'/a.js')).text()==='já comprimido','usa o arquivo comprimido na publicação');
+		const marca=p.headers.get('etag');fs.utimesSync(path.join(PASTA,'index.html'),new Date(),new Date(Date.now()+60000));
+		conferir((await fetch(site+'/',{headers:{'if-none-match':'W/'+marca}})).status===304,'publicar de novo sem mudar não baixa outra vez');
+	}
 	{ // sala de espera
 		const {codigo,c:[j,a]}=await sala(3,2);
 		conferir(/^[2-9A-HJKMNP-TV-Z]{4}$/.test(codigo),'código de 4 letras');
@@ -102,5 +112,5 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir(g.lotado,'uma pessoa só não ocupa todas as salas');
 		conferir(!j.fechada&&s.exitCode===null,'o servidor continua de pé');
 	}
-	console.log(`SERVIDOR: ${certos} certos, ${falhas} falhas`);s.kill();process.exit(falhas?1:0);
+	console.log(`SERVIDOR: ${certos} certos, ${falhas} falhas`);s.kill();fs.rmSync(PASTA,{recursive:true,force:true});process.exit(falhas?1:0);
 })();

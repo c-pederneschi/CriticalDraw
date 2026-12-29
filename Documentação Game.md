@@ -294,7 +294,9 @@ Protótipo em teste. Funciona nos dois modos.
 
 **Como funciona:** todos se conectam a um servidor pequeno, que repassa as mensagens. Quem criou a sala é o juiz e confere cada jogada. O servidor guarda uma cópia da partida, para o juiz também poder voltar.
 
-**Falta:** publicar o servidor na internet. Hoje ele só roda no computador do autor. Também falta testar com dois aparelhos e com um celular.
+✅ **Publicação:** a página do jogo e as salas ficam juntas no Render, no plano grátis. Depois de 15 minutos sem ninguém, o site dorme e leva cerca de 1 minuto para abrir. Cada envio para a branch `claude` publica de novo e fecha as partidas em andamento.
+
+**Falta:** criar a conta e publicar. Também falta testar com dois aparelhos e com um celular.
 
 ### Tela "mesa" no multijogador 💡
 
@@ -327,8 +329,7 @@ Ordem sugerida: testar o protótipo com dois aparelhos no Wi-Fi, depois um celul
 5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4?
 6. Os heróis entram no jogo? Quais?
 7. O multijogador terá uma tela "mesa"? Ver a seção 6.
-8. Onde publicar o servidor das salas?
-9. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
+8. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
 
 ---
 

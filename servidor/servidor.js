@@ -21,30 +21,46 @@ const salas=new Map(),conexoes=new Set();
 
 // --- Páginas ---
 const tipos={'.html':'text/html; charset=utf-8','.js':'text/javascript','.wasm':'application/wasm','.png':'image/png'};
-const prontos=new Map(); // arquivos já comprimidos: a versão de navegador cai de 32 para cerca de 8 MB
-function comprimir(arquivo,info,feito){
+// Cada arquivo é lido e comprimido uma vez só: a versão de navegador cai de 32 para cerca de 10 MB.
+// Se já existir o arquivo com .gz ao lado, feito na publicação, usa ele.
+const prontos=new Map();
+const ler=arquivo=>fs.promises.readFile(arquivo);
+function preparar(arquivo,info){
 	const chave=arquivo+info.mtimeMs;
-	if(prontos.has(chave))return feito(prontos.get(chave));
-	fs.readFile(arquivo,(erro,dados)=>erro?feito(null):zlib.gzip(dados,(e,menor)=>{if(!e)prontos.set(chave,menor);feito(e?null:menor);}));
+	if(!prontos.has(chave)){
+		const pronto=(async()=>{
+			const dados=await ler(arquivo),marca='"'+crypto.createHash('sha1').update(dados).digest('hex')+'"';
+			if(arquivo.endsWith('.png'))return {marca,menor:null};
+			const feito=await fs.promises.stat(arquivo+'.gz').then(g=>g.mtimeMs>=info.mtimeMs,()=>false);
+			return {marca,menor:feito?await ler(arquivo+'.gz'):await new Promise((ok,nao)=>zlib.gzip(dados,(e,m)=>e?nao(e):ok(m)))};
+		})();
+		prontos.set(chave,pronto);
+		pronto.catch(()=>prontos.delete(chave));
+	}
+	return prontos.get(chave);
 }
 const site=http.createServer((pedido,resposta)=>{
 	let nome;
 	try{nome=decodeURIComponent(new URL(pedido.url,'http://x').pathname);}catch{nome='\0';}
 	if(nome.includes('\0')){resposta.writeHead(400);return resposta.end();}
 	const arquivo=path.join(pasta,nome==='/'?'index.html':nome);
-	fs.stat(arquivo,(erro,info)=>{
+	fs.stat(arquivo,async(erro,info)=>{
 		if(erro||!info.isFile()||!arquivo.startsWith(pasta+path.sep)){resposta.writeHead(404);return resposta.end();}
-		const marca='"'+info.size+'-'+Math.round(info.mtimeMs)+'"';
-		const topo={'Content-Type':tipos[path.extname(arquivo)]||'application/octet-stream','Cache-Control':'no-cache',ETag:marca};
-		if(pedido.headers['if-none-match']===marca){resposta.writeHead(304,topo);return resposta.end();}
-		const entregar=dados=>{
-			if(!dados){resposta.writeHead(500);return resposta.end();}
+		try{
+			// A marca vem do conteúdo: publicar de novo não faz ninguém baixar o que não mudou.
+			const {marca,menor}=await preparar(arquivo,info);
+			const topo={'Content-Type':tipos[path.extname(arquivo)]||'application/octet-stream','Cache-Control':'no-cache',ETag:marca,Vary:'Accept-Encoding'};
+			if(String(pedido.headers['if-none-match']||'').includes(marca)){resposta.writeHead(304,topo);return resposta.end();}
+			const comprimido=menor&&/\bgzip\b/.test(pedido.headers['accept-encoding']||'');
+			const dados=comprimido?menor:await ler(arquivo);
+			if(comprimido)topo['Content-Encoding']='gzip';
 			resposta.writeHead(200,{...topo,'Content-Length':dados.length});
 			resposta.end(pedido.method==='HEAD'?undefined:dados);
-		};
-		if(arquivo.endsWith('.png')||!/\bgzip\b/.test(pedido.headers['accept-encoding']||''))return fs.readFile(arquivo,(e,dados)=>entregar(e?null:dados));
-		topo['Content-Encoding']='gzip';
-		comprimir(arquivo,info,entregar);
+		}catch(falha){
+			console.error(falha);
+			if(!resposta.headersSent)resposta.writeHead(500);
+			resposta.end();
+		}
 	});
 });
 

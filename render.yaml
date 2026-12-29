@@ -1,0 +1,22 @@
+# Publicação no Render: a página do jogo e as salas no mesmo servidor, no plano grátis.
+# A pasta site/ é a versão de navegador: node testes/gerar.js Navegador site/index.html
+services:
+  - type: web
+    name: criticaldraw
+    runtime: node
+    plan: free
+    region: virginia
+    branch: claude
+    buildCommand: gzip -9 -k -f site/index.wasm
+    startCommand: node servidor/servidor.js
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ESCUTA
+        value: 0.0.0.0
+      - key: PROXY
+        value: "1"
+      - key: PASTA
+        value: site
