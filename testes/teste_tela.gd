@@ -21,6 +21,7 @@ func _ready() -> void:
 	await _testar_compra_automatica()
 	await _testar_acumulo()
 	await _testar_menu_e_voltar()
+	await _testar_tela_cheia()
 	await _testar_avisos()
 	await _testar_leque()
 	await _testar_dedo()
@@ -527,6 +528,45 @@ func _testar_idiomas_critical() -> void:
 		_conferir(tela.placa_voce.get_combined_minimum_size().y <= tela.placa_voce.size.y, codigo + ": as barras cabem na sua placa")
 		_conferir(tela.linha_adversarios.get_global_rect().end.y <= 148, codigo + ": os painéis não cobrem o registro")
 	TranslationServer.set_locale("pt")
+
+
+## O navegador não existe aqui: confere o lugar do botão e a dica do iPhone.
+func _testar_tela_cheia() -> void:
+	var botao: Button = tela.tela_cheia
+	_conferir(not botao.visible, "no programa não há botão de tela cheia")
+	botao.jeito = "ensina"
+	tela._abrir_menu()
+	await _quadros()
+	_conferir(botao.visible and Rect2(Vector2.ZERO, tela.size).encloses(botao.get_global_rect()), "o botão aparece no menu")
+	_clicar(botao.get_global_rect().get_center())
+	await _quadros()
+	_conferir(botao.dica.visible and Rect2(Vector2.ZERO, tela.size).encloses(botao.dica.get_global_rect()), "a dica cabe na tela: %s" % [botao.dica.get_global_rect()])
+	_clicar(botao.get_global_rect().get_center())
+	_conferir(not botao.dica.visible, "outro toque esconde a dica")
+	for nome in tela.camada.telas:
+		tela.camada._mostrar(nome)
+		await _quadros()
+		if botao.visible:
+			for no in tela.camada.telas[nome].find_children("*", "Button", true, false):
+				_conferir(not no.is_visible_in_tree() or not no.get_global_rect().intersects(botao.get_global_rect()), "o botão não cobre nada em " + nome)
+	tela.pausa = 30.0
+	tela.nova_partida(3, "critical", {"alvo_livre": true, "ajudar_outros": true})
+	await _quadros()
+	_conferir(botao.visible, "o botão aparece na partida")
+	_clicar(botao.get_global_rect().get_center())
+	_conferir(botao.dica.visible, "e recebe o toque na partida")
+	_clicar(botao.get_global_rect().get_center())
+	for no in tela.linha_adversarios.get_children() + tela.mao.get_children() + [tela.botao_menu, tela.info, tela.placa_voce]:
+		_conferir(not no.get_global_rect().intersects(botao.get_global_rect()), "o botão não cobre a mesa: %s" % [no.get_global_rect()])
+	tela._perguntar_desistir()
+	await _quadros()
+	_conferir(not botao.visible, "some atrás de uma pergunta")
+	tela._voltar()
+	await _quadros()
+	_conferir(botao.visible, "e volta depois")
+	botao.jeito = ""
+	tela._abrir_menu()
+	await _quadros()
 
 
 func _conferir_janela(codigo: String) -> void:

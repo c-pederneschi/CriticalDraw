@@ -294,6 +294,8 @@ Protótipo em teste. Funciona nos dois modos.
 
 **Como funciona:** todos se conectam a um servidor pequeno, que repassa as mensagens. Quem criou a sala é o juiz e confere cada jogada. O servidor guarda uma cópia da partida, para o juiz também poder voltar.
 
+✅ **Tela cheia:** no navegador, um botão no canto direito esconde o endereço e as barras. No iPhone, que não deixa sites fazerem isso, ele ensina a pôr o jogo na Tela de Início.
+
 ✅ **Publicação:** o jogo está em `https://criticaldraw.onrender.com`. A página e as salas ficam juntas no Render, no plano grátis. Depois de 15 minutos sem ninguém, o site dorme e leva cerca de 1 minuto para abrir. Cada envio para a branch `claude` publica de novo e fecha as partidas em andamento.
 
 **Falta:** testar com dois aparelhos e com um celular.

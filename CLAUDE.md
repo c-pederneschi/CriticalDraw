@@ -16,6 +16,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/main.gd`: tela do jogo.
 - `scripts/menu.gd`: menu inicial, escolha do modo, ajuda e configurações.
 - `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
+- `scripts/tela_cheia.gd`: botão de tela cheia, só na versão de navegador.
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
 - `scripts/barras.gd`: as barras de vida, energia e escudo.
 - `scripts/leque.gd`: a mão em leque, com mouse, dedo e teclado.
@@ -66,6 +67,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Jogo em segundo plano só conta como queda depois de 1 minuto.
 - Na partida, o botão de sair se chama "Desistir" e pede confirmação.
 - Na sala de espera, cada pessoa pode escrever o próprio apelido.
+- Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
 - Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador.
 - Começar pelo UNO comum e adicionar as novas funções depois.

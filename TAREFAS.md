@@ -73,5 +73,6 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Preparar a página e as salas para o Render.
 - [x] Publicar no Render: `https://criticaldraw.onrender.com`.
 - [x] Pôr o endereço do Render na versão de Windows.
+- [x] Botão de tela cheia no navegador.
 - [ ] Testar com dois aparelhos diferentes.
 - [ ] Testar em um celular.

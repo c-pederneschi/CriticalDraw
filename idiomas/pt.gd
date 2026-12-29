@@ -101,6 +101,9 @@ const TEXTOS := {
 	# Usados em várias telas
 	"MENU": "Menu",
 	"VOLTAR": "Voltar",
+	"TELA_CHEIA": "Tela cheia",
+	"TELA_CHEIA_SAIR": "Sair da tela cheia",
+	"TELA_CHEIA_DICA": "No iPhone: toque em Compartilhar e em \"Adicionar à Tela de Início\". O jogo abre de lá sem as barras.",
 	"DESISTIR": "Desistir",
 	"DESISTIR_PERGUNTA": "Desistir da partida?",
 	"CONTINUAR": "Continuar jogando",

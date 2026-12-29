@@ -101,6 +101,9 @@ const TEXTOS := {
 	# Usados em várias telas
 	"MENU": "Menu",
 	"VOLTAR": "Back",
+	"TELA_CHEIA": "Full screen",
+	"TELA_CHEIA_SAIR": "Exit full screen",
+	"TELA_CHEIA_DICA": "On iPhone: tap Share, then \"Add to Home Screen\". Opened from there, the game has no bars.",
 	"DESISTIR": "Give up",
 	"DESISTIR_PERGUNTA": "Give up this match?",
 	"CONTINUAR": "Keep playing",

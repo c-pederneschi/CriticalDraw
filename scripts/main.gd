@@ -15,6 +15,7 @@ const Barras := preload("res://scripts/barras.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const Rede := preload("res://scripts/rede.gd")
 const Visao := preload("res://scripts/visao.gd")
+const TelaCheia := preload("res://scripts/tela_cheia.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
 const HUMANO := 0
 const LARGURA_PAINEL := 250.0
@@ -68,6 +69,7 @@ var efeitos := Efeitos.new()
 var gire := Label.new()
 var botao_passar := Button.new()
 var botao_menu := Button.new()
+var tela_cheia := TelaCheia.new()  # só aparece no navegador
 var camada: Control = null
 var som := AudioStreamPlayer.new()
 
@@ -77,7 +79,7 @@ func _ready() -> void:
 	theme = Theme.new()
 	theme.default_font_size = 24
 	theme.set_color("font_color", "Label", Desenho.OSSO)
-	for no in [linha_adversarios, dado, mesa, registro, info, contagem, emblema, placa_voce, aviso, mao, botao_passar, botao_menu, efeitos, som, gire]:
+	for no in [linha_adversarios, dado, mesa, registro, info, contagem, emblema, placa_voce, aviso, mao, botao_passar, botao_menu, efeitos, som, gire, tela_cheia]:
 		add_child(no)
 	for no in [mesa, linha_adversarios, placa_voce]:
 		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,6 +104,7 @@ func _ready() -> void:
 	botao_passar.pressed.connect(func(): _agir(regras.comprar if regras.acumulado > 0 else regras.passar))
 	_estilizar(botao_menu, "DESISTIR")
 	botao_menu.pressed.connect(_perguntar_desistir)
+	_estilizar(tela_cheia, "")
 	# Com o aparelho em pé, este aviso cobre tudo.
 	gire.text = "GIRE"
 	gire.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -140,6 +143,24 @@ func _ajustar_tela() -> void:
 	if camada != null and camada.has_meta("voltar"):
 		_fechar_camada()  # a escolha de cor depende da altura da tela
 	_atualizar()
+	tela_cheia.atualizar()
+	_por_tela_cheia()
+
+
+## No canto de cima do menu, ou embaixo do "Desistir" na partida. Some quando cobriria uma janela.
+func _por_tela_cheia() -> void:
+	await get_tree().process_frame  # o menu precisa se arrumar antes
+	var lugar := Rect2(size.x - _margem() - tela_cheia.size.x, 16, tela_cheia.size.x, tela_cheia.size.y)
+	var cabe := true
+	if camada is Menu:
+		cabe = not camada.cobre(lugar.grow(8))
+	elif camada != null:
+		cabe = false
+	elif regras != null:
+		lugar.position.y = botao_menu.get_rect().end.y + 12
+	tela_cheia.move_to_front()  # os cliques seguem esta ordem, e não o z_index
+	tela_cheia.position = lugar.position
+	tela_cheia.visible = tela_cheia.jeito != "" and (cabe or gire.visible)
 
 
 ## O tampo é uma pedra lapidada: as faces saem do dado e vão até as bordas.
@@ -950,6 +971,7 @@ func _abrir_menu(manter_sala := false) -> void:
 	camada.voltar_partida.connect(_voltar_para_a_partida)
 	camada.entrar_na_sala.connect(_entrar_na_sala)
 	camada.sair_da_sala.connect(rede.sair)
+	camada.mostrou.connect(_por_tela_cheia)
 	add_child(camada)
 	gire.move_to_front()
 	_focar()
@@ -1225,6 +1247,7 @@ func _fechar_camada() -> void:
 		barras_voce.gasto = 0.0
 		barras_voce.queue_redraw()
 		_permitir_selecao(true)
+		_por_tela_cheia()
 
 
 ## Com uma janela aberta, o teclado não alcança o que está atrás dela.
@@ -1271,6 +1294,7 @@ func _criar_camada(fundo: Color, embaixo: float) -> VBoxContainer:
 	camada.z_index = 5  # acima da carta levantada da mão
 	add_child(camada)
 	gire.move_to_front()
+	_por_tela_cheia()
 	camada.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var meio := CenterContainer.new()
 	camada.add_child(meio)

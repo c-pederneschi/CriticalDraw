@@ -11,6 +11,7 @@ signal renomear(nome: String)
 signal voltar_partida
 signal entrar_na_sala(codigo: String)
 signal sair_da_sala
+signal mostrou  # trocou de tela
 
 const Carta := preload("res://scripts/carta.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
@@ -132,6 +133,12 @@ func _mostrar(nome: String) -> void:
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
 	get_meta("primeiro").grab_focus(not teclado)
+	mostrou.emit()
+
+
+## Diz se a janela aberta, como a da sala, ocupa esse pedaço da tela.
+func cobre(pedaco: Rect2) -> bool:
+	return telas[atual] is CenterContainer and telas[atual].get_child(0).get_global_rect().intersects(pedaco)
 
 
 # --- Telas ---
