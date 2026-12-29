@@ -76,7 +76,7 @@ const TEXTOS := {
 	"MENU_ESCOLHA_MODO": "Escolha o modo",
 	# "Critical" é o nome do modo: não traduza
 	"MENU_CRITICAL": "Critical",
-	"MENU_CRITICAL_FRASE": "Terá novas cartas especiais, que chegam em breve. Por enquanto, joga igual ao Clássico.",
+	"MENU_CRITICAL_FRASE": "As cartas terão efeitos especiais, que chegam em breve. Por enquanto, joga igual ao Clássico.",
 	"MENU_CLASSICO": "Clássico",
 	"MENU_CLASSICO_FRASE": "Combine cor, número ou símbolo e fique sem cartas primeiro.",
 	"MENU_MODO_CRITICAL": "Modo: Critical",

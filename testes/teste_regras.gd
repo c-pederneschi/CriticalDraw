@@ -54,9 +54,9 @@ func _testar_idiomas() -> void:
 	Idiomas.carregar()
 	var antes := TranslationServer.get_locale()
 	var partes := RegEx.create_from_string("\\{\\w+\\}")
-	var original: Dictionary = Idiomas.LISTA["pt"].TEXTOS
-	for codigo in Idiomas.LISTA:
-		var textos: Dictionary = Idiomas.LISTA[codigo].TEXTOS
+	var original: Dictionary = Idiomas.lista["pt"].TEXTOS
+	for codigo in Idiomas.lista:
+		var textos: Dictionary = Idiomas.lista[codigo].TEXTOS
 		_conferir(textos.keys() == original.keys(), codigo + ": tem as mesmas chaves que o português")
 		for chave in textos:
 			var achadas := []
@@ -79,10 +79,20 @@ func _testar_idiomas() -> void:
 func _testar_baralho() -> void:
 	var cartas := Regras.criar_baralho()
 	_conferir(cartas.size() == 108, "baralho tem 108 cartas")
-	_conferir(cartas.filter(func(c): return c.tipo == Carta.Tipo.NUMERO and c.numero == 0).size() == 4, "4 zeros")
-	_conferir(cartas.filter(func(c): return c.tipo == Carta.Tipo.NUMERO).size() == 76, "76 números")
-	_conferir(cartas.filter(func(c): return c.tipo == Carta.Tipo.MAIS_DOIS).size() == 8, "8 cartas +2")
-	_conferir(cartas.filter(func(c): return c.eh_coringa()).size() == 8, "8 coringas")
+	# Igual ao UNO comum. Conta cada carta por cor, tipo e número.
+	var contagem := {}
+	for c in cartas:
+		var qual := [c.cor, c.tipo, c.numero if c.tipo == Carta.Tipo.NUMERO else -1]
+		contagem[qual] = contagem.get(qual, 0) + 1
+	var esperado := {}
+	for cor in 4:
+		for numero in 10:
+			esperado[[cor, Carta.Tipo.NUMERO, numero]] = 1 if numero == 0 else 2
+		for tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.BLOQUEIO, Carta.Tipo.INVERTER]:
+			esperado[[cor, tipo, -1]] = 2
+	for tipo in [Carta.Tipo.CORINGA, Carta.Tipo.MAIS_QUATRO]:
+		esperado[[4, tipo, -1]] = 4
+	_conferir(contagem == esperado, "cada carta tem a quantidade do UNO comum")
 	var r := Regras.new()
 	r.iniciar(4, 7)
 	_conferir(r.maos.all(func(m): return m.size() == 7), "7 cartas para cada")

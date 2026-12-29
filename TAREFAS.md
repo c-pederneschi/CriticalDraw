@@ -18,7 +18,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 ### Animações
 
 - [x] As cartas voam do monte até a mão, uma depois da outra.
-- [x] A carta jogada gira, bate na mesa e solta uma onda. Cartas especiais soltam faíscas.
+- [x] A carta jogada gira, bate na mesa e solta uma onda. Cartas de ação e coringas soltam faíscas.
 - [x] As setas do sentido giram quando alguém joga um Inverter.
 - [x] O painel de quem foi atingido balança e a tela treme no Critical.
 - [x] O dado rola no fim da partida e cai papel picado na vitória.
@@ -32,9 +32,10 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 ### Idiomas
 
 - [x] Textos separados do código, na pasta `idiomas/`.
+- [x] Idiomas novos reconhecidos sozinhos: basta pôr o arquivo na pasta.
 - [x] Página de configurações com o idioma (português, inglês e espanhol) e o som.
 
 ## A fazer
 
-- [ ] Criar as cartas especiais do modo Critical. Falta decidir quais.
+- [ ] Criar os efeitos especiais do modo Critical nas cartas que já existem. Falta decidir quais.
 - [ ] Ativar o Multijogador.

@@ -32,7 +32,7 @@ Como ler este documento:
 | Modo | Como funciona |
 | :--- | :--- |
 | **Clássico** | ✅ 🎮 O UNO comum, com as regras da seção 3. |
-| **Critical** | ✅ Receberá as cartas especiais (seção 5). 🎮 Enquanto elas não existem, joga igual ao Clássico. |
+| **Critical** | ✅ Terá vida, dano e efeitos especiais (seção 5). 🎮 Enquanto eles não existem, joga igual ao Clássico. |
 
 ---
 
@@ -69,7 +69,7 @@ Mesmo tendo uma carta que serve, você pode preferir comprar 1 do monte.
 
 ## 4. Cartas do Clássico
 
-O baralho tem 108 cartas em quatro cores: vermelho, azul, verde e amarelo.
+✅ 🎮 O baralho é igual ao do UNO comum: 108 cartas em quatro cores: vermelho, azul, verde e amarelo.
 
 | Carta | Quantidade | Efeito |
 | :--- | :--- | :--- |
@@ -96,21 +96,21 @@ Com 2 jogadores, o Inverter funciona como Bloqueio.
 
 ### Decidido ✅
 
+- Vida e dano existem só neste modo. O Clássico continua sendo o UNO comum.
 - O dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
 - Há duas formas de vencer: eliminar todos os adversários ou ficar com 0 cartas primeiro.
 - Se a última carta causar dano, o dano não acontece, porque o jogador já venceu.
 - Texto de efeito: uma frase direta, de até cerca de 12 palavras.
 
-Estas regras foram decididas antes de existirem os dois modos. Elas estão aqui porque o Clássico segue como o UNO comum.
-
 ### Provisório 🟡
 
+- As "cartas especiais" não são cartas novas: são efeitos dados às cartas que já existem. Ideia inicial do autor, pendente de confirmação.
+- Cada jogador começa com 20 pontos de vida. É um valor de teste, para confirmar depois de jogar.
 - Alvo livre: o jogador escolhe quem atacar.
 - O +2 pode causar dano ou dar cartas, dependendo da situação. Falta definir quando acontece cada um.
 
 ### Propostas 💡
 
-- Cada jogador começa com 20 pontos de vida.
 - A mão tem limite de 10 cartas.
 - No máximo 1 Reação por jogada. Reação é uma carta usada fora da sua vez.
 - O escudo recebe o dano antes da vida.
@@ -132,13 +132,13 @@ Estas regras foram decididas antes de existirem os dois modos. Elas estão aqui 
 | Ladino | Cartas de 1 a 3 causam +1 de dano. |
 | Clérigo | Cartas verdes curam +1. |
 
-### Cartas especiais
+### Efeitos especiais
 
-❓ Nenhuma foi definida. Cada carta aprovada entra nesta tabela:
+❓ Nenhum foi definido. Cada efeito aprovado entra nesta tabela:
 
-| Carta | Cor | Quantidade | Efeito (até 12 palavras) | Situação |
-| :--- | :--- | :--- | :--- | :--- |
-| | | | | |
+| Carta que já existe | Cor | Efeito (até 12 palavras) | Situação |
+| :--- | :--- | :--- | :--- |
+| | | | |
 
 ---
 
@@ -171,9 +171,9 @@ Estas palavras são iguais em todos os idiomas.
 
 ## 7. O que falta decidir ❓
 
-1. Quais são as cartas especiais do Critical?
+1. Quais efeitos especiais o Critical terá, e em quais cartas?
 2. Quando o +2 causa dano e quando dá cartas?
-3. Com quanta vida cada jogador começa?
+3. Os 20 pontos de vida funcionam bem? Confirmar depois de jogar.
 4. O jogo usa energia ou só combina cor e número?
 5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4?
 6. Os heróis entram no jogo? Quais?

@@ -277,12 +277,12 @@ func _testar_teclado() -> void:
 
 func _testar_troca_de_idioma() -> void:
 	await _abrir("configuracoes")
-	for codigo in Idiomas.LISTA:
-		await _clicar(Idiomas.LISTA[codigo].NOME)
+	for codigo in Idiomas.lista:
+		await _clicar(Idiomas.lista[codigo].NOME)
 		_conferir(Idiomas.atual() == codigo and tela.camada.atual == "configuracoes", "o botão escolhe %s sem sair da tela" % codigo)
 		var voltar := _botao("VOLTAR")
-		_conferir(voltar != null and voltar.atr(voltar.text) == Idiomas.LISTA[codigo].TEXTOS["VOLTAR"], "os textos mudam para %s" % codigo)
-		for outro in Idiomas.LISTA:
+		_conferir(voltar != null and voltar.atr(voltar.text) == Idiomas.lista[codigo].TEXTOS["VOLTAR"], "os textos mudam para %s" % codigo)
+		for outro in Idiomas.lista:
 			var fundo: StyleBoxFlat = tela.camada.botoes_idioma[outro].get_theme_stylebox("normal")
 			_conferir((fundo.bg_color == Desenho.LATAO) == (outro == codigo), "só o idioma atual fica destacado: %s em %s" % [outro, codigo])
 		# Como se o jogo abrisse de novo: vale o que está no arquivo.
@@ -296,7 +296,7 @@ func _testar_troca_de_idioma() -> void:
 func _testar_tamanhos() -> void:
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 720)
-	for codigo in Idiomas.LISTA:
+	for codigo in Idiomas.lista:
 		TranslationServer.set_locale(codigo)
 		for nome in tela.camada.telas:
 			tela.camada._mostrar(nome)

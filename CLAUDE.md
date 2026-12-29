@@ -9,13 +9,12 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 ## Arquivos
 
 - `Documentação Game.md`: documento oficial do jogo, com o que está decidido, provisório, proposto e em aberto. É a referência principal.
-- `ia.md`: conversa de design que deu origem ao jogo (GDD 0.2). Serve de histórico.
 - `README.md`: notas sobre como estruturar um GDD de jogo de cartas.
 - `TAREFAS.md`: tarefas aprovadas pelo autor, feitas e a fazer.
 - `scripts/regras.gd`: regras da partida, sem nada visual. Funções especiais das cartas entram em `_aplicar_efeito()`.
 - `scripts/main.gd`: tela do jogo.
 - `scripts/menu.gd`: menu inicial, escolha do modo, ajuda e configurações.
-- `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` carrega e troca o idioma.
+- `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
 - `scripts/leque.gd`: a mão em leque, com mouse, dedo e teclado.
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
@@ -27,14 +26,16 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Decidido
 
-- O dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
-- Vence quem eliminar todos os adversários ou esvaziar a mão primeiro (ficar com 0 cartas).
+- Vida e dano existem só no modo Critical. O Clássico continua sendo o UNO comum.
+- O baralho do Clássico é igual ao do UNO comum: 108 cartas.
+- No Critical, o dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
+- Vence quem esvaziar a mão primeiro (ficar com 0 cartas). No Critical, também vence quem eliminar todos os adversários.
 - Quem joga a última carta vence na hora: se ela causar dano, o dano não acontece.
 - O +2 acumula: quem recebe pode responder com outro +2 de qualquer cor; quem não responde compra tudo e perde a vez.
-- O +4 pode ser jogado a qualquer momento e não acumula.
+- O +4 pode ser jogado a qualquer momento. Não acumula e ninguém pode respondê-lo.
 - Se nenhuma carta servir, o jogo compra 1 automaticamente. Se a comprada servir, a pessoa escolhe jogar ou passar.
 - O jogo avisa sozinho quando alguém fica com 1 carta.
-- Dois modos. Clássico: o UNO como está hoje. Critical: receberá as cartas especiais; enquanto elas não existem, joga igual ao Clássico.
+- Dois modos. Clássico: o UNO como está hoje. Critical: terá vida, dano e efeitos especiais; enquanto eles não existem, joga igual ao Clássico.
 - Menu: Jogar, depois Um jogador ou Multijogador (desativado por enquanto), depois o modo e o número de adversários.
 - Avisos flutuantes no meio da tela: Draw (compra automática), Critical (alguém com 1 carta), +2, +4, Block e Reverse.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
@@ -43,12 +44,14 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Provisório
 
+- As "cartas especiais" do Critical não são cartas novas: são efeitos dados às cartas que já existem. Ideia inicial do autor, pendente de confirmação.
+- No Critical, cada jogador começa com 20 pontos de vida. Valor de teste, para confirmar depois de jogar.
 - Alvo livre: o jogador escolhe quem atacar. Ainda em estudo.
 - O "+2" pode causar dano ou dar cartas, dependendo da situação. Falta definir a condição.
 
 ### Proposto, ainda não confirmado
 
-- 2 a 4 jogadores, partidas de 10 a 20 minutos, 20 PV, mão inicial de 7 cartas (limite 10).
+- 2 a 4 jogadores, partidas de 10 a 20 minutos, mão inicial de 7 cartas (limite 10).
 - Uma carta por turno, combinando cor ou valor com o topo do descarte. Quem não joga compra 1.
 - No máximo 1 Reação por jogada.
 - Cores: Vermelho (ataque), Azul (controle), Verde (cura), Amarelo (velocidade), Coringa.
@@ -56,7 +59,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Em aberto
 
-- Quais são as cartas especiais do modo Critical.
+- Quais efeitos especiais o Critical terá e em quais cartas.
 - Usar energia ou só combinar cor/valor.
 - Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4.
 

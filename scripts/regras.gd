@@ -11,7 +11,7 @@ const Carta := preload("res://scripts/carta.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const CARTAS_INICIAIS := 7
 const CLASSICO := "classico"
-const CRITICAL := "critical"  # terá as cartas especiais; por enquanto joga igual ao clássico
+const CRITICAL := "critical"  # terá efeitos especiais nas cartas; por enquanto joga igual ao clássico
 
 var modo := CLASSICO
 var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda"]

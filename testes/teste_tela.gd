@@ -326,7 +326,7 @@ func _mostrar_situacoes() -> void:
 
 ## Em cada idioma, os textos da mesa cabem no lugar deles.
 func _testar_idiomas_na_mesa() -> void:
-	for codigo in tela.Idiomas.LISTA:
+	for codigo in tela.Idiomas.lista:
 		TranslationServer.set_locale(codigo)
 		await _preparar(_vinte_cartas())
 		tela.regras.acumulado = 12

@@ -155,8 +155,8 @@ func _criar_configuracoes() -> void:
 	linha.add_theme_constant_override("h_separation", 16)
 	linha.add_theme_constant_override("v_separation", 16)
 	coluna.add_child(linha)
-	for codigo in Idiomas.LISTA:
-		botoes_idioma[codigo] = _criar_botao(linha, Idiomas.LISTA[codigo].NOME, _escolher_idioma.bind(codigo), Vector2(190, 70))
+	for codigo in Idiomas.lista:
+		botoes_idioma[codigo] = _criar_botao(linha, Idiomas.lista[codigo].NOME, _escolher_idioma.bind(codigo), Vector2(190, 70))
 	_marcar_idioma()
 	botao_som = _criar_botao(coluna, "", _trocar_som, Vector2(360, 70))
 	_escrever_som()
