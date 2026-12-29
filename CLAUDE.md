@@ -23,6 +23,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/robo.gd`: decisões dos adversários do computador.
 - `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`) e do menu (`teste_menu.tscn`).
 - `testes/montar.js`: monta o jogo e os testes para abrir no navegador. Precisa de `build/base.html`, que fica só neste computador.
+- `testes/gerar.js`: gera o jogo com o Godot instalado, como em `node testes/gerar.js Windows build/CriticalDraw.exe`. Os modelos de cada plataforma ficam em `export_presets.cfg`.
 
 ## Regras do jogo
 
