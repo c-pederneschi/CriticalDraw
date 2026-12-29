@@ -289,7 +289,7 @@ Na sua vez, o contorno mostra o que dá para fazer:
 
 | Contorno | O que quer dizer |
 | :--- | :--- |
-| Brilho azul | A carta serve e você tem energia para usar o efeito |
+| Brilho azul, que pulsa com uma luz correndo em volta | A carta serve e você tem energia para usar o efeito |
 | Dourado | A carta serve, sem efeito para pagar agora |
 | Carta escura | A carta não serve |
 

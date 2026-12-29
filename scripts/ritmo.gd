@@ -16,3 +16,5 @@ const BARRA := 0.9  # as barras de vida, energia e escudo mudam
 const FIM := 0.8  # a última carta chega à mesa antes da janela final
 const ROLAR_VEZ := 0.9  # o D20 da energia, no começo da vez
 const RESPIRO := 0.7  # entre a energia e a jogada do computador
+const PULSO := 2.4  # o brilho azul das cartas cresce e diminui
+const VOLTA := 3.2  # a luz dá uma volta na carta

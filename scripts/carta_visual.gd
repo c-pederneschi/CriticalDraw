@@ -3,6 +3,7 @@ extends Button
 
 const Carta := preload("res://scripts/carta.gd")
 const Desenho := preload("res://scripts/desenho.gd")
+const Ritmo := preload("res://scripts/ritmo.gd")
 const TAMANHO := Vector2(112, 160)
 const CORTE := 14
 
@@ -12,6 +13,55 @@ var sombra := 0.0  # 0 é acesa; perto de 1 é quase apagada
 var pilha := 0  # cartas que aparecem embaixo desta
 var destaque := false  # contorno aceso: esta carta pode ser usada
 var com_efeito := false  # brilho azul: há energia para usar o efeito dela agora
+
+
+## O brilho azul: pulsa devagar, com duas luzes correndo em volta. Só ele é redesenhado, e não a carta.
+class Brilho extends Control:
+	const PEDACOS := 72
+	var caminho := PackedVector2Array()
+	var andado := PackedFloat32Array()  # de 0 a 1, quanto da volta já passou em cada ponto
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		show_behind_parent = true
+		var a := Rect2(Vector2.ZERO, TAMANHO).grow(6)
+		var c := CORTE + 3.0
+		var cantos := [Vector2(a.position.x + c, a.position.y), Vector2(a.end.x - c, a.position.y), Vector2(a.end.x, a.position.y + c), Vector2(a.end.x, a.end.y - c),
+			Vector2(a.end.x - c, a.end.y), Vector2(a.position.x + c, a.end.y), Vector2(a.position.x, a.end.y - c), Vector2(a.position.x, a.position.y + c)]
+		var curva := Curve2D.new()
+		for canto in cantos + [cantos[0]]:
+			curva.add_point(canto)
+		for i in PEDACOS + 1:
+			andado.append(float(i) / PEDACOS)
+			caminho.append(curva.sample_baked(curva.get_baked_length() * i / PEDACOS))
+
+	func _process(_tempo: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+
+	## O relógio é o mesmo para todas as cartas, para a luz não pular quando a mão muda.
+	func _draw() -> void:
+		var agora := Time.get_ticks_msec() / 1000.0
+		var pulso := 0.5 + 0.5 * sin(agora * TAU / Ritmo.PULSO)
+		var area := Rect2(Vector2.ZERO, TAMANHO)
+		for i in 5:  # mais forte perto da carta
+			var forca := (0.17 + i * 0.07) * lerpf(0.65, 1.15, pulso)
+			draw_style_box(Desenho.placa(Color(Desenho.MANA, forca), CORTE + 8 - i), area.grow(lerpf(15, 20, pulso) - i * 2.8))
+		draw_style_box(Desenho.placa(Desenho.MANA, CORTE + 1), area.grow(5))
+		var largas := PackedColorArray()
+		var finas := PackedColorArray()
+		for ponto in andado:
+			var atras := fposmod(agora / Ritmo.VOLTA - ponto, 0.5) * 2  # 0 é a ponta da luz; depois vem a cauda
+			var luz := pow(1.0 - atras, 4)
+			largas.append(Color(Desenho.MANA.lightened(0.4), luz * 0.55))
+			finas.append(Color(Color.WHITE, luz))
+		draw_polyline_colors(caminho, largas, 13)
+		draw_polyline_colors(caminho, finas, 4.5, true)
+
+
+func _ready() -> void:
+	if com_efeito:
+		add_child(Brilho.new())
 
 
 func configurar(nova_carta: Carta, esta_virada := false, nova_sombra := 0.0) -> void:
@@ -33,14 +83,11 @@ func _draw() -> void:
 		_placa(Rect2(Vector2(-4, 4) * i, TAMANHO).grow(-2), Desenho.LATAO.darkened(0.35), CORTE - 1)
 	if pilha == 0:
 		_placa(Rect2(Vector2(0, 5), TAMANHO), Color(0, 0, 0, 0.35), CORTE)
-	if com_efeito:
-		for i in 5:  # mais forte perto da carta
-			_placa(area.grow(18 - i * 2.8), Color(Desenho.MANA, 0.17 + i * 0.07), CORTE + 8 - i)
 	if has_focus(true):
 		_placa(area.grow(6), Color.WHITE, CORTE + 3)
 		_placa(area.grow(2), Desenho.NOITE, CORTE + 1)
-	elif destaque:
-		_placa(area.grow(5 if com_efeito else 3), Desenho.MANA if com_efeito else Desenho.LUZ, CORTE + 1)
+	elif destaque and not com_efeito:
+		_placa(area.grow(3), Desenho.LUZ, CORTE + 1)
 	_placa(area, Desenho.LATAO if virada else Desenho.OSSO, CORTE)
 	if virada:
 		_verso(area.grow(-4))
