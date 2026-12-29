@@ -28,6 +28,8 @@ func _ready() -> void:
 	_testar_vitoria()
 	_testar_partidas_completas()
 	_testar_classico_sem_efeitos()
+	_testar_sucesso_e_falha()
+	_testar_dado_da_vez()
 	_testar_efeitos_de_numero()
 	_testar_alvo_livre()
 	_testar_energia()
@@ -301,6 +303,7 @@ func _mesa_critical(jogadores: int, cartas: Array) -> Regras:
 	var r := Regras.new()
 	r.modo = Regras.CRITICAL
 	r.iniciar(jogadores, 1)
+	r.dado_fixo = 10  # sem Sucesso nem Falha
 	for j in jogadores:
 		r.maos[j] = [_num(AMARELO, 1), _num(AMARELO, 1)]
 		r.energia[j] = Numeros.CUSTO * 2
@@ -313,8 +316,46 @@ func _mesa_critical(jogadores: int, cartas: Array) -> Regras:
 ## Guarda cada D20 que rolou: [dado, bônus, tipo, jogador].
 func _dados(r: Regras) -> Array:
 	var vistos := []
-	r.rolou.connect(func(d20, bonus, tipo, jogador): vistos.append([d20, bonus, tipo, jogador]))
+	r.rolou.connect(func(d20, bonus, tipo, jogador):
+		if tipo != "vez":  # o do começo da vez tem o seu próprio teste
+			vistos.append([d20, bonus, tipo, jogador]))
 	return vistos
+
+
+## No 20 e no 1, cada cor tem a sua surpresa.
+func _testar_sucesso_e_falha() -> void:
+	# O jogador 0 joga no 2, e o próximo é o 1. Cor, dado, vida e escudo de cada um, quem o aviso mostra
+	for caso in [
+		[VERMELHO, 20, [30, 30, 5], [10, 10, 10], 2], [VERMELHO, 1, [30, 30, 30], [4, 10, 10], 0],
+		[VERDE, 20, [30, 30, 40], [10, 10, 10], 2], [VERDE, 1, [30, 36, 30], [10, 10, 10], 1],
+		[AMARELO, 20, [30, 30, 30], [10, 10, 40], 2], [AMARELO, 1, [30, 30, 30], [0, 10, 10], 0],
+	]:
+		var carta := _num(caso[0], 5)
+		var r := _mesa_critical(3, [carta])
+		r.cor_ativa = caso[0]
+		r.vida = [30, 30, 30]
+		r.escudo = [10, 10, 10]
+		r.dado_fixo = caso[1]
+		var dados := _dados(r)
+		r.jogar(carta, -1, 2)
+		_conferir(r.vida == caso[2] and r.escudo == caso[3], "%s com %d no dado: vida %s, escudo %s" % [carta.nome(), caso[1], r.vida, r.escudo])
+		_conferir(dados == [[caso[1], 5, ["dano", "energia", "vida", "escudo"][caso[0]], caso[4]]] and r.vez == 1, "o dado avisa quem recebeu: %s" % [dados])
+	for caso in [[20, Numeros.ENERGIA_MAXIMA], [1, 0]]:
+		var azul := _num(AZUL, 5)
+		var r := _mesa_critical(3, [azul])
+		r.cor_ativa = AZUL
+		r.dado_fixo = caso[0]
+		r.jogar(azul)
+		_conferir(r.energia[0] == caso[1], "azul com %d no dado: energia %d" % [caso[0], r.energia[0]])
+	var ataque := _num(VERMELHO, 5)
+	var r := _mesa_critical(2, [ataque])
+	r.vida[0] = 3
+	r.dado_fixo = 1
+	r.jogar(ataque, -1, 1)
+	_conferir(r.vencedor == 1 and r.vida[1] == Numeros.VIDA, "a Falha da vermelha pode eliminar quem jogou")
+	for tipo in ["dano", "vida", "escudo", "energia"]:
+		for dado in [1, 10, 20]:
+			_conferir(Idiomas.texto(Regras.chave_do_dado(dado, tipo)) != Regras.chave_do_dado(dado, tipo), "há frase para %s com %d" % [tipo, dado])
 
 
 func _testar_classico_sem_efeitos() -> void:
@@ -395,7 +436,46 @@ func _testar_energia() -> void:
 	r = _mesa_critical(2, [_num(VERMELHO, 1)])
 	r.energia = [0, 4]
 	r.jogar(r.maos[0][-1])
-	_conferir(r.energia[1] == 4 + Numeros.ENERGIA_POR_VEZ, "cada um ganha energia quando chega a sua vez")
+	_conferir(r.energia[1] == 14, "cada um rola um D20 de energia quando chega a sua vez")
+
+
+func _testar_dado_da_vez() -> void:
+	for numero in [1, 13, 20]:
+		var um := _num(VERMELHO, 1)
+		var r := _mesa_critical(3, [um])
+		r.energia = [15, 15, 15]
+		r.rolar_sozinho = false
+		r.dado_fixo = numero
+		var rolagens := []
+		r.rolou.connect(func(d20, bonus, tipo, jogador): rolagens.append([d20, bonus, tipo, jogador]))
+		r.jogar(um)
+		_conferir(r.vez == 1 and r.falta_rolar and rolagens.is_empty() and r.energia[1] == 15, "a vez começa antes do dado")
+		r.maos[1].append(um)
+		_conferir(not r.jogar(um) and not r.comprar(), "sem rolar, não dá para jogar nem comprar")
+		r.rolar_vez()
+		_conferir(rolagens == [[numero, 0, "vez", 1]] and r.falta_rolar and r.energia[1] == 15, "o dado rola sem modificador")
+		r.rolar_vez()
+		_conferir(not r.falta_rolar and r.energia == [15, 15 + numero, 15], "a energia sobe %d, sem Sucesso nem Falha" % numero)
+		r.rolar_vez()
+		_conferir(r.energia[1] == 15 + numero and r.jogar(um), "rola uma vez só, e depois joga")
+	# Quem perde a vez não rola.
+	for tipo in [Carta.Tipo.BLOQUEIO, Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO]:
+		var carta := Carta.new(4 if tipo == Carta.Tipo.MAIS_QUATRO else VERMELHO, tipo)
+		var r := _mesa_critical(3, [carta])
+		r.energia = [15, 15, 15]
+		r.jogar(carta, AMARELO if carta.eh_coringa() else -1)
+		_conferir(r.vez == 2 and r.energia == [15, 15, 25], "quem perde a vez não rola: " + carta.nome())
+	# Quem pode responder à pilha rola antes de responder.
+	var dois := Carta.new(VERMELHO, Carta.Tipo.MAIS_DOIS)
+	var r := _mesa_critical(3, [dois])
+	r.maos[1].append(Carta.new(AZUL, Carta.Tipo.MAIS_DOIS))
+	r.rolar_sozinho = false
+	r.jogar(dois)
+	_conferir(r.vez == 1 and r.falta_rolar and r.acumulado == 2, "quem pode responder ao +2 fica na vez e rola")
+	var classico := _mesa(2, [_num(VERMELHO, 1), _num(AZUL, 1)])
+	classico.rolar_sozinho = false
+	classico.jogar(classico.maos[0][0])
+	_conferir(not classico.falta_rolar, "no Clássico ninguém rola")
 
 
 func _testar_comprar_no_critical() -> void:
@@ -411,8 +491,9 @@ func _testar_comprar_no_critical() -> void:
 	_conferir(avisos == ["+2"], "quem compra em seguida não recebe o aviso de 1 carta")
 	r = Regras.new()
 	r.modo = Regras.CRITICAL
+	r.dado_fixo = 10
 	r.iniciar(3, 1)
-	_conferir(r.energia == [13, 10, 10], "a primeira vez também dá energia")
+	_conferir(r.energia == [20, 10, 10], "a primeira vez também dá energia")
 	r = _mesa_critical(3, [dois])
 	r.acumulado = 4
 	r.energia[0] = 29

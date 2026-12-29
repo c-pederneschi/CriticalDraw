@@ -629,7 +629,7 @@ func _criar_ajuda_critical() -> void:
 	esquerda.add_child(barras)
 	for frase in ["MENU_BARRA_VIDA", "MENU_BARRA_ENERGIA", "MENU_BARRA_ESCUDO", "MENU_CRITICAL_ESCOLHA", "MENU_CRITICAL_DADO", "MENU_CRITICAL_VENCER"]:
 		esquerda.add_child(_criar_frase(frase, 480))
-	var direita := _criar_lado(lados, "MENU_OS_EFEITOS", 14)
+	var direita := _criar_lado(lados, "MENU_OS_EFEITOS", 8)
 	for frase in ["VERMELHA", "AZUL", "VERDE", "AMARELA", "MAIS_DOIS", "CORINGA", "BLOQUEIO", "INVERTER"]:
 		direita.add_child(_criar_frase("MENU_EFEITO_" + frase, 480))
 

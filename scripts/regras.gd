@@ -11,6 +11,7 @@ signal contou(chave: String, jogador: int, dados: Dictionary)
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
 ## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
+## "vez" é a energia do começo da vez.
 signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
 
 const Carta := preload("res://scripts/carta.gd")
@@ -32,6 +33,10 @@ var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
 var sorteio := RandomNumberGenerator.new()
+var rolar_sozinho := true  # a tela desliga, para mostrar o dado antes da jogada
+var falta_rolar := false  # quem está na vez ainda não recebeu a energia, e por isso não joga
+var dado_da_vez := 0  # o dado já rolou, mas a energia ainda não entrou
+var dado_fixo := 0  # nos testes, o número que o D20 vai tirar
 # Só no Critical. Cada lista tem um valor por jogador.
 var vida: Array = []
 var escudo: Array = []
@@ -88,12 +93,13 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	vida = []
 	escudo = []
 	energia = []
+	falta_rolar = false
 	if modo == CRITICAL:
 		for jogador in jogadores:
 			vida.append(Numeros.VIDA)
 			escudo.append(Numeros.ESCUDO_INICIAL)
 			energia.append(Numeros.ENERGIA_INICIAL)
-		energia[vez] += Numeros.ENERGIA_POR_VEZ  # a primeira vez também conta
+		_comecar_vez()
 
 
 func topo() -> Carta:
@@ -140,7 +146,7 @@ func cartas_jogaveis() -> Array:
 ## No Critical, um alvo gasta energia e ativa o efeito especial (veja alvos()).
 ## "eu_compro" vale para o +4 com efeito: você compra 4 no lugar do próximo.
 func jogar(carta: Carta, cor_escolhida := -1, alvo := -1, eu_compro := false) -> bool:
-	if not pode_jogar(carta):
+	if falta_rolar or not pode_jogar(carta):
 		return false
 	if carta.eh_coringa() and (cor_escolhida < 0 or cor_escolhida > 3):
 		return false
@@ -176,7 +182,7 @@ func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
 
 
 func comprar() -> bool:
-	if vencedor >= 0 or not pendente.is_empty() or comprada != null:
+	if falta_rolar or vencedor >= 0 or not pendente.is_empty() or comprada != null:
 		return false
 	if acumulado > 0:
 		_receber_acumulado()
@@ -227,8 +233,9 @@ func _aplicar_efeito(carta: Carta) -> void:
 			# O próximo pode responder com outro +2. Se não tiver, compra tudo.
 			acumulado += 2
 			destaque.emit("+2", proximo(), acumulado)
-			_avancar(1)
-			if cartas_jogaveis().is_empty():
+			var responde: bool = maos[proximo()].any(func(c): return c.tipo == Carta.Tipo.MAIS_DOIS)
+			_avancar(1, responde)
+			if not responde:
 				_receber_acumulado()
 		Carta.Tipo.MAIS_QUATRO:
 			destaque.emit("+4", proximo(), 4)
@@ -260,11 +267,39 @@ func _comprar_e_perder_vez(quantidade: int) -> void:
 	_avancar(2)
 
 
-func _avancar(passos: int) -> void:
+## "joga" é falso para quem só compra a pilha e perde a vez.
+func _avancar(passos: int, joga := true) -> void:
 	vez = proximo(passos)
 	comprada = null
-	if modo == CRITICAL:
-		_somar(energia, vez, Numeros.ENERGIA_POR_VEZ, Numeros.ENERGIA_MAXIMA)
+	if modo == CRITICAL and joga:
+		_comecar_vez()
+
+
+## No Critical, a vez começa com um D20 sem modificador, que recupera energia.
+func _comecar_vez() -> void:
+	falta_rolar = true
+	dado_da_vez = 0
+	if rolar_sozinho:
+		rolar_vez()
+		rolar_vez()
+
+
+## Na primeira chamada o dado rola. Na segunda a energia entra, e a pessoa já pode jogar.
+## Aqui o 20 e o 1 são números comuns.
+func rolar_vez() -> void:
+	if not falta_rolar:
+		return
+	if dado_da_vez == 0:
+		dado_da_vez = _d20()
+		rolou.emit(dado_da_vez, 0, "vez", vez)
+		return
+	_somar(energia, vez, dado_da_vez, Numeros.ENERGIA_MAXIMA)
+	falta_rolar = false
+	dado_da_vez = 0
+
+
+func _d20() -> int:
+	return dado_fixo if dado_fixo > 0 else sorteio.randi_range(1, Numeros.LADOS_DO_DADO)
 
 
 func _dar_cartas(jogador: int, quantidade: int) -> Array:
@@ -414,13 +449,7 @@ func _resolver() -> void:
 	if carta.tipo == Carta.Tipo.CORINGA:
 		_quebrar_escudo(alvo)
 	else:
-		match carta.cor:
-			Carta.Cor.VERMELHO:
-				_causar_dano(alvo, _rolar(carta, "dano", alvo))
-			Carta.Cor.VERDE:
-				_somar(vida, alvo, _rolar(carta, "vida", alvo), Numeros.VIDA)
-			Carta.Cor.AMARELO:
-				_somar(escudo, alvo, _rolar(carta, "escudo", alvo), Numeros.ESCUDO_MAXIMO)
+		_usar_dado(carta, ["dano", "energia", "vida", "escudo"][carta.cor], alvo, vez)
 	if vencedor < 0:
 		_avancar(1)
 
@@ -428,26 +457,51 @@ func _resolver() -> void:
 ## Toda carta azul carrega energia, sem escolha e de graça.
 func _carregar_energia(carta: Carta, jogador: int) -> void:
 	if modo == CRITICAL and carta.cor == Carta.Cor.AZUL:
-		_somar(energia, jogador, _rolar(carta, "energia", jogador), Numeros.ENERGIA_MAXIMA)
+		_usar_dado(carta, "energia", jogador, jogador)
 
 
-## D20, mais o número da carta quando ela tem número.
-func _rolar(carta: Carta, tipo: String, jogador: int) -> int:
-	var dado := sorteio.randi_range(1, Numeros.LADOS_DO_DADO)
+## Rola o D20, soma o número da carta e faz o efeito. "dono" é quem jogou a carta.
+## O 20 é um Sucesso e o 1 é uma Falha: cada cor tem a sua surpresa.
+func _usar_dado(carta: Carta, tipo: String, alvo: int, dono: int) -> void:
+	var dado := _d20()
 	var bonus := carta.numero if carta.tipo == Carta.Tipo.NUMERO else 0
-	rolou.emit(dado, bonus, tipo, jogador)
-	_contar("ROLOU_" + tipo.to_upper(), jogador, {"total": dado + bonus})
-	return dado + bonus
+	var total := dado + bonus
+	var sucesso := dado == Numeros.SUCESSO
+	var falha := dado == Numeros.FALHA
+	if falha:
+		alvo = proximo() if tipo == "vida" else dono
+	rolou.emit(dado, bonus, tipo, alvo)
+	_contar(chave_do_dado(dado, tipo), alvo, {"total": total})
+	match tipo:
+		"dano":
+			_causar_dano(alvo, total, sucesso)
+		"vida":
+			_somar(vida, alvo, Numeros.VIDA if sucesso else total, Numeros.VIDA)
+		"escudo":
+			_somar(escudo, alvo, _ou_tudo(total, sucesso, falha, Numeros.ESCUDO_MAXIMO), Numeros.ESCUDO_MAXIMO)
+		"energia":
+			_somar(energia, alvo, _ou_tudo(total, sucesso, falha, Numeros.ENERGIA_MAXIMA), Numeros.ENERGIA_MAXIMA)
+
+
+## Enche a barra no Sucesso e esvazia na Falha.
+func _ou_tudo(total: int, sucesso: bool, falha: bool, maximo: int) -> int:
+	return maximo if sucesso else (-maximo if falha else total)
+
+
+## A frase que conta o que o dado fez.
+static func chave_do_dado(dado: int, tipo: String) -> String:
+	var comeco := "SUCESSO_" if dado == Numeros.SUCESSO else ("FALHA_" if dado == Numeros.FALHA else "ROLOU_")
+	return comeco + tipo.to_upper()
 
 
 func _somar(barra: Array, jogador: int, quanto: int, maximo: int) -> void:
-	barra[jogador] = mini(barra[jogador] + quanto, maximo)
+	barra[jogador] = clampi(barra[jogador] + quanto, 0, maximo)
 
 
-## O escudo recebe o dano antes da vida.
-func _causar_dano(jogador: int, dano: int) -> void:
+## O escudo recebe o dano antes da vida, menos quando o dano vai "direto".
+func _causar_dano(jogador: int, dano: int, direto := false) -> void:
 	ultimo_ferido = jogador
-	var no_escudo := mini(dano, escudo[jogador])
+	var no_escudo := 0 if direto else mini(dano, escudo[jogador])
 	escudo[jogador] -= no_escudo
 	vida[jogador] = maxi(0, vida[jogador] - (dano - no_escudo))
 	if vida[jogador] > 0:

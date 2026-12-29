@@ -114,7 +114,7 @@ Cada jogador tem três barras. Os jogadores veem as barras, mas não os números
 | Barra | Cor | Para que serve | Como enche |
 | :--- | :--- | :--- | :--- |
 | Vida | Vermelha | Quem fica sem vida é eliminado. | Cartas verdes |
-| Energia | Azul | É gasta para ativar efeitos. | Cartas azuis e um pouco a cada vez sua |
+| Energia | Azul | É gasta para ativar efeitos. | Cartas azuis e um D20 no começo da sua vez |
 | Escudo | Amarela | Recebe o dano antes da vida. | Cartas amarelas |
 
 #### Usar ou não o efeito
@@ -142,7 +142,16 @@ Cada jogador tem três barras. Os jogadores veem as barras, mas não os números
 - Pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez.
 - O custo em energia cresce com o tamanho da pilha.
 
-#### O dado
+#### O dado da vez
+
+Cada vez começa com um D20 sem modificador. O número que sair é a energia que a pessoa recupera. Depois ela joga. 🎮
+
+- O dado rola sozinho, ao lado da placa de quem está na vez.
+- As cartas só acendem depois que a energia entra.
+- Quem perde a vez (Block, +4, ou +2 sem resposta) não rola.
+- 🟡 Aqui o 20 e o 1 são números comuns, sem Sucesso nem Falha.
+
+#### O dado das cartas
 
 | Carta | O que rola |
 | :--- | :--- |
@@ -151,6 +160,22 @@ Cada jogador tem três barras. Os jogadores veem as barras, mas não os números
 | Outras cartas | Não rola |
 
 Nas vermelhas, verdes e amarelas de número, o dado só rola se o efeito for ativado. Carta maior tem mais força, mas a sorte conta.
+
+#### Sucesso e Falha
+
+O 20 e o 1 do dado têm uma surpresa em cada cor. 🎮
+
+| Carta | 20: Sucesso | 1: Falha |
+| :--- | :--- | :--- |
+| Vermelha | O dano ignora o escudo | O dano acerta você |
+| Verde | Cura toda a vida | A cura vai para o próximo jogador |
+| Amarela | Enche o escudo | Seu escudo quebra |
+| Azul | Enche a energia | Você perde toda a energia |
+
+- O dado rola na cor da carta e mostra o número. Só depois ele se transforma: dourado com faíscas no 20, cinza e rachado no 1.
+- "Você" é quem jogou a carta, mesmo que o alvo seja outro.
+- O dano da Falha pode eliminar quem jogou. O escudo ainda protege.
+- Vale também para as azuis sem número e para as usadas como resposta.
 
 #### Outros detalhes
 
@@ -172,7 +197,7 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 | Energia no começo | 10 |
 | Escudo no começo | 0 |
 | Máximo de energia e de escudo | 40 |
-| Energia ganha a cada vez | 3 |
+| Energia ganha a cada vez | D20 (em média, 10,5) |
 | Custo de cada efeito | 10 |
 | Custo do +2 em uma pilha | 10 para cada +2 dela, contando o seu |
 
@@ -182,9 +207,9 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 
 | Jogadores | Terminam por eliminação |
 | :--- | :--- |
-| 2 | 18% |
+| 2 | 35% |
 | 3 | 4% |
-| 4 | menos de 1% |
+| 4 | 3% |
 
 #### O que a primeira simulação mostrou sobre D20 + número
 
@@ -260,6 +285,16 @@ As cartas abrem em leque.
 - **Mouse:** a carta apontada sobe e as 3 de cada lado se afastam. O clique joga.
 - **Celular:** segure, arraste e solte na carta escolhida. Soltar fora da mão cancela.
 
+Na sua vez, o contorno mostra o que dá para fazer:
+
+| Contorno | O que quer dizer |
+| :--- | :--- |
+| Brilho azul | A carta serve e você tem energia para usar o efeito |
+| Dourado | A carta serve, sem efeito para pagar agora |
+| Carta escura | A carta não serve |
+
+As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago na hora de jogar.
+
 ### Avisos no meio da tela ✅ 🎮
 
 | Aviso | Quando aparece |
@@ -269,8 +304,18 @@ As cartas abrem em leque.
 | +2, +4, BLOCK, REVERSE | A carta é jogada. No Critical, BLOCK e REVERSE também aparecem nas respostas. |
 | BREAK | Critical: um escudo é quebrado |
 | KO | Critical: alguém é eliminado |
+| SUCESSO | Critical: o dado tirou 20 |
+| FALHA | Critical: o dado tirou 1 |
 
-Estas palavras são iguais em todos os idiomas.
+Estas palavras são iguais em todos os idiomas, menos Sucesso e Falha, que são traduzidas.
+
+### Ritmo das animações ✅ 🎮
+
+Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada do computador espera tudo aparecer.
+
+- Quem compra, leva dano, se cura ou ganha escudo ou energia mostra um número ao lado da própria placa, como "+2" ou "-8".
+- A barra que mudou acende, e o pedaço que entrou ou saiu fica claro por um instante.
+- Os tempos ficam em `scripts/ritmo.gd`.
 
 ### Multijogador 🎮
 
@@ -323,7 +368,7 @@ Ordem sugerida: testar o protótipo com dois aparelhos no Wi-Fi, depois um celul
 
 1. Os 40 pontos de vida funcionam bem? Confirmar depois de jogar.
 2. O custo de 10 por efeito é bom? Balancear com calma, testando.
-3. Os 3 de energia por vez são bons?
+3. O D20 de energia por vez é bom? Em média ele paga 1 efeito por vez.
 4. Os valores iniciais e os máximos das barras são bons?
 
 **Partida**

@@ -36,6 +36,7 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"cor_ativa": regras.cor_ativa,
 		"vez": visto.call(regras.vez),
 		"sentido": regras.sentido,
+		"falta_rolar": regras.falta_rolar,
 		"comprada": regras.comprada.id if regras.comprada != null and regras.vez == eu else -1,
 		"acumulado": regras.acumulado,
 		"vencedor": visto.call(regras.vencedor),
@@ -56,7 +57,7 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 
 ## Monta a partida do convidado. "cartas" lembra as cartas já vistas, para a tela animar as mesmas.
 static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apelidos: Array) -> void:
-	for chave in ["modo", "ajudar_outros", "alvo_livre", "cor_ativa", "vez", "sentido", "acumulado", "vencedor", "vida", "escudo", "energia"]:
+	for chave in ["modo", "ajudar_outros", "alvo_livre", "cor_ativa", "vez", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]:
 		regras.set(chave, visao[chave])
 	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos)
 	regras.maos = [visao.mao.map(abrir.bind(cartas))]
@@ -71,7 +72,7 @@ static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apeli
 
 
 ## A partida inteira, para o servidor guardar. Só o juiz recebe de volta.
-const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "cor_ativa", "vez", "sentido", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido"]
+const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "cor_ativa", "vez", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido", "dado_da_vez"]
 
 static func salvar(regras: Regras) -> Dictionary:
 	var tudo := {

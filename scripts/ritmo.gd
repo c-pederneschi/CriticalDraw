@@ -1,0 +1,18 @@
+extends RefCounted
+## Velocidade das animações, em segundos. Números maiores deixam o jogo mais calmo.
+
+const PAUSA := 1.5  # o mínimo entre uma jogada e outra
+const JOGAR := 0.5  # a carta vai da mão até a mesa
+const COMPRAR := 0.6  # a carta vai do monte até a mão
+const ENTRE_COMPRAS := 0.18  # quando são várias, uma sai depois da outra
+const ARRUMAR := 0.35  # a mão se ajeita depois de uma jogada
+const ENTRAR := 0.25  # o aviso aparece
+const LER := 1.2  # o aviso fica parado
+const SAIR := 0.3  # o aviso some
+const DADO := 1.0  # o D20 rola
+const VIRADA := 0.3  # no 20 e no 1: o número aparece, e só depois o dado se transforma
+const LER_DADO := 1.5  # o resultado do D20 fica parado
+const BARRA := 0.9  # as barras de vida, energia e escudo mudam
+const FIM := 0.8  # a última carta chega à mesa antes da janela final
+const ROLAR_VEZ := 0.9  # o D20 da energia, no começo da vez
+const RESPIRO := 0.7  # entre a energia e a jogada do computador

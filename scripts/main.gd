@@ -16,7 +16,9 @@ const Numeros := preload("res://scripts/numeros.gd")
 const Rede := preload("res://scripts/rede.gd")
 const Visao := preload("res://scripts/visao.gd")
 const TelaCheia := preload("res://scripts/tela_cheia.gd")
+const Ritmo := preload("res://scripts/ritmo.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
+const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 const HUMANO := 0
 const LARGURA_PAINEL := 250.0
 const ESPACO_PAINEL := 16.0
@@ -27,7 +29,7 @@ var partida := 0  # muda a cada partida, para cancelar jogadas atrasadas
 var adversarios := 1
 var modo := Regras.CLASSICO
 var escolhas := {}  # opções do Critical escolhidas no menu: ajudar_outros e alvo_livre
-var pausa := 1.1  # segundos entre as jogadas do computador
+var pausa := Ritmo.PAUSA  # entre as jogadas do computador; nos testes, menor
 var automatico := false  # nos testes, o computador também joga por você
 var historico: Array = []
 var eventos: Array = []  # avisos grandes que ainda vão aparecer
@@ -38,7 +40,10 @@ var quantidades: Array = []  # cartas de cada jogador na última vez que a tela 
 var teclado := false  # mostra a seleção só para quem usa o teclado
 var comprando := false  # o jogo está comprando por você
 var barras_antes: Array = []  # as três barras de cada jogador na última vez que a tela mudou
-var dado_rolou := false  # dá mais tempo para ver o resultado
+var dado_rolou := false  # a janela final espera o resultado
+var chegada := 0.0  # segundos até a carta jogada chegar à mesa; os avisos vêm depois
+var recebeu := false  # a energia da vez acabou de entrar: a próxima espera é curta
+var cena := 0.0  # segundos até tudo ser mostrado; a próxima jogada espera
 var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
 
@@ -222,6 +227,7 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 	escolhas = novas_escolhas
 	_limpar_partida()
 	regras.modo = modo
+	regras.rolar_sozinho = false
 	regras.ajudar_outros = escolhas.get("ajudar_outros", true)
 	regras.alvo_livre = escolhas.get("alvo_livre", true)
 	regras.aconteceu.connect(func(texto): historico.append(texto))
@@ -239,6 +245,7 @@ func _limpar_partida() -> void:
 	partida += 1
 	barras_antes = []
 	dado_rolou = false
+	recebeu = false
 	historico.clear()
 	eventos.clear()
 	efeitos.limpar()
@@ -269,20 +276,18 @@ func _seguir() -> void:
 		rede.terminar()
 	# No multijogador, quem é eliminado assiste até o fim.
 	var acabou := regras.vencedor >= 0 or (not regras.vivo(HUMANO) and not rede.ligada)
-	if acabou and not dado_rolou:
-		_abrir_fim()
-		return
-	if _minha_resposta():
+	if not acabou and _minha_resposta():
 		_abrir_resposta()
 		return
-	if _minha_vez() and not comprando:
+	if not acabou and _minha_vez() and not comprando:
 		dado_rolou = false
 		return
 	if aguardando >= 0:
 		dado_rolou = false
 		return
 	var esta_partida := partida
-	var espera := pausa * (1.7 if dado_rolou else 1.0)
+	var espera := _espera_do_fim() if acabou else pausa * _calma()
+	recebeu = false
 	dado_rolou = false
 	await get_tree().create_timer(espera).timeout
 	if esta_partida != partida:
@@ -290,15 +295,31 @@ func _seguir() -> void:
 	if acabou:
 		_abrir_fim()
 		return
-	if comprando:
+	if regras.falta_rolar:
+		regras.rolar_vez()
+		recebeu = not regras.falta_rolar
+	elif comprando:
 		regras.comprar()
 	else:
 		Robo.jogar(regras)
 	_seguir()
 
 
+## Quanto a pausa cresce para dar tempo de ver tudo.
+func _calma() -> float:
+	if regras.falta_rolar and regras.dado_da_vez > 0:
+		return (Ritmo.ROLAR_VEZ + 0.3) / Ritmo.PAUSA
+	if recebeu:
+		return maxf(Ritmo.RESPIRO, cena) / Ritmo.PAUSA
+	return maxf(1.0, cena / Ritmo.PAUSA)
+
+
+func _espera_do_fim() -> float:
+	return pausa * _calma() if dado_rolou else minf(pausa, Ritmo.FIM)
+
+
 func _minha_vez() -> bool:
-	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and regras.pendente.is_empty() and regras.vivo(HUMANO) and not automatico and not esperando
+	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and not regras.falta_rolar and regras.pendente.is_empty() and regras.vivo(HUMANO) and not automatico and not esperando
 
 
 ## Alguém usou um efeito em você, e você tem como responder.
@@ -478,7 +499,7 @@ func _jogar_outra() -> void:
 
 ## Lugar do convidado que o jogo espera, ou -1. A compra automática não espera ninguém.
 func _convidado_da_vez() -> int:
-	if not rede.ligada or regras.vencedor >= 0:
+	if not rede.ligada or regras.vencedor >= 0 or regras.falta_rolar:
 		return -1
 	var quem: int = regras.vez if regras.pendente.is_empty() else regras.pendente.respondendo
 	if quem == HUMANO or not rede.pessoa(quem):
@@ -562,12 +583,11 @@ func _receber_visao(visao: Dictionary) -> void:
 		_fechar_camada()  # a pergunta de desistir continua enquanto os outros jogam
 	_atualizar()
 	_mostrar_eventos()
-	var rolou := dado_rolou
+	var espera := _espera_do_fim()
 	dado_rolou = false
 	if regras.vencedor >= 0:
 		var esta_partida := partida
-		if rolou:
-			await get_tree().create_timer(pausa * 1.7).timeout
+		await get_tree().create_timer(espera).timeout
 		if esta_partida == partida:
 			_abrir_fim()
 	elif _minha_resposta():
@@ -590,11 +610,17 @@ func _avisar_rede(motivo: String) -> void:
 # --- Avisos no meio da tela ---
 
 func _mostrar_eventos() -> void:
+	if eventos.any(func(e): return e[0] != "vez"):
+		var lido := _espera_do_dado() + Ritmo.LER_DADO if _espera_do_dado() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
+		cena = maxf(cena, lido + Ritmo.SAIR)
 	for evento in eventos:
 		var nome: String = evento[0]
 		var jogador: int = evento[1]
 		var cor: Color = Desenho.CORES[regras.cor_ativa]
 		var detalhe := Idiomas.texto("SENTIDO_MUDOU")
+		if nome == "vez":
+			efeitos.rolar_vez(evento[3], _lugar_do_saldo(jogador))
+			continue
 		if CORES_DO_DADO.has(nome):
 			_mostrar_dado(evento)
 			continue
@@ -606,7 +632,7 @@ func _mostrar_eventos() -> void:
 			"CRITICAL":
 				detalhe = _frase("ULTIMA_CARTA", jogador)
 				cor = Desenho.LUZ
-				efeitos.tremer(self)
+				efeitos.tremer(self, _espera_do_dado() if nome == "KO" else chegada)
 			"+2", "+4":
 				detalhe = _frase("CARTAS_PARA", jogador, {"total": evento[2]})
 			"BREAK":
@@ -615,7 +641,7 @@ func _mostrar_eventos() -> void:
 			"KO":
 				detalhe = _frase("ELIMINADO", jogador)
 				cor = Desenho.CORES[0]
-				efeitos.tremer(self)
+				efeitos.tremer(self, _espera_do_dado() if nome == "KO" else chegada)
 			"BLOCK", "REVERSE" when resposta:
 				detalhe = _frase("BLOQUEOU" if nome == "BLOCK" else "DEVOLVEU", jogador)
 				cor = Desenho.LUZ
@@ -624,30 +650,59 @@ func _mostrar_eventos() -> void:
 		if nome == "REVERSE" and not resposta:
 			dado.create_tween().tween_property(dado, "giro", 0.0, 0.6).from(-PI * regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if jogador >= 0 and nome != "DRAW" and not resposta:
-			_sacudir(jogador)
-		efeitos.avisar(nome, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else 0.0)
+			_sacudir(jogador, _espera_do_dado() if nome == "KO" else chegada)
+		efeitos.avisar(nome, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else chegada)
 	eventos.clear()
 
 
-func _sacudir(jogador: int) -> void:
-	efeitos.sacudir(placa_voce if jogador == HUMANO else linha_adversarios.get_child(jogador - 1))
+func _sacudir(jogador: int, espera: float) -> void:
+	efeitos.sacudir(placa_voce if jogador == HUMANO else linha_adversarios.get_child(jogador - 1), espera)
 
 
-## Segundos até o dado parar, ou 0 quando nenhum está rolando. O resultado só aparece depois.
+## Segundos até o dado mostrar o resultado, ou 0 quando nenhum está rolando. O resultado só aparece depois.
 func _espera_do_dado() -> float:
-	return 0.7 if eventos.any(func(e): return CORES_DO_DADO.has(e[0])) else 0.0
+	var dados := eventos.filter(func(e): return CORES_DO_DADO.has(e[0]))
+	if dados.is_empty():
+		return 0.0
+	var especial := dados.any(func(e): return e[3] in [Numeros.SUCESSO, Numeros.FALHA])
+	return chegada + Ritmo.ENTRAR + Ritmo.DADO + (Ritmo.VIRADA if especial else 0.0)
 
 
-## O aviso com o D20: mostra o número que saiu mais o número da carta.
+## O aviso com o D20: mostra a conta, ou Sucesso no 20 e Falha no 1.
 func _mostrar_dado(evento: Array) -> void:
 	var tipo: String = evento[0]
+	var jogador: int = evento[1]
 	var bonus: int = evento[2]
 	var d20: int = evento[3]
+	var total := d20 + bonus
+	var espera := _espera_do_dado()
+	var cor: Color = Desenho.CORES[CORES_DO_DADO[tipo]]
+	var texto := str(d20) + ("+" + str(bonus) if bonus > 0 else "")
+	var saldo := ("-" if tipo == "dano" else "+") + str(total)
+	var cor_do_aviso := cor
 	dado_rolou = true
-	if tipo == "dano":
-		_sacudir(evento[1])
-	var conta := str(d20) + ("+" + str(bonus) if bonus > 0 else "")
-	efeitos.avisar(conta, _frase("ROLOU_" + tipo.to_upper(), evento[1], {"total": d20 + bonus}), Desenho.CORES[CORES_DO_DADO[tipo]], d20)
+	if d20 == Numeros.SUCESSO:
+		texto = Idiomas.texto("DADO_SUCESSO")
+		cor_do_aviso = Desenho.LATAO
+	elif d20 == Numeros.FALHA:
+		texto = Idiomas.texto("DADO_FALHA")
+		cor_do_aviso = Desenho.ESTANHO.darkened(0.25)
+		efeitos.tremer(self, espera)
+	if d20 == Numeros.SUCESSO and tipo != "dano":
+		saldo = "+"  # encheu a barra
+	elif d20 == Numeros.FALHA and tipo in ["escudo", "energia"]:
+		saldo = "-"  # perdeu tudo
+	if saldo[0] == "-":
+		_sacudir(jogador, espera)
+	efeitos.avisar(texto, _frase(Regras.chave_do_dado(d20, tipo), jogador, {"total": total}), cor, d20, chegada, cor_do_aviso)
+	efeitos.contar(saldo, cor, EMBLEMAS_DO_DADO[tipo], _lugar_do_saldo(jogador), espera)
+
+
+## Perto da placa de cada um, sem cobrir as barras.
+func _lugar_do_saldo(jogador: int) -> Vector2:
+	if jogador == HUMANO:
+		return placa_voce.position + Vector2(placa_voce.size.x + 62, 48)
+	return Vector2(_assento(jogador).x, 182)
 
 
 func _frase(chave: String, jogador: int, dados := {}) -> String:
@@ -676,6 +731,8 @@ func _atualizar() -> void:
 		efeitos.limpar()
 		return
 	botao_passar.text = Idiomas.texto("COMPRAR_TOTAL", {"total": regras.acumulado}) if regras.acumulado > 0 else Idiomas.texto("PASSAR")
+	chegada = Ritmo.JOGAR if ultima_mostrada != null and ultima_mostrada != regras.topo() else 0.0
+	cena = chegada
 	var mudou_vez := vez_mostrada != regras.vez
 	_mostrar_adversarios(mudou_vez)
 	_mostrar_mesa(origem)
@@ -725,7 +782,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	registro.clip_text = true
 	var quantidade: int = regras.maos[HUMANO].size()
 	nome_voce.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[HUMANO]})
-	placa_voce.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 12, _borda(quantidade, minha), 3, 16, 8))
+	placa_voce.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 16, 8))
 	var critical := modo == Regras.CRITICAL
 	espaco_voce.visible = not critical
 	barras_voce.visible = critical
@@ -769,22 +826,30 @@ func _mostrar_compras() -> void:
 	var novas := []
 	for jogador in regras.maos.size():
 		novas.append(regras.maos[jogador].size())
+		var tinha: int = 0 if quantidades.is_empty() else quantidades[jogador]
+		var ganhou: int = novas[jogador] - tinha
+		if ganhou > 0:
+			var ate: float = chegada + minf((ganhou - 1) * Ritmo.ENTRE_COMPRAS, 1.6) + Ritmo.COMPRAR
+			cena = maxf(cena, ate + 0.6)
+			if not quantidades.is_empty():
+				efeitos.contar("+" + str(ganhou), Desenho.LATAO, -1, _lugar_do_saldo(jogador), ate - 0.2)
 		if jogador == HUMANO:
 			continue
-		var tinha: int = 0 if quantidades.is_empty() else quantidades[jogador]
-		for i in clampi(novas[jogador] - tinha, 0, 4):
+		for i in clampi(ganhou, 0, 4):
 			var verso := CartaVisual.new()
 			verso.configurar(null, true)
 			verso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			verso.focus_mode = Control.FOCUS_NONE
 			verso.position = _lugar_do_monte()
+			verso.modulate.a = 0.0
 			efeitos.add_child(verso)
 			var destino := _assento(jogador) - CartaVisual.TAMANHO / 2 + Vector2(i * 24, 0)
 			var voo := verso.create_tween()
-			voo.tween_interval(i * 0.06)
-			voo.tween_property(verso, "position", destino, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			voo.parallel().tween_property(verso, "scale", Vector2(0.45, 0.45), 0.26)
-			voo.tween_property(verso, "modulate:a", 0.0, 0.08)
+			voo.tween_interval(chegada + i * Ritmo.ENTRE_COMPRAS)
+			voo.tween_property(verso, "modulate:a", 1.0, 0.05)
+			voo.tween_property(verso, "position", destino, Ritmo.COMPRAR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			voo.parallel().tween_property(verso, "scale", Vector2(0.45, 0.45), Ritmo.COMPRAR)
+			voo.tween_property(verso, "modulate:a", 0.0, 0.2)
 			voo.tween_callback(verso.queue_free)
 	quantidades = novas
 
@@ -794,7 +859,7 @@ func _lugar_do_monte() -> Vector2:
 
 
 func _pulsar(no: Control) -> void:
-	no.create_tween().tween_property(no, "scale", Vector2.ONE, 0.22).from(Vector2(1.08, 1.08)).set_ease(Tween.EASE_OUT)
+	no.create_tween().tween_property(no, "scale", Vector2.ONE, 0.4).from(Vector2(1.08, 1.08)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _encher(barras: Barras, jogador: int) -> void:
@@ -826,6 +891,8 @@ func _texto_aviso() -> String:
 		return Idiomas.texto("RESPONDA_EFEITO")
 	if not regras.pendente.is_empty():
 		return Idiomas.texto("ESPERA_RESPOSTA", {"jogador": regras.nomes[regras.pendente.respondendo]})
+	if regras.falta_rolar and regras.vez == HUMANO:
+		return Idiomas.texto("ROLANDO_ENERGIA")
 	if not _minha_vez():
 		return Idiomas.texto("VEZ_DE", {"jogador": regras.nomes[regras.vez]})
 	if comprando:
@@ -911,17 +978,18 @@ func _mostrar_mesa(origem: Vector2) -> void:
 	var topo := _carta_da_mesa(regras.topo())
 	if ultima_mostrada != regras.topo():
 		if ultima_mostrada != null:
-			som.play()
 			var destino := topo.position
 			topo.position = origem
-			topo.scale = Vector2(1.25, 1.25)
 			topo.rotation_degrees = -12
-			var voo := topo.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			voo.tween_property(topo, "position", destino, 0.22)
-			voo.tween_property(topo, "rotation", 0.0, 0.22)
-			voo.tween_property(topo, "scale", Vector2.ONE, 0.22).set_ease(Tween.EASE_IN)
+			var voo := topo.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			voo.tween_property(topo, "position", destino, Ritmo.JOGAR)
+			voo.tween_property(topo, "rotation", 0.0, Ritmo.JOGAR)
+			# Levanta no meio do caminho e pousa.
+			voo.tween_property(topo, "scale", Vector2(1.2, 1.2), Ritmo.JOGAR / 2)
+			voo.tween_property(topo, "scale", Vector2.ONE, Ritmo.JOGAR / 2).set_delay(Ritmo.JOGAR / 2)
 			var especial: bool = regras.topo().tipo != Carta.Tipo.NUMERO
-			voo.chain().tween_callback(efeitos.bater.bind(_centro(), Desenho.CORES[regras.cor_ativa], especial))
+			voo.chain().tween_callback(som.play)
+			voo.tween_callback(efeitos.bater.bind(_centro(), Desenho.CORES[regras.cor_ativa], especial))
 		ultima_mostrada = regras.topo()
 
 
@@ -944,7 +1012,7 @@ func _mostrar_mao() -> void:
 	var cartas: Array = regras.maos[HUMANO].duplicate()
 	cartas.sort_custom(func(a, b): return a.cor * 100 + a.tipo * 20 + a.numero < b.cor * 100 + b.tipo * 20 + b.numero)
 	mao.size = size
-	mao.mostrar(cartas, func(carta): return _minha_vez() and regras.pode_jogar(carta), 0.62 if _minha_vez() else 0.3, _margem(), _lugar_do_monte())
+	mao.mostrar(cartas, func(carta): return _minha_vez() and regras.pode_jogar(carta), 0.62 if _minha_vez() else 0.3, _margem(), _lugar_do_monte(), chegada, regras.pode_ativar)
 
 
 # --- Janelas: menu, escolha de cor e fim ---

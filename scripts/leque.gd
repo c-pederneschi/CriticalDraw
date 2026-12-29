@@ -5,6 +5,7 @@ extends Control
 signal escolhida(carta)
 
 const CartaVisual := preload("res://scripts/carta_visual.gd")
+const Ritmo := preload("res://scripts/ritmo.gd")
 const LARGURA := 112.0  # a mesma de CartaVisual.TAMANHO
 const PERTO := 3  # cartas de cada lado que se afastam da escolhida
 const VAO_PERTO := 72.0
@@ -25,8 +26,9 @@ var movimento: Tween = null
 
 
 ## "pode" diz se a carta serve; "apagada" é a sombra das que não servem.
-## Cartas novas saem de "origem", o lugar do monte.
-func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, origem: Vector2) -> void:
+## "tem_energia" diz se dá para usar o efeito da carta agora: ela ganha o brilho azul.
+## Cartas novas saem de "origem", o lugar do monte, depois do "atraso".
+func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, origem: Vector2, atraso := 0.0, tem_energia := Callable()) -> void:
 	margem = nova_margem
 	var antes := {}
 	for visual in visuais:
@@ -47,6 +49,7 @@ func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, 
 		visual.configurar(carta, false, 0.0 if serve else apagada)
 		visual.pivot_offset = Vector2(LARGURA / 2, CartaVisual.TAMANHO.y)
 		visual.destaque = serve
+		visual.com_efeito = serve and tem_energia.is_valid() and tem_energia.call(carta)
 		visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visual.focus_mode = Control.FOCUS_ALL if serve else Control.FOCUS_NONE
 		visual.pressed.connect(func(): escolhida.emit(carta))
@@ -63,7 +66,7 @@ func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, 
 	lugares = _calcular_lugares()
 	if mouse_dentro or arrastando:
 		_apontar(ponto)
-	_arrumar(antes)
+	_arrumar(antes, atraso)
 
 
 func _gui_input(evento: InputEvent) -> void:
@@ -236,13 +239,13 @@ func _carta_em(p: Vector2) -> int:
 
 
 ## Leva cada carta ao seu lugar. "antes" guarda onde ela estava antes de a mão mudar.
-func _arrumar(antes = null) -> void:
+func _arrumar(antes = null, atraso := 0.0) -> void:
 	if movimento != null:
 		movimento.kill()
 		movimento = null
 	if visuais.is_empty():
 		return
-	movimento = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	movimento = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC if antes == null else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if antes == null else Tween.EASE_IN_OUT)
 	var novas := 0
 	for i in visuais.size():
 		var visual = visuais[i]
@@ -256,12 +259,15 @@ func _arrumar(antes = null) -> void:
 		visual.z_index = 1 if i == foco else 0
 		visual.sombra = minf(sombras[i], 0.25) if i == foco else sombras[i]
 		visual.queue_redraw()
-		var tempo := 0.13
+		visual.modulate.a = 1.0
+		var tempo := 0.16 if antes == null else Ritmo.ARRUMAR
 		var espera := 0.0
 		if de.size() == 4:  # carta nova: voa do monte, uma depois da outra
-			tempo = 0.28
-			espera = minf(novas * 0.05, 0.4)
+			tempo = Ritmo.COMPRAR
+			espera = atraso + minf(novas * Ritmo.ENTRE_COMPRAS, 1.6)
 			novas += 1
+			visual.modulate.a = 0.0
+			movimento.tween_property(visual, "modulate:a", 1.0, 0.12).set_delay(espera)
 		movimento.tween_property(visual, "position", destino[0], tempo).set_delay(espera)
 		movimento.tween_property(visual, "rotation", destino[1], tempo).set_delay(espera)
 		movimento.tween_property(visual, "scale", destino[2], tempo).set_delay(espera)

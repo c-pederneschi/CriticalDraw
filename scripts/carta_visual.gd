@@ -11,6 +11,7 @@ var virada := false
 var sombra := 0.0  # 0 é acesa; perto de 1 é quase apagada
 var pilha := 0  # cartas que aparecem embaixo desta
 var destaque := false  # contorno aceso: esta carta pode ser usada
+var com_efeito := false  # brilho azul: há energia para usar o efeito dela agora
 
 
 func configurar(nova_carta: Carta, esta_virada := false, nova_sombra := 0.0) -> void:
@@ -32,11 +33,14 @@ func _draw() -> void:
 		_placa(Rect2(Vector2(-4, 4) * i, TAMANHO).grow(-2), Desenho.LATAO.darkened(0.35), CORTE - 1)
 	if pilha == 0:
 		_placa(Rect2(Vector2(0, 5), TAMANHO), Color(0, 0, 0, 0.35), CORTE)
+	if com_efeito:
+		for i in 5:  # mais forte perto da carta
+			_placa(area.grow(18 - i * 2.8), Color(Desenho.MANA, 0.17 + i * 0.07), CORTE + 8 - i)
 	if has_focus(true):
 		_placa(area.grow(6), Color.WHITE, CORTE + 3)
 		_placa(area.grow(2), Desenho.NOITE, CORTE + 1)
 	elif destaque:
-		_placa(area.grow(3), Desenho.LUZ, CORTE + 1)
+		_placa(area.grow(5 if com_efeito else 3), Desenho.MANA if com_efeito else Desenho.LUZ, CORTE + 1)
 	_placa(area, Desenho.LATAO if virada else Desenho.OSSO, CORTE)
 	if virada:
 		_verso(area.grow(-4))

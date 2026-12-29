@@ -28,6 +28,9 @@ func _ready() -> void:
 	await _mostrar_situacoes()
 	await _testar_idiomas_na_mesa()
 	await _testar_efeitos_critical()
+	await _testar_brilho()
+	await _testar_dado_da_vez()
+	await _testar_sucesso_e_falha()
 	await _testar_respostas_critical()
 	await _testar_fim_critical()
 	await _testar_idiomas_critical()
@@ -219,7 +222,7 @@ func _testar_avisos() -> void:
 		await _quadros()
 		_conferir(_textos() == caso[2], "%s mostra %s" % [carta.nome(), caso[2]])
 		await _esperar(0.5)
-	await _esperar(0.8)
+	await _esperar(tela.Ritmo.JOGAR + tela.Ritmo.ENTRAR + tela.Ritmo.LER + tela.Ritmo.SAIR)
 	_conferir(_textos().is_empty(), "os avisos somem sozinhos")
 	await _preparar([_num(1, 2), _num(2, 3)])
 	tela._seguir()
@@ -234,7 +237,7 @@ func _testar_avisos() -> void:
 	_conferir(_textos() == ["CRITICAL"] and tela.efeitos.avisos[0].detalhe == "Bia está com 1 carta!", "avisa quando o adversário fica com 1 carta")
 	await _preparar([_num(0, 1)])
 	_clicar(_meio(tela.mao.visuais[0].carta))
-	await _esperar(0.8)
+	await _esperar(tela.Ritmo.FIM + 0.4)
 	_conferir(tela.regras.vencedor == 0 and tela.camada != null, "a última carta vence")
 	await _preparar([_num(0, 1), _num(0, 2)])
 	_conferir(tela.efeitos.find_children("*", "CPUParticles2D", true, false).is_empty(), "a festa não passa para a partida seguinte")
@@ -387,10 +390,12 @@ func _testar_partida_inteira() -> void:
 func _preparar_critical(cartas: Array, adversarios := 1) -> void:
 	tela.pausa = 30.0
 	tela.nova_partida(adversarios, "critical")
+	tela.regras.falta_rolar = false
 	tela.comprando = false
 	tela.regras.maos[0] = cartas
 	tela.regras.descarte = [_num(0, 5)]
 	tela.regras.cor_ativa = 0
+	tela.regras.dado_fixo = 10  # sem Sucesso nem Falha
 	for j in adversarios + 1:
 		tela.regras.energia[j] = 25
 	for j in range(1, adversarios + 1):
@@ -457,6 +462,83 @@ func _testar_efeitos_critical() -> void:
 	await _quadros()
 	await _apertar(0)
 	_conferir(tela.regras.maos[0].size() == 6 and tela.regras.vez == 0 and tela.regras.acumulado == 0, "+2 com energia leva a pilha e continua na vez")
+
+
+## O brilho azul marca só o que serve agora, tem efeito opcional e cabe na energia.
+func _testar_brilho() -> void:
+	var cartas := [_num(0, 7), _num(1, 5), _num(1, 2), _num(2, 2), _num(2, 5), Carta.new(0, Carta.Tipo.BLOQUEIO), Carta.new(0, Carta.Tipo.MAIS_DOIS), Carta.new(4, Carta.Tipo.CORINGA)]
+	var acesas := func() -> Array:
+		var lista: Array = tela.mao.visuais.filter(func(v): return v.com_efeito).map(func(v): return cartas.find(v.carta))
+		lista.sort()
+		return lista
+	await _preparar_critical(cartas)
+	_conferir(acesas.call() == [0, 4, 6, 7], "brilham as que servem e têm efeito: %s" % [acesas.call()])
+	tela.regras.energia[0] = tela.Numeros.CUSTO - 1
+	tela._atualizar()
+	_conferir(acesas.call().is_empty(), "sem energia, nenhuma brilha")
+	tela.regras.energia[0] = tela.Numeros.CUSTO * 2
+	tela.regras.acumulado = 4
+	tela._atualizar()
+	_conferir(acesas.call().is_empty(), "na pilha, o +2 só brilha com energia para o custo maior")
+	tela.regras.energia[0] = tela.Numeros.CUSTO * 3
+	tela._atualizar()
+	_conferir(acesas.call() == [6], "com energia para a pilha, o +2 brilha")
+	tela.regras.acumulado = 0
+	tela.regras.vez = 1
+	tela._atualizar()
+	_conferir(acesas.call().is_empty(), "fora da sua vez, nenhuma brilha")
+	await _preparar(cartas)
+	_conferir(acesas.call().is_empty(), "no Clássico não há brilho")
+
+
+## A vez começa com o dado da energia, e as cartas só acendem depois.
+func _testar_dado_da_vez() -> void:
+	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)])
+	tela.regras.energia[0] = 0
+	tela.regras._comecar_vez()
+	tela.pausa = 0.3
+	tela._seguir()
+	await _quadros()
+	_conferir(not tela._minha_vez() and tela.aviso.text == tela.Idiomas.texto("ROLANDO_ENERGIA"), "a vez começa rolando a energia")
+	_clicar(_meio(tela.mao.visuais[0].carta))
+	_conferir(tela.regras.maos[0].size() == 3, "antes do dado, o clique não joga")
+	while tela.regras.dado_da_vez == 0 and tela.regras.falta_rolar:
+		await get_tree().process_frame
+	_conferir(tela.regras.energia[0] == 0 and not tela._minha_vez(), "a energia espera o dado parar")
+	while tela.regras.falta_rolar:
+		await get_tree().process_frame
+	await _quadros()
+	_conferir(tela.regras.energia[0] == 10 and tela._minha_vez() and tela.mao.visuais.any(func(v): return v.com_efeito), "depois do dado, dá para jogar com efeito")
+	_clicar(_meio(tela.regras.maos[0][1]))
+	await _quadros()
+	_conferir(tela.camada != null, "e o clique vale")
+	tela._voltar()
+
+
+## O dado mostra Sucesso ou Falha em cada idioma, e a barra só muda depois que ele para.
+func _testar_sucesso_e_falha() -> void:
+	for codigo in tela.Idiomas.lista:
+		TranslationServer.set_locale(codigo)
+		for numero in [20, 1]:
+			var ataque := _num(0, 7)
+			await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 3)
+			tela.regras.dado_fixo = numero
+			tela._jogar_com_efeito(ataque, -1, 2, false)
+			await _quadros()
+			var aviso = tela.efeitos.avisos[0]
+			var palavra: String = tela.Idiomas.texto("DADO_SUCESSO" if numero == 20 else "DADO_FALHA")
+			_conferir(numero == 20 or tela.barras_voce.valores[0] == 1.0, "a barra espera o dado")
+			_conferir(aviso.dado == numero and aviso.texto == palavra, "%s: o dado mostra %s" % [codigo, palavra])
+			_conferir(aviso.cor == tela.Desenho.CORES[0] and not aviso.mostrou, codigo + ": enquanto rola, nada conta o resultado")
+			if codigo == "pt":
+				await _esperar(tela.Ritmo.JOGAR + tela.Ritmo.ENTRAR + tela.Ritmo.DADO + tela.Ritmo.VIRADA + 0.3)
+				_conferir(aviso.mostrou and aviso.cor != tela.Desenho.CORES[0] and aviso.face == numero, "depois do número, o dado muda de cor")
+			_conferir(Array(palavra.split("")).all(func(l): return tela.Desenho.TALHOS.has(l)), codigo + ": as letras do aviso existem")
+			_conferir((tela.regras.vida[2] < 40) == (numero == 20) and (tela.regras.vida[0] < 40) == (numero == 1), codigo + ": atinge quem deve")
+			if codigo == "pt" and numero == 1:
+				await _esperar(tela.Ritmo.BARRA)
+				_conferir(is_equal_approx(tela.barras_voce.valores[0], 0.8), "depois a barra desce: %s" % tela.barras_voce.valores[0])
+	TranslationServer.set_locale("pt")
 
 
 func _testar_respostas_critical() -> void:

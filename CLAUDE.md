@@ -18,6 +18,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
 - `scripts/tela_cheia.gd`: botão de tela cheia, só na versão de navegador.
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
+- `scripts/ritmo.gd`: velocidade das animações. Mude aqui para deixar o jogo mais calmo ou mais rápido.
 - `scripts/barras.gd`: as barras de vida, energia e escudo.
 - `scripts/leque.gd`: a mão em leque, com mouse, dedo e teclado.
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
@@ -48,6 +49,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Efeitos por cor: vermelha dá dano, verde recupera vida, amarela recupera escudo, azul carrega energia.
 - O efeito da azul é obrigatório e gratuito. Os outros gastam energia e são opcionais: sem gastar, a carta é jogada sem efeito especial.
 - Dado: cartas de número com efeito rolam D20 + número. Toda carta azul rola o D20 para carregar energia; as azuis sem número rolam só o D20. As outras cartas não rolam.
+- No Critical, a vez começa com um D20 sem modificador, que rola sozinho e recupera essa energia. Só depois a pessoa joga. Quem perde a vez não rola.
+- Sucesso e Falha: no 20 e no 1 do dado, cada cor tem uma surpresa. Sucesso (20): a vermelha ignora o escudo, a verde cura toda a vida, a amarela enche o escudo e a azul enche a energia. Falha (1): o dano acerta quem jogou, a cura vai para o próximo jogador, o escudo de quem jogou quebra e quem jogou perde toda a energia.
 - Quem usa um efeito especial pode escolher o alvo. A opção "Alvo livre", ligada por padrão, fica junto da de ajudar outros: desligada, só o próximo jogador pode ser afetado. Nas verdes e amarelas, escolher outro jogador é a opção "Ajudar outros", ligada por padrão e bem visível ao iniciar o jogo: com as duas ligadas, você cura qualquer um da mesa; só com ela, você ou o próximo.
 - Efeitos das cartas de ação no Critical: +2 faz você mesmo comprar, e o próximo não compra nem perde a vez; Coringa e +4 quebram todo o escudo; o +4 também pode fazer você mesmo comprar, e aí o próximo não compra nem perde a vez; Block cancela o efeito de uma carta; Reverse devolve o efeito que você receberia. Os efeitos do Block e do Reverse só valem como resposta.
 - Block e Reverse de qualquer cor podem ser usados como resposta (são 16 no baralho). A resposta não muda a cor da mesa. Block pode cancelar um Reverse, mas não outro Block. Reverse não responde a outro Reverse. Contra o Coringa, só o Block funciona, e salva o escudo. Nenhum dos dois funciona contra cartas de comprar (+2 e +4).
@@ -57,8 +60,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O jogo avisa sozinho quando alguém fica com 1 carta.
 - Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
-- Avisos flutuantes no meio da tela: Draw (compra automática), Critical (alguém com 1 carta), +2, +4, Block e Reverse. No Critical, também Break (escudo quebrado) e KO (jogador eliminado).
+- Avisos flutuantes no meio da tela: Draw (compra automática), Critical (alguém com 1 carta), +2, +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
+- Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada espera tudo aparecer.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
+- No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua energia paga. As outras que servem ficam com o contorno dourado.
 - Multijogador: a sala é identificada por um código curto, de letras e números. Nunca mostrar endereço IP.
 - Qualquer aparelho pode criar uma sala, inclusive o navegador.
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
@@ -75,7 +80,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 ### Provisório
 
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
-- Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; 3 de energia por vez; custo de 10 por efeito e, em uma pilha, 10 para cada +2 dela.
+- No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
+- Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 10 por efeito e, em uma pilha, 10 para cada +2 dela.
 
 ### Proposto, ainda não confirmado
 
@@ -97,6 +103,6 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Quando o autor decidir uma regra, atualize este arquivo e o `Documentação Game.md` na mesma alteração.
 - Efeito de carta: uma frase direta, de até cerca de 12 palavras.
 - Prefira a regra mais simples que possa ser testada em papel.
-- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Critical, Block, Reverse, Break e KO dos avisos não são traduzidas.
+- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Critical, Block, Reverse, Break e KO dos avisos não são traduzidas. Sucesso e Falha são.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.
