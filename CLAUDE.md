@@ -24,6 +24,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
 - `scripts/rede.gd` e `scripts/visao.gd`: multijogador. A conexão com o servidor das salas e o que cada pessoa pode ver.
 - `servidor/servidor.js`: servidor das salas. Liga os jogadores, guarda uma cópia da partida e entrega a versão de navegador. `node servidor/servidor.js` abre em `http://127.0.0.1:8060`.
+- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela, as contas ficam desligadas, como hoje na internet.
+- `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
 - `scripts/robo.gd`: decisões dos adversários do computador.
 - `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
 - `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
@@ -74,13 +76,15 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Na partida, o botão de sair se chama "Desistir" e pede confirmação.
 - Na sala de espera, cada pessoa pode escrever o próprio apelido.
 - Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
+- Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
-- Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador.
+- Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador, com lançamento na Steam.
 - Começar pelo UNO comum e adicionar as novas funções depois.
 
 ### Provisório
 
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
+- Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco será o Neon.
 - No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
 

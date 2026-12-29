@@ -14,6 +14,7 @@ const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const Rede := preload("res://scripts/rede.gd")
+const Conta := preload("res://scripts/conta.gd")
 const Visao := preload("res://scripts/visao.gd")
 const TelaCheia := preload("res://scripts/tela_cheia.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
@@ -49,6 +50,7 @@ var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
 
 # Só no multijogador.
 var rede := Rede.new()
+var conta := Conta.new()
 var sala := []  # quantidade, modo e escolhas da sala criada
 var aguardando := -1  # convidado que precisa jogar ou responder agora
 var relatos: Array = []  # o que aconteceu desde o último envio
@@ -122,6 +124,8 @@ func _ready() -> void:
 	som.stream = _criar_som()
 	resized.connect(_ajustar_tela)
 	add_child(rede)
+	conta.servidor = rede.servidor
+	add_child(conta)
 	var opcoes := ConfigFile.new()
 	opcoes.load(Idiomas.OPCOES)
 	rede.nome = str(opcoes.get_value("partida", "apelido", ""))
@@ -1029,6 +1033,7 @@ func _abrir_menu(manter_sala := false) -> void:
 	_fechar_camada()
 	_permitir_selecao(false)
 	camada = Menu.new()
+	camada.conta = conta
 	camada.pode_voltar = not manter_sala and not rede.lugar_guardado().is_empty()
 	camada.z_index = 5
 	camada.jogar.connect(nova_partida)

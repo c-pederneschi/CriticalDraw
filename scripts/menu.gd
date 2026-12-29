@@ -20,6 +20,7 @@ const Arte := preload("res://scripts/arte.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
 const Numeros := preload("res://scripts/numeros.gd")
+const Conta := preload("res://scripts/conta.gd")
 const Visao := preload("res://scripts/visao.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
@@ -34,6 +35,13 @@ const ANTERIOR := {
 	"conexao": "multijogador",
 	"sala": "multijogador",
 	"ajustes": "sala",
+	"conta": "inicio",
+	"conta_criar": "conta",
+	"conta_entrar": "conta",
+	"conta_dentro": "inicio",
+	"conta_chave": "conta_dentro",
+	"conta_sair": "conta_dentro",
+	"conta_excluir": "conta_dentro",
 	"modo": "jogadores",
 	"adversarios": "modo",
 	"ajuda": "inicio",
@@ -81,6 +89,15 @@ var seta_mais: Button
 var lugar_escolhas: Control  # só aparece no Critical
 var botoes_escolha := {}
 var escolhas := {}
+var conta: Conta  # quem abre o menu entrega a conta
+var botao_conta: Button
+var campo_nome := LineEdit.new()
+var campo_chave := LineEdit.new()
+var avisos_conta := {}  # tela -> recado do servidor
+var nomes_conta := {}  # tela -> título com o nome da conta
+var textos_chave: Array[Label] = []
+var botao_copiar: Button
+var botoes_conta: Array[Button] = []  # falam com o servidor: param enquanto ele não responde
 var regua_custo: Regua
 var regua_custo_sala: Regua  # nas configurações da sala
 var regua_resumo: Regua  # na sala, para todos verem
@@ -107,6 +124,7 @@ func _ready() -> void:
 	_criar_ajuda()
 	_criar_ajuda_critical()
 	_criar_configuracoes()
+	_criar_conta()
 	_mostrar("inicio")
 	_animar_entrada()
 
@@ -132,8 +150,10 @@ func voltar() -> bool:
 
 func _mostrar(nome: String) -> void:
 	atual = nome
+	_escrever_conta()
 	for chave in telas:
 		telas[chave].visible = chave == nome
+	botao_conta.visible = nome == "inicio"
 	enfeite.visible = not nome.begins_with("ajuda") and nome != "sala"
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
@@ -166,6 +186,14 @@ func _criar_inicio() -> void:
 	var botao_jogar := _criar_botao(coluna, "MENU_JOGAR", _mostrar.bind("jogadores"), Vector2(360, 88), true)
 	botao_jogar.add_theme_font_size_override("font_size", 38)
 	_criar_botao(coluna, "MENU_COMO_JOGAR", _mostrar.bind("ajuda"), Vector2(360, 70))
+	# No canto de cima, à esquerda. A coluna começa mais abaixo, para o título não encostar nele.
+	coluna.offset_top = 90
+	botao_conta = _criar_botao(self, "", _abrir_conta, Vector2(320, 66))
+	botao_conta.position = Vector2(16, 16)
+	botao_conta.add_theme_font_size_override("font_size", 24)
+	botao_conta.name = "CONTA"
+	botao_conta.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # pode ser o nome da pessoa
+	botao_conta.clip_text = true
 	_criar_botao(coluna, "MENU_CONFIGURACOES", _mostrar.bind("configuracoes"), Vector2(360, 70))
 	# No navegador, quem fecha o jogo é a aba.
 	if not OS.has_feature("web"):
@@ -654,6 +682,178 @@ func _trocar_escolha(qual: String) -> void:
 func _escrever_escolha(qual: String) -> void:
 	botoes_escolha[qual].text = ESCOLHAS[qual] + ("_LIGADO" if escolhas[qual] else "_DESLIGADO")
 	_pintar_botao(botoes_escolha[qual], escolhas[qual])
+
+
+# --- Conta: opcional. Sem ela, a pessoa joga como convidada ---
+
+func _criar_conta() -> void:
+	var coluna := _criar_coluna("conta", 24)
+	coluna.add_child(_criar_texto("CONTA_TITULO", 48))
+	coluna.add_child(_criar_frase("CONTA_FRASE", 580))
+	coluna.set_meta("primeiro", _criar_opcao(coluna, "CONTA_CRIAR", "CONTA_CRIAR_FRASE", _abrir_campo.bind("conta_criar", campo_nome)))
+	_criar_opcao(coluna, "CONTA_ENTRAR", "CONTA_ENTRAR_FRASE", _abrir_campo.bind("conta_entrar", campo_chave))
+	avisos_conta.conta = _criar_aviso_conta(coluna)
+	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+
+	coluna = _criar_coluna("conta_criar", 20)
+	coluna.add_child(_criar_texto("CONTA_CRIAR", 48))
+	coluna.add_child(_criar_frase("CONTA_NOME_FRASE", 580))
+	campo_nome.max_length = 12  # o mesmo limite do servidor
+	_por_campo(coluna, campo_nome, 36, func(): conta.criar(campo_nome.text))
+	_por_botoes(coluna, "conta_criar", "CONTA_CRIAR", func(): conta.criar(campo_nome.text))
+
+	coluna = _criar_coluna("conta_entrar", 20)
+	coluna.add_child(_criar_texto("CONTA_ENTRAR", 48))
+	coluna.add_child(_criar_frase("CONTA_CHAVE_PEDIR", 580))
+	campo_chave.max_length = 40
+	campo_chave.placeholder_text = "AB23-CD45-EF67-GH89"
+	_por_campo(coluna, campo_chave, 32, func(): conta.entrar(campo_chave.text))
+	_por_botoes(coluna, "conta_entrar", "MENU_ENTRAR", func(): conta.entrar(campo_chave.text))
+
+	coluna = _criar_coluna("conta_dentro", 20)
+	_criar_nome_conta(coluna, "conta_dentro")
+	coluna.set_meta("primeiro", _criar_botao(coluna, "CONTA_VER_CHAVE", _mostrar.bind("conta_chave"), Vector2(360, 76), true))
+	_criar_botao(coluna, "CONTA_SAIR", _mostrar.bind("conta_sair"), Vector2(360, 70))
+	_criar_botao(coluna, "CONTA_EXCLUIR", _mostrar.bind("conta_excluir"), Vector2(360, 70))
+	avisos_conta.conta_dentro = _criar_aviso_conta(coluna)
+	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+
+	coluna = _criar_coluna("conta_chave", 20)
+	coluna.add_child(_criar_texto("CONTA_CHAVE", 48))
+	_criar_texto_chave(coluna)
+	coluna.add_child(_criar_frase("CONTA_CHAVE_AVISO", 580))
+	botao_copiar = _criar_botao(coluna, "CONTA_COPIAR", _copiar_chave, Vector2(360, 70))
+	coluna.set_meta("primeiro", _criar_botao(coluna, "CONTA_ANOTEI", voltar, Vector2(360, 76), true))
+
+	coluna = _criar_coluna("conta_sair", 20)
+	coluna.add_child(_criar_texto("CONTA_SAIR", 48))
+	coluna.add_child(_criar_frase("CONTA_SAIR_FRASE", 580))
+	_criar_texto_chave(coluna)
+	_por_botoes(coluna, "conta_sair", "CONTA_SAIR", func(): conta.sair())
+
+	coluna = _criar_coluna("conta_excluir", 20)
+	_criar_nome_conta(coluna, "conta_excluir")
+	coluna.add_child(_criar_frase("CONTA_EXCLUIR_FRASE", 580))
+	_por_botoes(coluna, "conta_excluir", "CONTA_EXCLUIR_SIM", func(): conta.excluir())
+	# O teclado começa no Voltar, para ninguém sair ou excluir sem querer.
+	for nome in ["conta_sair", "conta_excluir"]:
+		telas[nome].set_meta("primeiro", telas[nome].get_meta("voltar"))
+	conta.respondeu.connect(_conta_respondeu)
+	conta.mudou.connect(_conta_mudou)
+	conta.demorando.connect(_avisar_conta.bind("MENU_REDE_DEMORA"))
+
+
+func _por_campo(coluna: Control, campo: LineEdit, letra: int, acao: Callable) -> void:
+	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preparar_campo(campo, Vector2(480, 76), letra)
+	campo.text_submitted.connect(func(_texto): _falar_conta(acao))
+	coluna.add_child(campo)
+
+
+func _por_botoes(coluna: Control, tela: String, texto: String, acao: Callable) -> void:
+	avisos_conta[tela] = _criar_aviso_conta(coluna)
+	var baixo := HBoxContainer.new()
+	baixo.add_theme_constant_override("separation", 20)
+	coluna.add_child(baixo)
+	var botao := _criar_botao(baixo, texto, _falar_conta.bind(acao), Vector2(340, 80), true)
+	botoes_conta.append(botao)
+	coluna.set_meta("primeiro", botao)
+	var volta := _criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70))
+	volta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coluna.set_meta("voltar", volta)
+
+
+func _criar_aviso_conta(coluna: Control) -> Label:
+	var aviso := _criar_frase("", 580)
+	aviso.add_theme_color_override("font_color", Desenho.LUZ)
+	coluna.add_child(aviso)
+	return aviso
+
+
+func _criar_nome_conta(coluna: Control, tela: String) -> void:
+	nomes_conta[tela] = _criar_texto("", 36)
+	nomes_conta[tela].auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # tem o nome da pessoa
+	coluna.add_child(nomes_conta[tela])
+
+
+func _criar_texto_chave(coluna: Control) -> void:
+	var placa := _criar_placa(Desenho.NOITE, Desenho.LATAO, 24, 8)
+	placa.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	coluna.add_child(placa)
+	var letreiro := _criar_texto("", 34)
+	letreiro.add_theme_color_override("font_color", Desenho.LUZ)
+	letreiro.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	placa.add_child(letreiro)
+	textos_chave.append(letreiro)
+
+
+func _abrir_conta() -> void:
+	_mostrar("conta_dentro" if conta.ligada() else "conta")
+	conta.conferir()
+
+
+func _abrir_campo(tela: String, campo: LineEdit) -> void:
+	campo.text = ""
+	_mostrar(tela)
+	campo.grab_focus()
+
+
+func _falar_conta(acao: Callable) -> void:
+	if conta.ocupada:
+		return
+	_avisar_conta("MENU_CONECTANDO")
+	acao.call()
+	_escrever_conta(false)
+
+
+func _avisar_conta(texto: String) -> void:
+	if avisos_conta.has(atual):
+		avisos_conta[atual].text = texto
+
+
+## Escreve o nome e a chave nas telas. Ao trocar de tela, os recados antigos somem.
+func _escrever_conta(limpar := true) -> void:
+	if conta == null or botao_copiar == null:
+		return
+	botao_conta.text = conta.nome if conta.ligada() else Idiomas.texto("CONTA_CONVIDADO")
+	nomes_conta.conta_dentro.text = Idiomas.texto("CONTA_OLA", {"nome": conta.nome})
+	nomes_conta.conta_excluir.text = Idiomas.texto("CONTA_EXCLUIR_TITULO", {"nome": conta.nome})
+	for letreiro in textos_chave:
+		letreiro.text = Conta.escrever_chave(conta.chave)
+	for botao in botoes_conta:
+		botao.disabled = conta.ocupada
+	if limpar:
+		botao_copiar.text = "CONTA_COPIAR"
+		for tela in avisos_conta:
+			avisos_conta[tela].text = ""
+
+
+func _copiar_chave() -> void:
+	DisplayServer.clipboard_set(Conta.escrever_chave(conta.chave))
+	botao_copiar.text = "CONTA_COPIADA"
+
+
+## A pessoa pode ter saído da tela enquanto esperava: só troca de tela se ela ainda está na conta.
+func _conta_respondeu(acao: String, motivo: String) -> void:
+	_escrever_conta(false)
+	if not atual.begins_with("conta"):
+		return
+	if motivo == "" and acao == "criar":
+		_mostrar("conta_chave")  # é a hora de anotar
+	elif motivo == "" and acao == "entrar":
+		_mostrar("conta_dentro")
+	elif motivo == "" and acao == "excluir":
+		_avisar_conta("CONTA_EXCLUIDA")
+	elif motivo == "NAO_ACHEI" and acao in ["conferir", "excluir"]:
+		_avisar_conta("CONTA_SUMIU")
+	elif acao != "conferir":  # a conferência é silenciosa: sem internet, a conta continua no aparelho
+		_avisar_conta("CONTA_" + motivo)
+
+
+func _conta_mudou() -> void:
+	_escrever_conta(false)
+	if not conta.ligada() and atual.begins_with("conta_"):
+		_mostrar("conta")
 
 
 func _criar_configuracoes() -> void:

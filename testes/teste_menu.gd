@@ -37,6 +37,8 @@ func _ready() -> void:
 	var opcoes := ConfigFile.new()
 	opcoes.load(Idiomas.OPCOES)
 	tela = Main.instantiate()
+	tela.conta.arquivo = "user://teste_conta.cfg"  # não mexe na conta de quem joga
+	DirAccess.remove_absolute(tela.conta.arquivo)
 	add_child(tela)
 	tela.pausa = 30.0
 	await _quadros()
@@ -44,6 +46,7 @@ func _ready() -> void:
 	await _testar_inicio()
 	await _testar_voltar()
 	await _testar_multijogador()
+	await _testar_conta()
 	await _testar_som()
 	await _testar_partidas()
 	await _testar_setas()
@@ -345,6 +348,75 @@ func _testar_escolhas() -> void:
 		tela.camada._mudar_custo(signi(custo - tela.camada.escolhas.ajuste_custo))
 
 
+## Precisa do servidor: node testes/rede.js . testes/teste_menu.tscn
+func _testar_conta() -> void:
+	if not Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("servidor=")):
+		return
+	var conta = tela.conta
+	var nome := "T%d" % (randi() % 100000000)
+	_conferir(_botao("CONTA").text == Idiomas.texto("CONTA_CONVIDADO"), "sem conta, é convidado")
+	await _clicar("CONTA")
+	await _clicar("CONTA_CRIAR")
+	tela.camada.campo_nome.text = "x"
+	await _clicar("CONTA_CRIAR")
+	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_criar.text == "CONTA_NOME_RUIM", "nome curto é recusado")
+	tela.camada.campo_nome.text = nome
+	await _clicar("CONTA_CRIAR")
+	_conferir(await _ate_responder() and conta.nome == nome and tela.camada.atual == "conta_chave", "cria a conta e mostra a chave")
+	var chave: String = conta.chave
+	_conferir(chave.length() == 16 and tela.camada.textos_chave[0].text == conta.escrever_chave(chave), "a chave aparece com traços")
+	_conferir(conta.ler_chave(" " + conta.escrever_chave(chave).to_lower()) == chave and conta.ler_chave("AB23") == "" and conta.ler_chave("O" + chave.substr(1)) == "", "lê a chave digitada")
+	await _clicar("CONTA_ANOTEI")
+	_conferir(tela.camada.atual == "conta_dentro", "depois de anotar, mostra a conta")
+	await _reabrir_menu()
+	_conferir(_botao("CONTA").text == nome, "o início mostra o nome da conta")
+	var outro = conta.get_script().new()  # como se o jogo abrisse de novo
+	outro.arquivo = conta.arquivo
+	add_child(outro)
+	_conferir(outro.nome == nome and outro.chave == chave, "o aparelho lembra da conta")
+	outro.queue_free()
+	await _clicar("CONTA")
+	await _ate_responder()
+	_conferir(tela.camada.atual == "conta_dentro" and conta.ligada(), "a conta conferida continua")
+	await _clicar("CONTA_SAIR")
+	await _clicar("CONTA_SAIR")
+	_conferir(not conta.ligada() and not FileAccess.file_exists(conta.arquivo) and tela.camada.atual == "conta", "sair faz o aparelho esquecer a chave")
+	await _clicar("CONTA_ENTRAR")
+	tela.camada.campo_chave.text = "2222-2222-2222-2222"
+	await _clicar("MENU_ENTRAR")
+	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_entrar.text == "CONTA_NAO_ACHEI", "chave errada não entra")
+	tela.camada.campo_chave.text = conta.escrever_chave(chave).to_lower()
+	await _clicar("MENU_ENTRAR")
+	_conferir(await _ate_responder() and conta.nome == nome and tela.camada.atual == "conta_dentro", "entra com a chave")
+	await _clicar("CONTA_EXCLUIR")
+	_conferir(tela.camada.get_meta("primeiro").text == "VOLTAR", "o teclado não começa no botão de excluir")
+	await _clicar("VOLTAR")
+	_conferir(conta.ligada(), "voltar não exclui")
+	await _clicar("CONTA_EXCLUIR")
+	await _clicar("CONTA_EXCLUIR_SIM")
+	_conferir(await _ate_responder() and not conta.ligada() and tela.camada.atual == "conta" and tela.camada.avisos_conta.conta.text == "CONTA_EXCLUIDA", "exclui a conta")
+	conta._guardar(nome, chave)  # como em outro aparelho, que ainda não sabe
+	tela.camada._abrir_conta()
+	_conferir(await _ate_responder() and not conta.ligada() and tela.camada.avisos_conta.conta.text == "CONTA_SUMIU", "descobre que a conta foi excluída")
+	conta._guardar(nome, chave)
+	var certo: String = conta.servidor
+	conta.servidor = "ws://127.0.0.1:1/sala"
+	tela.camada._abrir_conta()
+	await _ate_responder()
+	_conferir(conta.ligada(), "sem servidor, a conta continua no aparelho")
+	conta.servidor = certo
+	conta.sair()
+	await _reabrir_menu()
+
+
+func _ate_responder() -> bool:
+	var fim := Time.get_ticks_msec() + 8000
+	while tela.conta.ocupada and Time.get_ticks_msec() < fim:
+		await get_tree().process_frame
+	await _quadros()
+	return not tela.conta.ocupada
+
+
 func _testar_toque() -> void:
 	await _tocar("MENU_COMO_JOGAR")
 	_conferir(tela.camada.atual == "ajuda", "o toque abre as regras")
@@ -413,6 +485,8 @@ func _testar_tamanhos() -> void:
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 720)
 	tela.camada.avisar_rede("MENU_REDE_SEM_SERVIDOR")
+	tela.conta.nome = "WWWWWWWWWWWW"  # a conta com o nome mais largo
+	tela.conta.chave = "WWWWWWWWWWWWWWWW"
 	var cheia := Rede.new()  # sala cheia, com as frases mais longas
 	cheia.codigo = "WWWW"
 	cheia.conectada = true
@@ -430,6 +504,8 @@ func _testar_tamanhos() -> void:
 			var coube: bool = await _ate(func() -> bool: return _fora_do_lugar(nome) == "")
 			_conferir(coube, "%s em %s: %s" % [nome, codigo, _fora_do_lugar(nome)])
 	cheia.free()
+	tela.conta.nome = ""
+	tela.conta.chave = ""
 	tela.camada._mostrar("inicio")
 	await _quadros()
 

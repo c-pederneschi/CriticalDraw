@@ -18,7 +18,7 @@ Como ler este documento:
 
 | Item | Situação |
 | :--- | :--- |
-| Plataformas | ✅ Android e computador. A versão de navegador serve para testes. |
+| Plataformas | ✅ Android e computador, com lançamento na Steam. A versão de navegador serve para testes. |
 | Engine | ✅ Godot 4 |
 | Jogadores | 🎮 Você contra 1 a 3 adversários do computador |
 | Multijogador | 🎮 Protótipo em teste. Ver a seção 6. |
@@ -351,6 +351,7 @@ Protótipo em teste. Funciona nos dois modos.
 
 - ✅ **Criar sala:** qualquer aparelho pode criar, inclusive o navegador.
 - ✅ **Configurações da sala:** a sala abre direto, com o padrão. Só quem criou vê o botão de mudar, e ele trava quando essa pessoa marca "Pronto". Todos veem as configurações.
+- **Conta opcional:** criar, entrar, sair e excluir, com uma chave única. Quem não quer joga como convidado. Está em teste só no computador do autor; os detalhes estão em `Plano de contas e ranking.md`.
 - **Padrão da sala:** Critical, 4 lugares, "Alvo livre" e "Ajudar outros" ligados.
 - **Mudança nas configurações:** desmarca o "Pronto" de todos, para ninguém começar sem saber. Não dá para ter menos lugares do que pessoas.
 - ✅ **Código da sala:** 4 letras e números, como AB23. Ninguém precisa saber endereços.

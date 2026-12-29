@@ -3,7 +3,7 @@ const {spawn}=require('child_process'),path=require('path'),net=require('net'),f
 const PORTA=8071,ESPERA=2;
 const PASTA=fs.mkdtempSync(path.join(os.tmpdir(),'criticaldraw-site-'));
 fs.writeFileSync(path.join(PASTA,'index.html'),'<p>jogo</p>');fs.writeFileSync(path.join(PASTA,'a.js'),'original');fs.writeFileSync(path.join(PASTA,'a.js.gz'),zlib.gzipSync('já comprimido'));
-const s=spawn(process.execPath,[path.join(__dirname,'..','servidor','servidor.js')],{env:{...process.env,PORT:PORTA,PASTA,ESPERA,SILENCIO:2},stdio:['ignore','pipe','inherit']});
+const s=spawn(process.execPath,[path.join(__dirname,'..','servidor','servidor.js')],{env:{...process.env,CONTAS:path.join(PASTA,'..',path.basename(PASTA)+'.json'),PORT:PORTA,PASTA,ESPERA,SILENCIO:2},stdio:['ignore','pipe','inherit']});
 let certos=0,falhas=0;
 const conferir=(ok,nome)=>{if(ok)certos++;else{falhas++;console.log('FALHOU:',nome);}};
 const dormir=ms=>new Promise(r=>setTimeout(r,ms));
@@ -33,6 +33,36 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir(await(await fetch(site+'/a.js')).text()==='já comprimido','usa o arquivo comprimido na publicação');
 		const marca=p.headers.get('etag');fs.utimesSync(path.join(PASTA,'index.html'),new Date(),new Date(Date.now()+60000));
 		conferir((await fetch(site+'/',{headers:{'if-none-match':'W/'+marca}})).status===304,'publicar de novo sem mudar não baixa outra vez');
+	}
+	{ // contas
+		const pedir=async(acao,corpo,extra={})=>{const p=await fetch('http://127.0.0.1:'+PORTA+'/conta/'+acao,{method:'POST',headers:{'content-type':'application/json'},body:typeof corpo==='string'?corpo:JSON.stringify(corpo),...extra});return {codigo:p.status,...await p.json()};};
+		const arquivo=path.join(PASTA,'..',path.basename(PASTA)+'.json'),guardado=()=>fs.readFileSync(arquivo,'utf8');
+		const ana=await pedir('criar',{nome:'  João  Zé '});
+		conferir(ana.nome==='João Zé'&&/^[2-9A-HJKMNP-TV-Z]{16}$/.test(ana.chave),'cria a conta e sorteia a chave');
+		conferir(!guardado().includes(ana.chave)&&JSON.parse(guardado())[0].id,'a chave não fica guardada');
+		for(const nome of ['joao ze','JOÃO-ZÉ','Joãozé'])conferir((await pedir('criar',{nome})).motivo==='NOME_USADO','nome único: '+nome);
+		for(const nome of ['ab','a'.repeat(13),'Jоão','{nome}','a\nb c','','Jogador 1','admin','🙂🙂🙂',7,null,['abc']])conferir((await pedir('criar',{nome})).motivo==='NOME_RUIM','nome que não serve: '+nome);
+		const solta=ana.chave.toLowerCase().replace(/(.{4})/g,'$1- ');
+		conferir((await pedir('entrar',{chave:solta})).nome==='João Zé','entra com a chave, com traços e letras pequenas');
+		for(const chave of ['','2'.repeat(16),ana.chave.slice(1),ana.chave+'2',null,{}])conferir((await pedir('entrar',{chave})).motivo==='NAO_ACHEI','chave que não existe');
+		conferir((await pedir('excluir',{chave:'3'.repeat(16)})).motivo==='NAO_ACHEI'&&guardado().includes('João'),'só a chave certa exclui');
+		conferir((await pedir('entrar','x')).codigo===400&&(await pedir('entrar','null')).codigo===400&&(await pedir('entrar','x'.repeat(5000))).codigo===413,'pedido estranho não atrapalha');
+		conferir((await pedir('toString',{})).codigo===404&&(await pedir('criar',{nome:'Intruso'},{headers:{'content-type':'text/plain'}})).codigo===404,'só atende pedidos do jogo');
+		conferir((await pedir('excluir',{chave:ana.chave})).nome==='João Zé'&&guardado()==='[]','excluir apaga tudo');
+		conferir((await pedir('entrar',{chave:ana.chave})).motivo==='NAO_ACHEI','a chave da conta excluída não vale mais');
+		conferir((await pedir('criar',{nome:'joao ze'})).chave,'o nome fica livre de novo');
+		const juntas=await Promise.all([1,2].map(()=>pedir('criar',{nome:'Gêmeos'})));
+		conferir(juntas.filter(x=>x.chave).length===1,'dois pedidos ao mesmo tempo: só um fica com o nome');
+		await pedir('criar',{nome:'Quarta'});await pedir('criar',{nome:'Quinta'});
+		conferir((await pedir('criar',{nome:'Sexta'})).motivo==='MUITAS','limite de contas por hora');
+		let ultimo;for(let i=0;i<30;i++)ultimo=await pedir('entrar',{chave:'4'.repeat(16)});
+		conferir(ultimo.motivo==='MUITAS','limite de chaves erradas');
+		const d=require('../servidor/contas.js'),sem=require('http').createServer((p,q)=>d.criarContas(null)(p,q,'criar','x')).listen(0,'127.0.0.1');
+		await new Promise(ok=>sem.once('listening',ok));
+		conferir((await(await fetch('http://127.0.0.1:'+sem.address().port,{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).json()).motivo==='DESLIGADO','sem banco, as contas ficam desligadas');
+		sem.closeAllConnections();sem.close();fs.writeFileSync(arquivo+'.x','{estragado');
+		let parou=false;try{d.bancoEmArquivo(arquivo+'.x');}catch{parou=true;}
+		conferir(parou,'arquivo estragado não é trocado por um vazio');fs.unlinkSync(arquivo+'.x');
 	}
 	{ // sala de espera
 		const {codigo,c:[j,a]}=await sala(3,2);
@@ -112,5 +142,5 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir(g.lotado,'uma pessoa só não ocupa todas as salas');
 		conferir(!j.fechada&&s.exitCode===null,'o servidor continua de pé');
 	}
-	console.log(`SERVIDOR: ${certos} certos, ${falhas} falhas`);s.kill();fs.rmSync(PASTA,{recursive:true,force:true});process.exit(falhas?1:0);
+	console.log(`SERVIDOR: ${certos} certos, ${falhas} falhas`);s.kill();fs.rmSync(PASTA,{recursive:true,force:true});fs.rmSync(PASTA+'.json',{force:true});process.exit(falhas?1:0);
 })();

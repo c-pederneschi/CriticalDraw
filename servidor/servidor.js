@@ -5,7 +5,9 @@
 //   PORT (8060), ESCUTA (127.0.0.1: só este computador; 0.0.0.0: outros aparelhos também),
 //   PROXY (1 se houver um intermediário da hospedagem),
 //   PASTA (build/web), ESPERA (300 segundos para voltar depois de cair), SILENCIO (60 segundos
-//   sem sinal, como em um jogo em segundo plano, até contar como queda).
+//   sem sinal, como em um jogo em segundo plano, até contar como queda),
+//   CONTAS (um arquivo, como build/contas.json, para testar as contas neste computador; sem ele, as
+//   contas ficam desligadas e todos jogam como convidados).
 //
 // Mensagens de texto (JSON) falam com o servidor; mensagens binárias vão de jogador para jogador:
 //   convidado -> juiz: o servidor troca o primeiro byte pelo lugar do convidado
@@ -18,6 +20,9 @@ const LETRAS='23456789ABCDEFGHJKMNPQRSTVWXYZ'; // sem 0, 1, I, L, O e U, que con
 const MAIOR=65536,MAX_SALAS=500,MAX_CONEXOES=2000,CONEXOES_POR_IP=40,SALAS_POR_IP=10,GUARDAR=255;
 const PROXY=process.env.PROXY==='1'; // hospedagens põem o endereço da pessoa em X-Forwarded-For
 const salas=new Map(),conexoes=new Set();
+const {criarContas,bancoEmArquivo}=require('./contas.js');
+const atenderConta=criarContas(process.env.CONTAS?bancoEmArquivo(process.env.CONTAS):null);
+const lerIp=(pedido,tomada)=>(PROXY&&String(pedido.headers['x-forwarded-for']||'').split(',')[0].trim())||tomada.remoteAddress;
 
 // --- Páginas ---
 const tipos={'.html':'text/html; charset=utf-8','.js':'text/javascript','.wasm':'application/wasm','.png':'image/png'};
@@ -43,6 +48,7 @@ const site=http.createServer((pedido,resposta)=>{
 	let nome;
 	try{nome=decodeURIComponent(new URL(pedido.url,'http://x').pathname);}catch{nome='\0';}
 	if(nome.includes('\0')){resposta.writeHead(400);return resposta.end();}
+	if(nome.startsWith('/conta/'))return atenderConta(pedido,resposta,nome.slice(7),lerIp(pedido,pedido.socket));
 	const arquivo=path.join(pasta,nome==='/'?'index.html':nome);
 	fs.stat(arquivo,async(erro,info)=>{
 		if(erro||!info.isFile()||!arquivo.startsWith(pasta+path.sep)){resposta.writeHead(404);return resposta.end();}
@@ -127,7 +133,7 @@ class Conexao{
 site.on('upgrade',(pedido,tomada)=>{
 	const chave=pedido.headers['sec-websocket-key'];
 	if(!chave||String(pedido.headers.upgrade).toLowerCase()!=='websocket'||pedido.url.split('?')[0]!=='/sala'||conexoes.size>=MAX_CONEXOES)return tomada.destroy();
-	const ip=(PROXY&&String(pedido.headers['x-forwarded-for']||'').split(',')[0].trim())||tomada.remoteAddress;
+	const ip=lerIp(pedido,tomada);
 	if([...conexoes].filter(c=>c.ip===ip).length>=CONEXOES_POR_IP)return tomada.destroy();
 	tomada.on('error',()=>{});
 	const aceite=crypto.createHash('sha1').update(chave+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
