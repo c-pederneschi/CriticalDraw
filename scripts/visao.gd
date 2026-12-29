@@ -1,0 +1,135 @@
+extends RefCounted
+## O que cada convidado pode ver da partida. As cartas dos outros e as do monte nunca são enviadas,
+## só a quantidade. Para cada pessoa, ela mesma é o jogador 0: por isso os lugares são girados.
+
+const Carta := preload("res://scripts/carta.gd")
+const Regras := preload("res://scripts/regras.gd")
+const Idiomas := preload("res://scripts/idiomas.gd")
+const COMPUTADOR := ["", "Bia", "Caio", "Duda"]
+const RESERVAS := ["", "Nina", "Léo", "Rita"]  # se uma pessoa já usa o nome do computador
+
+
+## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
+static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, eventos: Array) -> Dictionary:
+	var total := regras.maos.size()
+	var virar := func(lista: Array) -> Array:
+		return range(lista.size()).map(func(i): return lista[(i + eu) % total])
+	var visto := func(jogador: int) -> int:
+		return posmod(jogador - eu, total) if jogador >= 0 else -1
+	var pendente := {}
+	if not regras.pendente.is_empty():
+		pendente = regras.pendente.duplicate()
+		pendente.carta = guardar(pendente.carta)
+		for quem in ["alvo", "primeiro", "respondendo"]:
+			pendente[quem] = visto.call(pendente[quem])
+	return {
+		"eu": eu,
+		"pessoas": pessoas,
+		"modo": regras.modo,
+		"ajudar_outros": regras.ajudar_outros,
+		"alvo_livre": regras.alvo_livre,
+		"mao": regras.maos[eu].map(guardar),
+		"quantas": virar.call(regras.maos.map(func(mao): return mao.size())),
+		"monte": regras.monte.size(),
+		"descarte": regras.descarte.size(),
+		"mesa": regras.descarte.slice(-2).map(guardar),
+		"cor_ativa": regras.cor_ativa,
+		"vez": visto.call(regras.vez),
+		"sentido": regras.sentido,
+		"comprada": regras.comprada.id if regras.comprada != null and regras.vez == eu else -1,
+		"acumulado": regras.acumulado,
+		"vencedor": visto.call(regras.vencedor),
+		"vida": virar.call(regras.vida),
+		"escudo": virar.call(regras.escudo),
+		"energia": virar.call(regras.energia),
+		"pendente": pendente,
+		"relatos": relatos.map(func(r):
+			var dados: Dictionary = r[2].duplicate()
+			if dados.has("carta"):
+				dados.carta = guardar(dados.carta)
+			if dados.has("alvo"):
+				dados.alvo = visto.call(dados.alvo)
+			return [r[0], visto.call(r[1]), dados]),
+		"eventos": eventos.map(func(e): return [e[0], visto.call(e[1])] + e.slice(2)),
+	}
+
+
+## Monta a partida do convidado. "cartas" lembra as cartas já vistas, para a tela animar as mesmas.
+static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apelidos: Array) -> void:
+	for chave in ["modo", "ajudar_outros", "alvo_livre", "cor_ativa", "vez", "sentido", "acumulado", "vencedor", "vida", "escudo", "energia"]:
+		regras.set(chave, visao[chave])
+	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos)
+	regras.maos = [visao.mao.map(abrir.bind(cartas))]
+	for quantas in visao.quantas.slice(1):
+		regras.maos.append(_escondidas(quantas))
+	regras.monte = _escondidas(visao.monte)
+	regras.descarte = _escondidas(visao.descarte - visao.mesa.size()) + visao.mesa.map(abrir.bind(cartas))
+	regras.comprada = cartas.get(visao.comprada)
+	regras.pendente = visao.pendente
+	if not regras.pendente.is_empty():
+		regras.pendente.carta = abrir(regras.pendente.carta, cartas)
+
+
+## A partida inteira, para o servidor guardar. Só o juiz recebe de volta.
+const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "cor_ativa", "vez", "sentido", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido"]
+
+static func salvar(regras: Regras) -> Dictionary:
+	var tudo := {
+		"maos": regras.maos.map(func(mao): return mao.map(guardar)),
+		"monte": regras.monte.map(guardar),
+		"descarte": regras.descarte.map(guardar),
+		"comprada": regras.comprada.id if regras.comprada != null else -1,
+		"pendente": regras.pendente.duplicate(),
+	}
+	if not regras.pendente.is_empty():
+		tudo.pendente.carta = guardar(regras.pendente.carta)
+	for chave in GUARDADOS:
+		tudo[chave] = regras.get(chave)
+	return tudo
+
+
+static func restaurar(tudo: Dictionary, regras: Regras) -> void:
+	var cartas := {}
+	for chave in GUARDADOS:
+		regras.set(chave, tudo[chave])
+	regras.maos = tudo.maos.map(func(mao): return mao.map(abrir.bind(cartas)))
+	regras.monte = tudo.monte.map(abrir.bind(cartas))
+	regras.descarte = tudo.descarte.map(abrir.bind(cartas))
+	regras.comprada = cartas.get(tudo.comprada)
+	regras.pendente = tudo.pendente
+	if not regras.pendente.is_empty():
+		regras.pendente.carta = abrir(regras.pendente.carta, cartas)
+	regras.sorteio.randomize()
+
+
+## Nomes na ordem de quem está no lugar "eu". Sem apelido, a pessoa é "Jogador 1".
+static func nomes(pessoas: Array, eu: int, apelidos: Array) -> Array:
+	return range(pessoas.size()).map(func(i):
+		var lugar: int = (i + eu) % pessoas.size()
+		if i == 0:
+			return Idiomas.texto("VOCE")
+		if pessoas[lugar]:
+			return apelido(apelidos[lugar] if lugar < apelidos.size() else "", lugar)
+		var ocupado := apelidos.any(func(a): return a.to_lower() == COMPUTADOR[lugar].to_lower())
+		return RESERVAS[lugar] if ocupado else COMPUTADOR[lugar])
+
+
+static func apelido(nome: String, lugar: int) -> String:
+	return nome if nome != "" else Idiomas.texto("JOGADOR_NUMERO", {"total": lugar + 1})
+
+
+static func guardar(carta: Carta) -> Array:
+	return [carta.id, carta.cor, carta.tipo, carta.numero]
+
+
+static func abrir(dados: Array, cartas: Dictionary) -> Carta:
+	if not cartas.has(dados[0]):
+		cartas[dados[0]] = Carta.new(dados[1], dados[2], dados[3])
+		cartas[dados[0]].id = dados[0]
+	return cartas[dados[0]]
+
+
+static func _escondidas(quantas: int) -> Array:
+	var lista := []
+	lista.resize(quantas)
+	return lista

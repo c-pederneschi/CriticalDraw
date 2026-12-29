@@ -11,6 +11,7 @@ const CHAVES_TIPO := ["", "+2", "CARTA_BLOQUEIO", "CARTA_INVERTER", "CARTA_CORIN
 var cor: int
 var tipo: int
 var numero: int
+var id := -1  # lugar no baralho; no multijogador, diz de qual carta se fala
 
 
 func _init(nova_cor: int, novo_tipo: int, novo_numero := -1) -> void:

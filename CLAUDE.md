@@ -20,8 +20,12 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/barras.gd`: as barras de vida, energia e escudo.
 - `scripts/leque.gd`: a mão em leque, com mouse, dedo e teclado.
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
+- `scripts/rede.gd` e `scripts/visao.gd`: multijogador. A conexão com o servidor das salas e o que cada pessoa pode ver.
+- `servidor/servidor.js`: servidor das salas. Liga os jogadores, guarda uma cópia da partida e entrega a versão de navegador. `node servidor/servidor.js` abre em `http://127.0.0.1:8060`.
 - `scripts/robo.gd`: decisões dos adversários do computador.
-- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`) e do menu (`teste_menu.tscn`).
+- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
+- `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
+- Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
 - `testes/montar.js`: monta o jogo e os testes para abrir no navegador. Precisa de `build/base.html`, que fica só neste computador.
 - `testes/gerar.js`: gera o jogo com o Godot instalado, como em `node testes/gerar.js Windows build/CriticalDraw.exe`. Os modelos de cada plataforma ficam em `export_presets.cfg`.
 
@@ -50,14 +54,23 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - As cartas de quem é eliminado vão para o fundo do descarte. Se você for eliminado, a partida acaba para você.
 - O jogo avisa sozinho quando alguém fica com 1 carta.
 - Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
-- Menu: Jogar, depois Um jogador ou Multijogador (desativado por enquanto), depois o modo e o número de adversários (1 a 3, mudado por duas setas).
+- Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
 - Avisos flutuantes no meio da tela: Draw (compra automática), Critical (alguém com 1 carta), +2, +4, Block e Reverse. No Critical, também Break (escudo quebrado) e KO (jogador eliminado).
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
+- Multijogador: a sala é identificada por um código curto, de letras e números. Nunca mostrar endereço IP.
+- Qualquer aparelho pode criar uma sala, inclusive o navegador.
+- Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
+- Na sala de espera, a partida só começa quando todos marcarem "Pronto".
+- Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
+- Jogo em segundo plano só conta como queda depois de 1 minuto.
+- Na partida, o botão de sair se chama "Desistir" e pede confirmação.
+- Na sala de espera, cada pessoa pode escrever o próprio apelido.
 - Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador.
 - Começar pelo UNO comum e adicionar as novas funções depois.
 
 ### Provisório
 
+- Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; 3 de energia por vez; custo de 10 por efeito e, em uma pilha, 10 para cada +2 dela.
 
 ### Proposto, ainda não confirmado

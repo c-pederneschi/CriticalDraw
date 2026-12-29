@@ -3,6 +3,8 @@ extends RefCounted
 ## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do modo Critical ficam no fim do arquivo.
 
 signal aconteceu(texto: String)
+## O mesmo que "aconteceu", ainda sem idioma. No multijogador, cada um lê no seu.
+signal contou(chave: String, jogador: int, dados: Dictionary)
 ## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e CRITICAL.
 ## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
 ## No Critical também há BREAK (escudo quebrado) e KO (jogador eliminado).
@@ -63,6 +65,8 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	else:
 		sorteio.randomize()
 	monte = criar_baralho()
+	for i in monte.size():
+		monte[i].id = i
 	_embaralhar(monte)
 	maos = []
 	for jogador in jogadores:
@@ -145,9 +149,9 @@ func jogar(carta: Carta, cor_escolhida := -1, alvo := -1, eu_compro := false) ->
 	maos[vez].erase(carta)
 	descarte.append(carta)
 	cor_ativa = cor_escolhida if carta.eh_coringa() else carta.cor
-	_contar("JOGOU_COR" if carta.eh_coringa() else "JOGOU", vez, {"carta": carta.nome(), "cor": Carta.nome_da_cor(cor_ativa)})
+	_contar("JOGOU_COR" if carta.eh_coringa() else "JOGOU", vez, {"carta": carta, "cor": cor_ativa})
 	# Quem vai comprar logo em seguida não fica com 1 carta.
-	var vou_comprar := alvo >= 0 and (carta.tipo == Carta.Tipo.MAIS_DOIS or eu_compro)
+	var vou_comprar := alvo >= 0 and (carta.tipo == Carta.Tipo.MAIS_DOIS or (eu_compro and carta.tipo == Carta.Tipo.MAIS_QUATRO))
 	if _ficou_sem_cartas(vez, not vou_comprar):
 		return true
 	if alvo >= 0:
@@ -181,7 +185,7 @@ func comprar() -> bool:
 	if novas.size() == 1:
 		_contar("COMPROU", vez)
 	else:
-		aconteceu.emit(Idiomas.texto("SEM_CARTAS"))
+		_contar("SEM_CARTAS", -1)
 	if novas.size() == 1 and pode_jogar(novas[0]):
 		comprada = novas[0]
 	else:
@@ -199,7 +203,22 @@ func passar() -> bool:
 
 ## Avisa o que um jogador fez, no idioma atual.
 func _contar(chave: String, jogador: int, dados := {}) -> void:
-	aconteceu.emit(Idiomas.frase(chave, jogador, nomes[jogador], dados))
+	contou.emit(chave, jogador, dados)
+	aconteceu.emit(narrar(chave, jogador, dados))
+
+
+## Troca a carta, a cor e o alvo pelos nomes no idioma atual. Jogador -1: a frase não é de ninguém.
+func narrar(chave: String, jogador: int, dados: Dictionary) -> String:
+	dados = dados.duplicate()
+	if dados.has("carta"):
+		dados.carta = dados.carta.nome()
+	if dados.has("cor"):
+		dados.cor = Carta.nome_da_cor(dados.cor)
+	if dados.has("alvo"):
+		dados.alvo = nomes[dados.alvo] if dados.alvo > 0 else Idiomas.texto("VOCE_ALVO")
+	if jogador < 0:
+		return Idiomas.texto(chave, dados)
+	return Idiomas.frase(chave, jogador, nomes[jogador], dados)
 
 
 func _aplicar_efeito(carta: Carta) -> void:
@@ -329,7 +348,7 @@ func _ativar(carta: Carta, alvo: int, eu_compro: bool) -> void:
 			else:
 				_aplicar_efeito(carta)
 		_:
-			_contar("USOU_EFEITO", vez, {"alvo": nomes[alvo] if alvo > 0 else Idiomas.texto("VOCE_ALVO")})
+			_contar("USOU_EFEITO", vez, {"alvo": alvo})
 			pendente = {"alvo": alvo, "primeiro": alvo, "carta": carta, "respondendo": alvo, "devolvido": false}
 			if alvo == vez or respostas().is_empty():
 				_resolver()

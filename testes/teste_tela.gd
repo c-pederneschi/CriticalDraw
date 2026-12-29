@@ -176,7 +176,18 @@ func _testar_menu_e_voltar() -> void:
 	tela.pausa = 0.1
 	_clicar(_meio(tela.mao.visuais[0].carta))
 	_conferir(tela.regras.vez == 1, "vez do computador")
-	tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	tela.pausa = 30.0
+	for jeito in ["botão", "Android"]:
+		if jeito == "botão":
+			_clicar(tela.botao_menu.get_global_rect().get_center())
+		else:
+			tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		await _quadros()
+		_conferir(tela.regras != null and tela.camada != null and tela.camada.has_meta("desistir"), jeito + ": desistir pergunta antes")
+		if jeito == "botão":
+			await _apertar(0)
+			_conferir(tela.regras != null and tela.camada == null, "Continuar volta para a partida")
+	await _apertar(1)
 	await _esperar(0.25)
 	_conferir(tela.regras == null and tela.camada != null, "voltar ao menu cancela a jogada do computador")
 
@@ -344,8 +355,20 @@ func _testar_idiomas_na_mesa() -> void:
 		await _quadros()
 		for botao in tela.camada.find_children("*", "Button", true, false):
 			_conferir(botao.get_combined_minimum_size().x <= botao.size.x, codigo + ": cabe na escolha de cor")
+		tela._perguntar_desistir()
+		await _quadros()
+		_conferir(_botoes().all(func(b): return b.size.x <= 260), codigo + ": cabe na pergunta de desistir")
 		await _esperar(0.6)
 	TranslationServer.set_locale("pt")
+	# O apelido mais largo ainda cabe no painel e nos botões de alvo.
+	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)], 3)
+	tela.regras.nomes = ["Você", "WWWWWWWWWWWW", "MMMMMMMMMMMM", "Caio"]
+	tela._atualizar()
+	tela._oferecer_efeito(tela.regras.maos[0][0], -1)
+	await _quadros()
+	_conferir(tela.linha_adversarios.get_children().all(func(p): return p.size.x <= tela.LARGURA_PAINEL), "apelido largo cabe no painel")
+	_conferir(_botoes().slice(0, 3).all(func(b): return b.size.x <= 190), "apelido largo cabe no botão de alvo")
+	tela._voltar()
 
 
 func _testar_partida_inteira() -> void:

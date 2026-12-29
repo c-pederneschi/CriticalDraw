@@ -1,0 +1,450 @@
+extends Node
+## Testes do multijogador: um juiz e dois convidados no mesmo programa, ligados pelo servidor das salas.
+## Uso: node testes/rede.js, que abre um servidor só para o teste, com 3 segundos para voltar.
+
+const Main := preload("res://main.tscn")
+const Carta := preload("res://scripts/carta.gd")
+const Regras := preload("res://scripts/regras.gd")
+const Rede := preload("res://scripts/rede.gd")
+
+var certos := 0
+var falhas := 0
+var juiz
+var bia
+var caio
+
+
+func _ready() -> void:
+	juiz = _criar("Juiz")
+	bia = _criar("Convidado1")
+	caio = _criar("Convidado2")
+	await _quadros(3)
+	_testar_codigo()
+	await _testar_sem_servidor()
+	await _testar_sala()
+	await _testar_apelidos()
+	await _testar_ajustes()
+	await _testar_segredo_e_jogada()
+	await _testar_pedidos_ruins()
+	await _testar_resposta()
+	await _testar_pronto()
+	await _testar_saida_de_convidado()
+	await _testar_quedas()
+	await _testar_volta_do_dono()
+	await _testar_tempo_esgotado()
+	await _testar_partidas_inteiras()
+	await _testar_saida_do_dono()
+	print("REDE: %d certos, %d falhas" % [certos, falhas])
+	get_tree().quit(0 if falhas == 0 else 1)
+
+
+func _criar(nome: String) -> Node:
+	var tela = Main.instantiate()
+	tela.name = nome
+	tela.rede.arquivo = "user://teste_%s.cfg" % nome  # cada tela é um aparelho
+	tela.pausa = 0.02
+	add_child(tela)
+	tela.rede.nome = ""
+	return tela
+
+
+func _conferir(condicao: bool, nome: String) -> void:
+	if condicao:
+		certos += 1
+	else:
+		falhas += 1
+		push_error("FALHOU: " + nome)
+
+
+func _quadros(quantos: int) -> void:
+	for i in quantos:
+		await get_tree().process_frame
+
+
+func _ate(condicao: Callable, segundos := 5.0) -> bool:
+	var fim := Time.get_ticks_msec() + int(segundos * 1000)
+	while Time.get_ticks_msec() < fim:
+		if condicao.call():
+			return true
+		await get_tree().process_frame
+	return condicao.call()
+
+
+func _entrar(tela) -> void:
+	tela._entrar_na_sala(juiz.rede.codigo.to_lower())
+
+
+func _gente() -> int:
+	return juiz.rede.pessoas.filter(func(p): return p != null).size()
+
+
+## Sala com os dois convidados dentro.
+func _reunir(modo: String, adversarios := 2) -> void:
+	for tela in [juiz, bia, caio]:
+		tela._abrir_menu()
+	await _quadros(5)
+	juiz._criar_sala(adversarios, modo, {})
+	await _ate(func(): return _gente() == 1)
+	_entrar(bia)
+	await _ate(func(): return _gente() == 2)
+	_entrar(caio)
+	await _ate(func(): return _gente() == 3 and caio.camada.atual == "sala")
+
+
+## Todos marcam "Pronto" e a partida começa.
+func _prontos(telas := [juiz, bia, caio]) -> void:
+	for tela in telas:
+		tela.camada.pronto.emit()
+	await _ate(func(): return telas.all(func(t): return t.regras != null))
+	await _quadros(5)
+
+
+## Coloca uma situação na mesa do juiz e manda para todos.
+func _arrumar(maos: Array, vez: int, mesa: Carta) -> void:
+	var r = juiz.regras
+	juiz.partida += 1  # cancela o que estava esperando
+	var id := 500
+	r.maos = maos
+	r.descarte = [mesa]
+	for carta in maos.reduce(func(a, b): return a + b, []) + [mesa]:
+		carta.id = id
+		id += 1
+	r.cor_ativa = mesa.cor
+	r.vez = vez
+	r.sentido = 1
+	r.comprada = null
+	r.acumulado = 0
+	r.pendente = {}
+	r.vencedor = -1
+	if r.modo == Regras.CRITICAL:
+		r.vida = [40, 40, 40]
+		r.escudo = [0, 0, 0]
+		r.energia = [40, 40, 40]
+	juiz._seguir()
+	await _ate(func(): return [bia, caio].all(func(t): return t.regras != null and t.partida > 0 and t.sala == [juiz.partida]))
+	await _quadros(3)
+
+
+func _num(cor: int, numero: int) -> Carta:
+	return Carta.new(cor, Carta.Tipo.NUMERO, numero)
+
+
+func _testar_codigo() -> void:
+	_conferir(Rede.ler_codigo(" ab-2 3 ") == "AB23", "aceita espaços, traços e minúsculas")
+	for ruim in ["", "ABC", "ABCDE", "AB10", "ÁBCD", "127.0.0.1"]:
+		_conferir(Rede.ler_codigo(ruim) == "", "recusa o código " + ruim)
+
+
+func _testar_sem_servidor() -> void:
+	var certo: String = bia.rede.servidor
+	bia.rede.servidor = "ws://127.0.0.1:9/sala"
+	bia.rede.abrir_ate = 6.0
+	bia._criar_sala(1, Regras.CLASSICO, {})
+	_conferir(await _ate(func(): return bia.camada.texto_conexao.text == "MENU_REDE_DEMORA", 6.0), "avisa que está demorando")
+	_conferir(await _ate(func(): return bia.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", 12.0), "avisa quando não há servidor")
+	_conferir(not bia.rede.ligada, "a tentativa que falhou não fica aberta")
+	bia.rede.servidor = certo
+	bia.rede.abrir_ate = 75.0
+	bia._abrir_menu()
+
+
+func _testar_sala() -> void:
+	juiz._criar_sala(1, Regras.CLASSICO, {})
+	_conferir(await _ate(func(): return juiz.rede.dono and _gente() == 1 and juiz.camada.codigo_sala.text.length() == 4), "a sala abre com um código")
+	bia.camada._abrir_entrar()
+	bia._entrar_na_sala("ZZZZ" if juiz.rede.codigo != "ZZZZ" else "YYYY")
+	_conferir(await _ate(func(): return bia.camada.aviso_entrar.text == "MENU_REDE_FALHOU"), "avisa quando a sala não existe")
+	_entrar(bia)
+	_entrar(bia)
+	_conferir(await _ate(func(): return bia.camada.atual == "sala" and _gente() == 2), "apertar Entrar duas vezes não atrapalha")
+	caio.camada._abrir_entrar()
+	_entrar(caio)
+	_conferir(await _ate(func(): return caio.camada.aviso_entrar.text == "MENU_REDE_CHEIA"), "sala cheia recusa")
+	bia.camada.voltar()
+	_conferir(await _ate(func(): return _gente() == 1), "sair da sala libera o lugar")
+	_entrar(caio)
+	_conferir(await _ate(func(): return _gente() == 2), "outra pessoa ocupa o lugar")
+	await _prontos([juiz, caio])
+	_conferir(juiz.regras != null and caio.regras != null, "a partida começa para todos")
+	bia.camada._abrir_entrar()
+	_entrar(bia)
+	_conferir(await _ate(func(): return bia.camada.aviso_entrar.text == "MENU_REDE_COMECOU"), "partida começada recusa")
+
+
+func _testar_pronto() -> void:
+	await _reunir(Regras.CLASSICO)
+	juiz.camada.pronto.emit()
+	bia.camada.pronto.emit()
+	await get_tree().create_timer(0.3).timeout
+	_conferir(juiz.regras == null and bia.regras == null, "falta uma pessoa: não começa")
+	_conferir(caio.camada.lugares_sala.find_children("*", "Label", true, false).filter(func(l): return l.text == "MENU_SALA_PRONTO").size() == 2, "todos veem quem está pronto")
+	bia.camada.pronto.emit()
+	await _ate(func(): return not juiz.rede.pessoas[1].pronto)
+	caio.camada.pronto.emit()
+	await get_tree().create_timer(0.3).timeout
+	_conferir(juiz.regras == null, "dá para desmarcar")
+	bia.camada.pronto.emit()
+	_conferir(await _ate(func(): return [juiz, bia, caio].all(func(t): return t.regras != null)), "com todos prontos, começa sozinho")
+
+
+func _testar_apelidos() -> void:
+	await _reunir(Regras.CLASSICO, 3)
+	juiz.camada.renomear.emit("Caio")
+	bia.camada.renomear.emit("  Zé{carta}  da   Silva Sauro ")
+	caio.camada.renomear.emit("caio")
+	_conferir(await _ate(func(): return bia.rede.apelidos() == ["Caio", "Zécarta da S", "caio 2", ""]), "o servidor acerta os apelidos: %s" % [bia.rede.apelidos()])
+	await _prontos()
+	_conferir(bia.regras.nomes.slice(1) == ["caio 2", "Duda", "Caio"], "os apelidos valem na partida: %s" % [bia.regras.nomes])
+	_conferir(juiz.regras.nomes.slice(1) == ["Zécarta da S", "caio 2", "Duda"], "e para quem criou a sala")
+	caio._abrir_menu()
+	_conferir(await _ate(func(): return bia.regras.nomes[1] == "Léo"), "o computador não usa o nome de uma pessoa")
+	bia._perguntar_desistir()
+	juiz._enviar_visao(1)
+	await get_tree().create_timer(0.2).timeout
+	_conferir(bia.camada != null and bia.camada.has_meta("desistir"), "a pergunta de desistir continua aberta enquanto os outros jogam")
+	bia._voltar()
+	_conferir(bia.camada == null and bia.regras != null, "Continuar fica na partida")
+	for tela in [juiz, bia, caio]:
+		tela.rede.nome = ""
+
+
+func _testar_ajustes() -> void:
+	await _reunir(Regras.CRITICAL, 3)
+	_conferir(juiz.camada.botao_ajustes.visible and not juiz.camada.botao_ajustes.disabled and not bia.camada.botao_ajustes.visible, "só quem criou vê o botão de configurações")
+	bia.camada.pronto.emit()
+	await _ate(func(): return juiz.rede.pessoas[1].pronto)
+	juiz.camada._mostrar("ajustes")
+	juiz.camada._mudar_ajuste("modo", "classico")
+	_conferir(await _ate(func(): return bia.rede.ajustes.get("modo") == "classico" and not bia.rede.pessoas[1].pronto), "todos veem a mudança e marcam Pronto de novo")
+	_conferir(juiz.camada.atual == "ajustes", "quem muda continua na tela de configurações")
+	juiz.camada._mudar_ajuste("modo", "critical")
+	juiz.camada._virar_ajuste("alvo_livre")
+	juiz.camada._mudar_total(-1)
+	juiz.camada._mudar_total(-1)
+	_conferir(await _ate(func(): return caio.rede.pessoas.size() == 3 and caio.rede.ajustes.alvo_livre == false), "menos lugares, mas nunca menos que as pessoas")
+	bia.camada.voltar()
+	await _ate(func(): return _gente() == 2)
+	juiz.camada._mudar_total(-1)
+	_conferir(await _ate(func(): return caio.rede.lugar == 1 and caio.rede.pessoas.size() == 2), "com menos lugares, quem ficou chega para a frente")
+	juiz.camada.voltar()
+	_conferir(juiz.camada.atual == "sala" and juiz.rede.ligada, "Voltar das configurações fica na sala")
+	juiz.camada.pronto.emit()
+	_conferir(await _ate(func(): return juiz.camada.botao_ajustes.disabled), "pronto, não dá mais para mudar")
+	juiz.rede.ajustar(4, {"modo": "classico"})
+	caio.rede.ajustar(4, {"modo": "classico"})
+	caio.camada.pronto.emit()
+	_conferir(await _ate(func(): return caio.regras != null), "a partida começa")
+	_conferir(caio.regras.modo == Regras.CRITICAL and caio.regras.maos.size() == 2 and not caio.regras.alvo_livre and caio.regras.ajudar_outros, "com as configurações escolhidas")
+
+
+func _testar_segredo_e_jogada() -> void:
+	await _reunir(Regras.CLASSICO)
+	await _prontos()
+	_conferir(bia.regras.maos.map(func(m): return m.size()) == [7, 7, 7], "o convidado vê quantas cartas cada um tem")
+	_conferir(bia.regras.maos[1].all(func(c): return c == null) and bia.regras.monte.all(func(c): return c == null), "as cartas dos outros e do monte não chegam")
+	_conferir(bia.regras.maos[0].map(func(c): return c.id) == juiz.regras.maos[1].map(func(c): return c.id), "a mão é a mesma do juiz")
+	_conferir(bia.regras.vez == 2 and caio.regras.vez == 1, "cada um vê a vez do seu lugar")
+	_conferir(bia.regras.nomes[2] == juiz.Idiomas.texto("JOGADOR_NUMERO", {"total": 1}), "o convidado vê o nome de quem criou")
+	var cinco := _num(0, 5)
+	await _arrumar([[_num(1, 1), _num(1, 2)], [cinco, _num(0, 6), _num(1, 3)], [_num(0, 7), _num(0, 8)]], 1, _num(0, 1))
+	_conferir(juiz.aguardando == 1 and bia._minha_vez() and not caio._minha_vez() and not juiz._minha_vez(), "o juiz espera o convidado da vez")
+	bia._clicar_carta(bia.regras.maos[0][0])
+	_conferir(await _ate(func(): return caio._minha_vez()), "a jogada do convidado passa a vez")
+	_conferir(juiz.regras.topo() == cinco and bia.regras.topo().id == cinco.id and caio.regras.topo().id == cinco.id, "a carta jogada aparece para todos")
+	_conferir(bia.historico[-1].begins_with(juiz.Idiomas.texto("VOCE")) and not caio.historico[-1].begins_with(juiz.Idiomas.texto("VOCE")), "a frase fala com quem jogou")
+
+
+func _testar_pedidos_ruins() -> void:
+	var alheia: Carta = juiz.regras.maos[0][0]
+	var antes: Array = juiz.regras.maos.map(func(m): return m.size())
+	bia.rede.pedir("jogar", [juiz.regras.maos[1][0].id, -1])
+	caio.rede.pedir("jogar", [alheia.id, -1])
+	for ruim in [["jogar", []], ["jogar", ["x", {}, [], 3]], ["jogar", [null]], ["responder", [1]], ["nao_responder", []], ["iniciar", [4]], ["free", []]]:
+		caio.rede.pedir(ruim[0], ruim[1])
+	await get_tree().create_timer(0.3).timeout
+	_conferir(juiz.regras.maos.map(func(m): return m.size()) == antes and juiz.aguardando == 2, "pedidos fora da vez ou errados não mudam nada")
+	caio._clicar_carta(caio.regras.maos[0][0])
+	_conferir(await _ate(func(): return juiz.regras.maos[2].size() == 1), "depois deles, a jogada certa vale")
+
+
+func _testar_resposta() -> void:
+	await _reunir(Regras.CRITICAL)
+	await _prontos()
+	var reverse := Carta.new(1, Carta.Tipo.INVERTER)
+	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [reverse, _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
+	# Para Bia (lugar 1), o alvo Caio (lugar 2) é o jogador 1.
+	bia._agir(bia.regras.jogar.bind(bia.regras.maos[0][0], -1, 1, false))
+	_conferir(await _ate(func(): return caio._minha_resposta() and caio.camada != null), "o atacado recebe a janela de resposta")
+	_conferir(juiz.regras.pendente.alvo == 2 and juiz.aguardando == 2, "o alvo girado é o certo")
+	caio.livre_em = 0
+	caio._responder(caio.regras.respostas()[0])
+	_conferir(await _ate(func(): return juiz.regras.pendente.is_empty()), "a resposta chega ao juiz")
+	_conferir(juiz.regras.vida[1] < 40 and juiz.regras.vida[2] == 40, "o Reverse devolve o dano a quem atacou")
+	_conferir(await _ate(func(): return bia.regras.vida[0] == juiz.regras.vida[1] and caio.regras.vida[2] == juiz.regras.vida[1]), "as barras são iguais para todos")
+
+
+func _testar_saida_de_convidado() -> void:
+	juiz.pausa = 30.0
+	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [_num(0, 7), _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
+	bia._abrir_menu()
+	_conferir(await _ate(func(): return not juiz.rede.pessoa(1)), "o juiz percebe a saída")
+	_conferir(juiz.regras.nomes[1] == "Bia" and juiz.aguardando == -1, "o computador assume na hora o lugar de quem sai de propósito")
+	_conferir(await _ate(func(): return caio.regras.nomes[2] == "Bia"), "os outros ficam sabendo")
+	_conferir(bia.rede.lugar_guardado().is_empty(), "quem sai de propósito não tem lugar guardado")
+	juiz.pausa = 0.02
+
+
+## Corta a conexão sem avisar, como um celular sem sinal. "impedir" segura as novas tentativas.
+func _derrubar(tela, impedir := true) -> void:
+	tela.rede._tomada.close(-1)
+	tela.rede._tomada = null
+	tela.rede._perder()
+	if impedir:
+		tela.rede._tentar_em = INF
+
+
+func _testar_quedas() -> void:
+	await _reunir(Regras.CLASSICO)
+	await _prontos()
+	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [_num(0, 7), _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
+	_derrubar(bia)
+	_conferir(await _ate(func(): return juiz.presentes == [1, 2, 1] and caio.presentes == [1, 2, 1]), "todos veem quem caiu")
+	_conferir(juiz.aguardando == 1 and juiz.regras.vez == 1, "a partida espera quem caiu")
+	_conferir(caio.aviso.text.contains("0:0") and bia.aviso.text.contains(":"), "o tempo que falta aparece")
+	var mao_antes: Array = bia.regras.maos[0].map(func(c): return c.id)
+	bia._clicar_carta(bia.regras.maos[0][0])
+	_conferir(not bia.esperando, "sem conexão não dá para jogar")
+	bia.rede._tentar_em = 0.0
+	_conferir(await _ate(func(): return juiz.presentes == [1, 1, 1] and bia.presentes == [1, 1, 1]), "volta sozinho para o mesmo lugar")
+	_conferir(bia.regras.maos[0].map(func(c): return c.id) == mao_antes, "com a mesma mão")
+	bia._clicar_carta(bia.regras.maos[0][0])
+	_conferir(await _ate(func(): return juiz.regras.maos[1].size() == 2), "e continua jogando")
+	# Bia troca de rede: volta antes de o servidor notar a queda, e a jogada se perdeu no caminho.
+	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [_num(0, 7), _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
+	var velha: WebSocketPeer = bia.rede._tomada
+	bia.esperando = true
+	bia.rede._tomada = null
+	bia.rede._perder()
+	_conferir(await _ate(func(): return bia.rede.conectada and bia._minha_vez()), "quem troca de rede recebe a partida de novo")
+	bia.livre_em = 0
+	bia._clicar_carta(bia.regras.maos[0][0])
+	_conferir(await _ate(func(): return juiz.regras.maos[1].size() == 2), "e joga normalmente")
+	velha.close(-1)
+	# Caio fecha o jogo e abre de novo.
+	await _ate(func(): return caio._minha_vez())
+	caio = await _reabrir(caio)
+	_conferir(caio.camada.pode_voltar, "o menu oferece a volta")
+	await _ate(func(): return juiz.presentes == [1, 1, 2])
+	caio.camada.voltar_partida.emit()
+	_conferir(await _ate(func(): return caio.regras != null and caio._minha_vez() and caio.regras.maos[0].size() == 3), "quem fechou o jogo volta para a mesma mão")
+	# Cai outra pessoa que não é a da vez: ninguém espera.
+	_derrubar(bia)
+	await _ate(func(): return juiz.presentes == [1, 2, 1])
+	caio._clicar_carta(caio.regras.maos[0][0])
+	_conferir(await _ate(func(): return juiz.regras.maos[2].size() == 2), "quem está na vez joga, mesmo com outro fora")
+	bia.rede._tentar_em = 0.0
+	_conferir(await _ate(func(): return bia.regras.maos[1].size() == juiz.regras.maos[2].size()), "quem volta vê o que aconteceu")
+
+
+## Troca a tela por outra nova, que só tem o que ficou guardado no aparelho.
+func _reabrir(tela) -> Node:
+	var nome: String = tela.name
+	tela.rede._tomada.close(-1)
+	tela.name = "Velha"
+	tela.queue_free()
+	var nova := _criar(nome)
+	await _quadros(5)
+	return nova
+
+
+func _testar_volta_do_dono() -> void:
+	await _reunir(Regras.CRITICAL)
+	await _prontos()
+	var reverse := Carta.new(1, Carta.Tipo.INVERTER)
+	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [reverse, _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
+	bia._agir(bia.regras.jogar.bind(bia.regras.maos[0][0], -1, 1, false))
+	await _ate(func(): return caio._minha_resposta())
+	var antes: Dictionary = juiz.Visao.salvar(juiz.regras)
+	await get_tree().create_timer(0.1).timeout
+	juiz = await _reabrir(juiz)
+	_conferir(await _ate(func(): return caio.presentes == [2, 1, 1]) and not caio.rede.pode_jogar(), "sem o juiz, todos esperam")
+	juiz.camada.voltar_partida.emit()
+	_conferir(await _ate(func(): return juiz.regras != null), "quem criou a sala também volta")
+	_conferir(juiz.Visao.salvar(juiz.regras) == antes, "com a partida inteira igual, até a resposta pendente")
+	_conferir(await _ate(func(): return caio._minha_resposta() and caio.rede.pode_jogar() and caio.camada != null), "a janela de resposta continua")
+	caio.livre_em = 0
+	caio._responder(caio.regras.respostas()[0])
+	_conferir(await _ate(func(): return juiz.regras.vida[1] < 40), "e a partida segue")
+
+
+func _testar_tempo_esgotado() -> void:
+	await _reunir(Regras.CLASSICO)
+	await _prontos()
+	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(1, 6), _num(1, 3)], [_num(0, 7), _num(0, 8), _num(1, 8)]], 2, _num(0, 1))
+	_derrubar(caio)
+	await get_tree().create_timer(1.5).timeout
+	_conferir(juiz.regras.vez == 2 and juiz.aguardando == 2, "antes do tempo acabar, ninguém joga por quem caiu")
+	_conferir(await _ate(func(): return not juiz.rede.pessoa(2), 4.0), "o tempo acaba")
+	_conferir(await _ate(func(): return juiz.regras.vez != 2), "o computador assume e a partida continua")
+	caio.rede._tentar_em = 0.0
+	_conferir(await _ate(func(): return caio.regras == null and caio.camada.texto_conexao.text == "MENU_REDE_PASSOU"), "quem volta tarde é avisado")
+
+
+## Os convidados jogam sozinhos, pelos mesmos caminhos de quem clica.
+func _jogar_por(tela) -> void:
+	if tela.regras == null or tela.regras.vencedor >= 0:
+		return
+	tela.livre_em = 0
+	if tela._minha_resposta():
+		var cartas: Array = tela.regras.respostas()
+		tela._responder(cartas[0] if randf() < 0.7 else null)
+	elif tela._minha_vez() and not tela.comprando:
+		var opcoes: Array = tela.regras.cartas_jogaveis()
+		if opcoes.is_empty():
+			return
+		var carta: Carta = opcoes.pick_random()
+		var alvo := -1
+		if tela.regras.pode_ativar(carta) and tela.regras.maos[0].size() > 1:
+			alvo = tela.regras.alvos(carta).pick_random()
+		tela._agir(tela.regras.jogar.bind(carta, randi_range(0, 3), alvo, randf() < 0.5))
+
+
+func _iguais(tela, lugar: int) -> bool:
+	var a = juiz.regras
+	var b = tela.regras
+	var n: int = a.maos.size()
+	for i in n:
+		var j := (i + lugar) % n
+		if a.maos[j].size() != b.maos[i].size() or (a.modo == Regras.CRITICAL and [a.vida[j], a.escudo[j], a.energia[j]] != [b.vida[i], b.escudo[i], b.energia[i]]):
+			return false
+	return a.topo().id == b.topo().id and a.cor_ativa == b.cor_ativa and a.vencedor == (b.vencedor + lugar) % n
+
+
+func _testar_partidas_inteiras() -> void:
+	juiz.automatico = true
+	for modo in [Regras.CLASSICO, Regras.CRITICAL]:
+		await _reunir(modo, 3)
+		for i in 5:
+			if i == 0:
+				await _prontos()  # 3 pessoas e 1 computador
+			else:
+				for tela in [juiz, bia, caio]:
+					tela._jogar_outra()
+				_conferir(await _ate(func(): return juiz.regras != null and juiz.regras.vencedor < 0 and bia.sala == [juiz.partida] and caio.sala == [juiz.partida]), "todos pedem outra partida")
+			var terminou: bool = await _ate(func():
+				_jogar_por(bia)
+				_jogar_por(caio)
+				return juiz.regras.vencedor >= 0, 20.0)
+			_conferir(terminou, "partida %s %d chega ao fim (vez %d, esperando %d)" % [modo, i, juiz.regras.vez, juiz.aguardando])
+			_conferir(await _ate(func(): return bia.regras.vencedor >= 0 and caio.regras.vencedor >= 0), "o fim chega aos convidados")
+			_conferir(_iguais(bia, 1) and _iguais(caio, 2), "partida %s %d termina igual para todos" % [modo, i])
+	_conferir(await _ate(func(): return bia.camada != null and juiz.camada != null), "a janela do fim aparece")
+	juiz.automatico = false
+
+
+func _testar_saida_do_dono() -> void:
+	juiz._abrir_menu()
+	_conferir(await _ate(func(): return bia.regras == null and caio.regras == null), "sem o dono, todos voltam ao menu")
+	_conferir(bia.camada.texto_conexao.text == "MENU_REDE_FECHOU", "o convidado sabe o que aconteceu")
+	juiz.nova_partida(1)
+	_conferir(juiz.regras.nomes[1] == "Bia" and juiz.aguardando == -1 and juiz._minha_vez(), "um jogador continua funcionando")

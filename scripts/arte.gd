@@ -5,6 +5,7 @@ const Desenho := preload("res://scripts/desenho.gd")
 
 var tipo := "dado"
 var texto := ""
+var letra := 1.0  # aumenta o número em um dado pequeno
 var cor := 0
 var cores: Array = []  # as 10 faces do dado
 var sentido := 0  # setas em volta do dado: 1, -1 ou 0 para nenhuma
@@ -59,8 +60,9 @@ func _draw() -> void:
 			Desenho.dado(self, centro, raio, cores, Desenho.NOITE, maxf(2.0, raio * 0.018))
 			if texto != "":
 				var lugar := centro + Vector2(0, raio * 0.05)
-				Desenho.talhado(self, texto, lugar + Vector2(0, 3), raio * 0.27, Desenho.NOITE, raio * 0.075)
-				Desenho.talhado(self, texto, lugar, raio * 0.27, Desenho.OSSO, raio * 0.06)
+				var altura := raio * 0.27 * letra
+				Desenho.talhado(self, texto, lugar + Vector2(0, 3 if letra == 1.0 else 1), altura, Desenho.NOITE, altura * 0.28)
+				Desenho.talhado(self, texto, lugar, altura, Desenho.OSSO, altura * 0.22)
 			if sentido != 0:
 				for i in 6:
 					var angulo := deg_to_rad(60.0 * i) + giro

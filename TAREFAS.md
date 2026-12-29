@@ -1,5 +1,16 @@
 # Tarefas
 
+## Etapas do desenvolvimento
+
+Cada etapa pronta tem uma marca no histórico do Git. As versões para jogar ficam em `build/etapas/`, só neste computador.
+
+| Etapa | O que tem | Marca |
+| :--- | :--- | :--- |
+| 1. Inicial | Primeiro UNO jogável | `etapa-1-inicial` (`af3cec0`) |
+| 2. Menu | Clássico com menu, idiomas, avisos e animações | `etapa-2-menu` (`9010f86`) |
+| 3. Critical | Vida, energia, escudo e efeitos | `etapa-3-critical` (`fcba43d`) |
+| 4. Multijogador | Em andamento: salas com código, Pronto e volta em 5 minutos | |
+
 Ideias aprovadas pelo autor.
 
 ## Feito
@@ -26,7 +37,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 ### Menu inicial
 
 - [x] Tela inicial com Jogar, Como jogar, Configurações e Sair (Sair não aparece no navegador).
-- [x] Jogar leva a Um jogador ou Multijogador (cinza e desativado).
+- [x] Jogar leva a Um jogador ou Multijogador.
 - [x] Escolha do modo: Critical ou Clássico.
 
 ### Idiomas
@@ -46,4 +57,19 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 ## A fazer
 
 - [ ] Balancear os números do Critical, em `scripts/numeros.gd`.
-- [ ] Ativar o Multijogador.
+
+### Multijogador
+
+- [x] Protótipo: criar sala, entrar com um código e jogar nos dois modos.
+- [x] Jogar entre o Windows e o navegador, no mesmo computador.
+- [x] Criar salas também no navegador.
+- [x] Sala de espera em que todos marcam "Pronto".
+- [x] Voltar à partida em até 5 minutos depois de cair.
+- [x] Esperar 1 minuto antes de tratar segundo plano como queda.
+- [x] Botão "Desistir" com confirmação.
+- [x] Apelido na sala de espera.
+- [x] Criar a sala direto e mudar as configurações dentro dela.
+- [x] Visual novo da sala de espera.
+- [ ] Publicar o servidor das salas na internet.
+- [ ] Testar com dois aparelhos diferentes.
+- [ ] Testar em um celular.

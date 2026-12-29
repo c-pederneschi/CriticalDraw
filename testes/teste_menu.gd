@@ -5,11 +5,14 @@ extends Node
 
 const Main := preload("res://main.tscn")
 const Idiomas := preload("res://scripts/idiomas.gd")
+const Rede := preload("res://scripts/rede.gd")
 const Desenho := preload("res://scripts/desenho.gd")
 # Botões que levam do início até cada tela.
 const CAMINHOS := {
 	"jogadores": ["MENU_JOGAR"],
 	"modo": ["MENU_JOGAR", "MENU_UM_JOGADOR"],
+	"multijogador": ["MENU_JOGAR", "MENU_MULTIJOGADOR"],
+	"entrar": ["MENU_JOGAR", "MENU_MULTIJOGADOR", "MENU_ENTRAR_SALA"],
 	"adversarios": ["MENU_JOGAR", "MENU_UM_JOGADOR", "MENU_CRITICAL"],
 	"ajuda": ["MENU_COMO_JOGAR"],
 	"ajuda_critical": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL"],
@@ -18,6 +21,7 @@ const CAMINHOS := {
 # As telas por onde o Voltar passa, uma de cada vez.
 const VOLTAS := {
 	"adversarios": ["modo", "jogadores", "inicio"],
+	"entrar": ["multijogador", "jogadores", "inicio"],
 	"ajuda": ["inicio"],
 	"ajuda_critical": ["ajuda", "inicio"],
 	"configuracoes": ["inicio"],
@@ -215,13 +219,49 @@ func _testar_voltar() -> void:
 
 
 func _testar_multijogador() -> void:
-	await _abrir("jogadores")
-	var botao := _botao("MENU_MULTIJOGADOR")
-	_conferir(botao != null and botao.disabled and botao.focus_mode == Control.FOCUS_NONE, "Multijogador está desativado")
-	await _clicar("MENU_MULTIJOGADOR")
-	await _tocar("MENU_MULTIJOGADOR")
-	_conferir(tela.camada.atual == "jogadores" and tela.regras == null, "clicar em Multijogador não faz nada")
+	await _abrir("multijogador")
+	_conferir(_botao("MENU_CRIAR_SALA") != null and not _botao("MENU_CRIAR_SALA").disabled, "dá para criar sala em qualquer aparelho")
+	await _clicar("MENU_ENTRAR_SALA")
+	_conferir(tela.camada.atual == "entrar", "abre a tela do código")
+	tela.camada.codigo.text = "abc"
+	await _clicar("MENU_ENTRAR")
+	_conferir(tela.camada.aviso_entrar.text == "MENU_REDE_CODIGO", "código errado avisa")
 	await _clicar("VOLTAR")
+	_conferir(tela.camada.atual == "multijogador" and not tela.rede.ligada, "Voltar desiste de entrar")
+	await _clicar("MENU_CRIAR_SALA")
+	_conferir(tela.camada.atual in ["conexao", "sala"] and tela.regras == null, "criar sala abre a sala direto")
+	tela.rede.abrir_ate = 3.0
+	for i in 10:
+		if tela.rede.ligada or tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR":
+			break
+		await _esperar(0.5)
+	if tela.rede.ligada:
+		await _quadros()
+		_conferir(tela.rede.dono and tela.camada.codigo_sala.text.length() == 4 and tela.camada.codigo_sala.is_visible_in_tree(), "o código da sala aparece")
+		_conferir(tela.rede.pessoas.size() == 4 and tela.rede.ajustes.modo == "critical", "com as configurações padrão")
+		await _clicar("MENU_SALA_MUDAR")
+		_conferir(tela.camada.atual == "ajustes", "o botão abre as configurações")
+		await _clicar("SALA_MENOS")
+		await _clicar("MENU_CLASSICO")
+		_conferir(await _ate(func(): return tela.rede.pessoas.size() == 3 and tela.rede.ajustes.modo == "classico") and _botao("MENU_ALVO_LIGADO") == null, "os botões mudam a sala, e o Clássico esconde as opções do Critical")
+		await _clicar("MENU_SALA_VOLTAR")
+		_conferir(tela.camada.atual == "sala" and tela.rede.ligada, "volta para a mesma sala")
+		tela.camada.apelido.grab_focus()
+		tela.camada.apelido.text = "Lu"
+		tela.camada.apelido.text_changed.emit("Lu")
+		_conferir(await _ate(func(): return tela.rede.apelidos()[0] == "Lu"), "o nome vai sozinho, um pouco depois da última letra")
+		tela.camada.apelido.text = " Ana "
+		tela.camada.apelido.text_changed.emit(" Ana ")
+		await _clicar("MENU_PRONTO")
+		_conferir(await _ate(func(): return tela.rede.apelidos()[0] == "Ana" and tela.camada.lugares_sala.find_children("*", "Label", true, false).any(func(l): return l.text == Idiomas.texto("MENU_SALA_VOCE", {"jogador": "Ana"}))), "o nome escrito aparece na sala")
+		_conferir(await _ate(func(): return _botao("MENU_CANCELAR_PRONTO") != null) and tela.regras == null, "Pronto fica marcado, e sozinho não começa")
+		_conferir(_botao("MENU_SALA_MUDAR").disabled, "pronto, o botão de configurações trava")
+	else:
+		print("MENU: sem o servidor das salas, só o aviso foi testado")
+		_conferir(tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", "avisa quando não há servidor")
+	await _clicar("VOLTAR")
+	_conferir(tela.camada.atual == "multijogador" and not tela.rede.ligada, "Voltar fecha a sala")
+	await _reabrir_menu()
 
 
 func _testar_som() -> void:
@@ -315,7 +355,7 @@ func _testar_teclado() -> void:
 	await _teclar(KEY_ENTER)
 	_conferir(tela.camada.atual == "jogadores" and _focado("MENU_UM_JOGADOR"), "o teclado começa em Um jogador")
 	await _teclar(KEY_DOWN)
-	_conferir(_focado("VOLTAR"), "a seta pula o Multijogador")
+	_conferir(_focado("MENU_MULTIJOGADOR"), "a seta desce para Multijogador")
 	await _teclar(KEY_UP)
 	await _teclar(KEY_ENTER)
 	_conferir(tela.camada.atual == "modo" and _focado("MENU_CRITICAL"), "o teclado começa em Critical")
@@ -358,14 +398,24 @@ func _testar_troca_de_idioma() -> void:
 func _testar_tamanhos() -> void:
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 720)
+	tela.camada.avisar_rede("MENU_REDE_SEM_SERVIDOR")
+	var cheia := Rede.new()  # sala cheia, com as frases mais longas
+	cheia.codigo = "WWWW"
+	cheia.conectada = true
+	cheia.dono = true
+	cheia.pessoas = [{"nome": "WWWWWWWWWWWW", "pronto": false, "falta": -1}, {"nome": "MMMMMMMMMMMM", "pronto": true, "falta": -1}, {"nome": "", "pronto": false, "falta": 200}, null]
+	cheia.ajustes = {"modo": "critical", "alvo_livre": false, "ajudar_outros": false}
+	tela.camada.mostrar_conexao("MENU_REDE_SEM_SERVIDOR")
 	tela.camada._escolher_modo("critical")  # com as opções, é a tela mais cheia
 	for codigo in Idiomas.lista:
 		TranslationServer.set_locale(codigo)
+		tela.camada.mostrar_sala(cheia)
 		for nome in tela.camada.telas:
 			tela.camada._mostrar(nome)
 			await _quadros()
 			var coube: bool = await _ate(func() -> bool: return _fora_do_lugar(nome) == "")
 			_conferir(coube, "%s em %s: %s" % [nome, codigo, _fora_do_lugar(nome)])
+	cheia.free()
 	tela.camada._mostrar("inicio")
 	await _quadros()
 
@@ -373,7 +423,7 @@ func _testar_tamanhos() -> void:
 ## O primeiro problema da tela, ou "" quando tudo cabe.
 func _fora_do_lugar(nome: String) -> String:
 	# Fora da ajuda, os textos não podem chegar às cartas da direita.
-	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") else 695, 720)
+	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome == "sala" else 695, 720)
 	for no in tela.camada.telas[nome].find_children("*", "Control", true, false):
 		if not (no is Label or no is Button or no is PanelContainer):
 			continue
@@ -401,6 +451,6 @@ func _testar_aparelho_em_pe() -> void:
 
 func _mostrar_telas() -> void:
 	tela.camada._escolher_modo("critical")
-	for nome in ["jogadores", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "inicio"]:
+	for nome in ["jogadores", "multijogador", "entrar", "sala", "ajustes", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "inicio"]:
 		tela.camada._mostrar(nome)
 		await _esperar(1.8)

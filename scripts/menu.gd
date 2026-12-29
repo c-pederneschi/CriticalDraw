@@ -4,19 +4,34 @@ extends Control
 
 signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: "classico" ou "critical"
 
+signal criar_sala(quantidade: int, modo: String, escolhas: Dictionary)
+signal ajustar_sala(quantidade: int, modo: String, escolhas: Dictionary)  # só quem criou
+signal pronto  # marca ou desmarca
+signal renomear(nome: String)
+signal voltar_partida
+signal entrar_na_sala(codigo: String)
+signal sair_da_sala
+
 const Carta := preload("res://scripts/carta.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
 const Desenho := preload("res://scripts/desenho.gd")
 const Arte := preload("res://scripts/arte.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
+const Visao := preload("res://scripts/visao.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
 const MAXIMO_ADVERSARIOS := 3
+const SALA_PADRAO := {"modo": "critical", "alvo_livre": true, "ajudar_outros": true}  # com 4 lugares
 # Para onde o Voltar leva em cada tela. O início não tem para onde voltar.
 const ANTERIOR := {
 	"jogadores": "inicio",
+	"multijogador": "jogadores",
+	"entrar": "multijogador",
+	"conexao": "multijogador",
+	"sala": "multijogador",
+	"ajustes": "sala",
 	"modo": "jogadores",
 	"adversarios": "modo",
 	"ajuda": "inicio",
@@ -28,6 +43,29 @@ var telas := {}  # "inicio" e as telas de ANTERIOR
 var atual := "inicio"
 var modo := "classico"
 var teclado := false  # mostra a seleção só para quem usa o teclado
+var pode_voltar := false  # caiu de uma partida há pouco: a tela inicial oferece a volta
+var codigo := LineEdit.new()
+var aviso_entrar: Label
+var apelido := LineEdit.new()
+var linha_apelido := HBoxContainer.new()
+var espera_apelido := Timer.new()  # manda o nome um pouco depois da última letra
+var apelido_mudou := false
+var texto_conexao: Label
+var codigo_sala: Label
+var lugares_sala := VBoxContainer.new()  # um cartão por jogador
+var resumo_sala: Label
+var botao_ajustes: Button
+var botao_sala: Button
+# Configurações da sala, vindas do servidor.
+var ajustes := SALA_PADRAO.duplicate()
+var total_sala := 4
+var gente_sala := 1
+var numero_sala: Label
+var menos_sala: Button
+var mais_sala: Button
+var botoes_modo_sala := {}
+var botoes_ajuste := {}
+var opcoes_critical_sala := VBoxContainer.new()
 var enfeite := Control.new()
 var dado := Arte.new("dado", Vector2(330, 330))
 var cartas: Array = []
@@ -53,6 +91,11 @@ func _ready() -> void:
 	_criar_enfeite()
 	_criar_inicio()
 	_criar_jogadores()
+	_criar_multijogador()
+	_criar_entrar()
+	_criar_conexao()
+	_criar_sala_de_espera()
+	_criar_ajustes()
 	_criar_modo()
 	_criar_adversarios()
 	_criar_ajuda()
@@ -75,6 +118,8 @@ func _input(evento: InputEvent) -> void:
 func voltar() -> bool:
 	if not ANTERIOR.has(atual):
 		return false
+	if atual in ["entrar", "conexao", "sala"]:
+		sair_da_sala.emit()
 	_mostrar(ANTERIOR[atual])
 	return true
 
@@ -83,7 +128,7 @@ func _mostrar(nome: String) -> void:
 	atual = nome
 	for chave in telas:
 		telas[chave].visible = chave == nome
-	enfeite.visible = not nome.begins_with("ajuda")
+	enfeite.visible = not nome.begins_with("ajuda") and nome != "sala"
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
 	get_meta("primeiro").grab_focus(not teclado)
@@ -103,6 +148,9 @@ func _criar_inicio() -> void:
 	var espaco := Control.new()
 	espaco.custom_minimum_size.y = 12
 	coluna.add_child(espaco)
+	if pode_voltar:
+		espaco.custom_minimum_size.y = 0
+		_criar_botao(coluna, "MENU_VOLTAR_PARTIDA", voltar_partida.emit, Vector2(360, 70), true)
 	var botao_jogar := _criar_botao(coluna, "MENU_JOGAR", _mostrar.bind("jogadores"), Vector2(360, 88), true)
 	botao_jogar.add_theme_font_size_override("font_size", 38)
 	_criar_botao(coluna, "MENU_COMO_JOGAR", _mostrar.bind("ajuda"), Vector2(360, 70))
@@ -117,10 +165,301 @@ func _criar_jogadores() -> void:
 	var coluna := _criar_coluna("jogadores", 24)
 	coluna.add_child(_criar_texto("MENU_QUEM_JOGA", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_UM_JOGADOR", "MENU_UM_JOGADOR_FRASE", _mostrar.bind("modo")))
-	var multijogador := _criar_opcao(coluna, "MENU_MULTIJOGADOR", "MENU_EM_BREVE", Callable())
-	multijogador.disabled = true
-	multijogador.focus_mode = Control.FOCUS_NONE
+	_criar_opcao(coluna, "MENU_MULTIJOGADOR", "MENU_MULTIJOGADOR_FRASE", _mostrar.bind("multijogador"))
 	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+
+
+func _criar_multijogador() -> void:
+	var coluna := _criar_coluna("multijogador", 24)
+	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
+	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRIAR_SALA", "MENU_CRIAR_SALA_FRASE", _criar_sala))
+	_criar_opcao(coluna, "MENU_ENTRAR_SALA", "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
+	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+
+
+## A sala abre direto, com as configurações padrão. Quem criou muda lá dentro.
+func _criar_sala() -> void:
+	criar_sala.emit(MAXIMO_ADVERSARIOS, SALA_PADRAO.modo, {"alvo_livre": SALA_PADRAO.alvo_livre, "ajudar_outros": SALA_PADRAO.ajudar_outros})
+
+
+func _criar_entrar() -> void:
+	var coluna := _criar_coluna("entrar", 20)
+	coluna.add_child(_criar_texto("MENU_ENTRAR_SALA", 48))
+	coluna.add_child(_criar_frase("MENU_CODIGO_FRASE", 540))
+	codigo.placeholder_text = "AB23"
+	codigo.max_length = 40
+	codigo.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preparar_campo(codigo, Vector2(440, 84), 44)
+	codigo.text_submitted.connect(func(_texto): _entrar())
+	coluna.add_child(codigo)
+	aviso_entrar = _criar_frase("", 540)
+	aviso_entrar.add_theme_color_override("font_color", Desenho.LUZ)
+	coluna.add_child(aviso_entrar)
+	var baixo := HBoxContainer.new()
+	baixo.add_theme_constant_override("separation", 20)
+	coluna.add_child(baixo)
+	coluna.set_meta("primeiro", _criar_botao(baixo, "MENU_ENTRAR", _entrar, Vector2(240, 80), true))
+	_criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _preparar_campo(campo: LineEdit, tamanho: Vector2, letra: int) -> void:
+	campo.custom_minimum_size = tamanho
+	campo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	campo.add_theme_font_size_override("font_size", letra)
+	campo.add_theme_stylebox_override("normal", Desenho.placa(Desenho.NOITE, 12, Desenho.LATAO, 3, 16))
+
+
+func _abrir_entrar() -> void:
+	aviso_entrar.text = ""
+	_mostrar("entrar")
+
+
+func _entrar() -> void:
+	aviso_entrar.text = "MENU_CONECTANDO"
+	entrar_na_sala.emit(codigo.text)
+
+
+## Só um recado: conectando, ou por que não deu certo.
+func _criar_conexao() -> void:
+	var coluna := _criar_coluna("conexao", 32)
+	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
+	texto_conexao = _criar_frase("", 560)
+	texto_conexao.add_theme_font_size_override("font_size", 26)
+	coluna.add_child(texto_conexao)
+	coluna.set_meta("primeiro", _criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70)))
+
+
+## Painel com o código em cima, os jogadores à esquerda, e o seu nome e as configurações à direita.
+func _criar_sala_de_espera() -> void:
+	var coluna := _criar_moldura("sala")
+	var alto := HBoxContainer.new()
+	alto.add_theme_constant_override("separation", 20)
+	coluna.add_child(alto)
+	var titulo := _criar_texto("MENU_SALA_TITULO", 44)
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	alto.add_child(titulo)
+	var legenda := _criar_texto("MENU_SALA_CODIGO", 24)
+	legenda.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+	alto.add_child(legenda)
+	var placa := _criar_placa(Desenho.NOITE, Desenho.LATAO, 24, 0)
+	alto.add_child(placa)
+	codigo_sala = _criar_texto("", 56)
+	codigo_sala.add_theme_color_override("font_color", Desenho.LUZ)
+	codigo_sala.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	placa.add_child(codigo_sala)
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 40)
+	coluna.add_child(lados)
+	lugares_sala.custom_minimum_size = Vector2(640, 4 * 76 + 3 * 12)  # não muda de altura com menos lugares
+	lugares_sala.add_theme_constant_override("separation", 12)
+	lados.add_child(lugares_sala)
+	var direita := VBoxContainer.new()
+	direita.add_theme_constant_override("separation", 12)
+	lados.add_child(direita)
+	direita.add_child(_criar_texto("MENU_APELIDO", 24))
+	apelido.max_length = 12  # o mesmo limite do servidor
+	apelido.placeholder_text = "MENU_APELIDO_VAZIO"
+	_preparar_campo(apelido, Vector2(420, 64), 28)
+	apelido.text_changed.connect(func(_texto):
+		apelido_mudou = true
+		espera_apelido.start(0.6))
+	apelido.text_submitted.connect(func(_texto): _guardar_apelido())
+	apelido.focus_exited.connect(_guardar_apelido)
+	direita.add_child(apelido)
+	espera_apelido.one_shot = true
+	espera_apelido.timeout.connect(_guardar_apelido)
+	add_child(espera_apelido)
+	var quadro := _criar_placa(Desenho.PEDRA, Desenho.PEDRA_CLARA.lightened(0.1), 20, 12)
+	quadro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	direita.add_child(quadro)
+	resumo_sala = _criar_texto("", 24)
+	quadro.add_child(resumo_sala)
+	botao_ajustes = _criar_botao(direita, "MENU_SALA_MUDAR", _mostrar.bind("ajustes"), Vector2(420, 66))
+	var baixo := HBoxContainer.new()
+	baixo.add_theme_constant_override("separation", 20)
+	coluna.add_child(baixo)
+	var regra := _criar_frase("MENU_SALA_REGRA", 500)
+	regra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	regra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	baixo.add_child(regra)
+	_criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	botao_sala = _criar_botao(baixo, "MENU_PRONTO", _marcar_pronto, Vector2(320, 80), true)
+	telas.sala.set_meta("primeiro", botao_sala)
+
+
+func _criar_placa(fundo: Color, borda: Color, lados: int, alto: int) -> PanelContainer:
+	var placa := PanelContainer.new()
+	var estilo := Desenho.placa(fundo, 12, borda, 3, lados)
+	estilo.content_margin_top = alto
+	estilo.content_margin_bottom = alto
+	placa.add_theme_stylebox_override("panel", estilo)
+	return placa
+
+
+## O cartão de um lugar: dado com o número, nome e situação.
+func _criar_lugar(lugar: int, nome: String, estado: String, tom: Color, meu: bool, vazio: bool) -> void:
+	var cartao := _criar_placa(Desenho.PEDRA_ESCURA if vazio else Desenho.NOITE, Desenho.LATAO if meu else Desenho.PEDRA_CLARA, 18, 6)
+	cartao.custom_minimum_size.y = 76
+	lugares_sala.add_child(cartao)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 16)
+	cartao.add_child(linha)
+	var figura := Arte.new("dado", Vector2(56, 56))
+	figura.texto = str(lugar + 1)
+	figura.letra = 2.1
+	figura.pintar(Desenho.CORES[4] if vazio else Desenho.CORES[lugar])
+	figura.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha.add_child(figura)
+	var letreiro := _criar_texto(nome, 26)
+	letreiro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if vazio:
+		letreiro.add_theme_color_override("font_color", Desenho.ESTANHO)
+	else:
+		letreiro.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # é o nome de uma pessoa
+	linha.add_child(letreiro)
+	var situacao := _criar_texto(estado, 22)
+	situacao.add_theme_color_override("font_color", tom)
+	linha.add_child(situacao)
+
+
+func _marcar_pronto() -> void:
+	_guardar_apelido()
+	pronto.emit()
+
+
+## Manda o nome para a sala e lembra dele para a próxima vez.
+func _guardar_apelido() -> void:
+	if not apelido_mudou:
+		return
+	apelido_mudou = false
+	espera_apelido.stop()
+	var nome := apelido.text.strip_edges()
+	_guardar("partida", "apelido", nome)
+	renomear.emit(nome)
+
+
+## Sala de espera. É chamada de novo sempre que alguém entra, sai, marca "Pronto" ou muda algo.
+func mostrar_sala(rede: Node) -> void:
+	codigo_sala.text = rede.codigo
+	for cartao in lugares_sala.get_children():
+		lugares_sala.remove_child(cartao)
+		cartao.queue_free()
+	var apelidos: Array = rede.apelidos()
+	for lugar in rede.pessoas.size():
+		if not rede.pessoa(lugar):
+			_criar_lugar(lugar, "MENU_SALA_VAZIO", "MENU_SALA_COMPUTADOR", Desenho.ESTANHO, false, true)
+			continue
+		var nome := Visao.apelido(apelidos[lugar], lugar)
+		if lugar == rede.lugar:
+			nome = Idiomas.texto("MENU_SALA_VOCE", {"jogador": nome})
+		var estado := ["MENU_SALA_FALTA", Desenho.LUZ]
+		if rede.falta(lugar) >= 0:
+			estado = ["MENU_SALA_CAIU", Desenho.CORES[0].lightened(0.35)]
+		elif rede.pessoas[lugar].pronto:
+			estado = ["MENU_SALA_PRONTO", Desenho.CORES[2].lightened(0.4)]
+		_criar_lugar(lugar, nome, estado[0], estado[1], lugar == rede.lugar, false)
+	ajustes = SALA_PADRAO.merged(rede.ajustes, true)
+	total_sala = rede.pessoas.size()
+	gente_sala = rede.pessoas.filter(func(p): return p != null).size()
+	_escrever_ajustes()
+	botao_ajustes.visible = rede.dono
+	botao_ajustes.disabled = rede.eu_pronto() or not rede.conectada
+	botao_sala.text = "MENU_CANCELAR_PRONTO" if rede.eu_pronto() else "MENU_PRONTO"
+	botao_sala.disabled = not rede.conectada
+	# Quem está mudando as configurações continua lá, mesmo se alguém entrar.
+	if atual != "ajustes" or botao_ajustes.disabled:
+		_mostrar_se_preciso("sala", botao_sala)
+
+
+# --- Configurações da sala: só para quem criou, enquanto não marcou "Pronto" ---
+
+func _criar_ajustes() -> void:
+	var coluna := _criar_coluna("ajustes", 16)
+	coluna.add_child(_criar_texto("MENU_SALA_AJUSTES", 44))
+	var modos := HBoxContainer.new()
+	modos.add_theme_constant_override("separation", 16)
+	coluna.add_child(modos)
+	for qual in ["critical", "classico"]:
+		botoes_modo_sala[qual] = _criar_botao(modos, "MENU_" + qual.to_upper(), _mudar_ajuste.bind("modo", qual), Vector2(212, 70))
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 16)
+	coluna.add_child(linha)
+	menos_sala = _criar_seta(linha, "SALA_MENOS", -1, _mudar_total.bind(-1))
+	numero_sala = _criar_texto("", 34)
+	numero_sala.custom_minimum_size.x = 210
+	numero_sala.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	linha.add_child(numero_sala)
+	mais_sala = _criar_seta(linha, "SALA_MAIS", 1, _mudar_total.bind(1))
+	menos_sala.focus_neighbor_right = menos_sala.get_path_to(mais_sala)
+	mais_sala.focus_neighbor_left = mais_sala.get_path_to(menos_sala)
+	opcoes_critical_sala.add_theme_constant_override("separation", 12)
+	coluna.add_child(opcoes_critical_sala)
+	for qual in ESCOLHAS:
+		botoes_ajuste[qual] = _criar_opcao(opcoes_critical_sala, "", ESCOLHAS[qual] + "_FRASE", _virar_ajuste.bind(qual))
+		botoes_ajuste[qual].custom_minimum_size = Vector2(440, 66)
+	coluna.set_meta("primeiro", _criar_botao(coluna, "MENU_SALA_VOLTAR", voltar, Vector2(320, 76), true))
+	_escrever_ajustes()
+
+
+func _mudar_ajuste(qual: String, valor: Variant) -> void:
+	if ajustes[qual] == valor:
+		return
+	ajustes[qual] = valor
+	_mandar_ajustes()
+
+
+func _virar_ajuste(qual: String) -> void:
+	_mudar_ajuste(qual, not ajustes[qual])
+
+
+## Não dá para ter menos lugares do que pessoas na sala.
+func _mudar_total(quanto: int) -> void:
+	total_sala = clampi(total_sala + quanto, maxi(2, gente_sala), MAXIMO_ADVERSARIOS + 1)
+	_mandar_ajustes()
+
+
+func _mandar_ajustes() -> void:
+	_escrever_ajustes()
+	ajustar_sala.emit(total_sala - 1, ajustes.modo, {"alvo_livre": ajustes.alvo_livre, "ajudar_outros": ajustes.ajudar_outros})
+
+
+## Escreve as configurações nas duas telas: o resumo, que todos veem, e os botões de quem criou.
+func _escrever_ajustes() -> void:
+	var critical: bool = ajustes.modo == "critical"
+	var jogadores := Idiomas.texto("MENU_SALA_JOGADORES", {"total": total_sala})
+	var linhas := [Idiomas.texto("MENU_MODO_CRITICAL" if critical else "MENU_MODO_CLASSICO"), jogadores]
+	for qual in ESCOLHAS:
+		var texto: String = ESCOLHAS[qual] + ("_LIGADO" if ajustes[qual] else "_DESLIGADO")
+		if critical:
+			linhas.append(Idiomas.texto(texto))
+		botoes_ajuste[qual].text = texto
+		_pintar_botao(botoes_ajuste[qual], ajustes[qual])
+	resumo_sala.text = "\n".join(linhas)
+	numero_sala.text = jogadores
+	menos_sala.disabled = total_sala <= maxi(2, gente_sala)
+	mais_sala.disabled = total_sala > MAXIMO_ADVERSARIOS
+	opcoes_critical_sala.visible = critical
+	for qual in botoes_modo_sala:
+		_pintar_botao(botoes_modo_sala[qual], qual == ajustes.modo)
+
+
+func mostrar_conexao(texto: String) -> void:
+	texto_conexao.text = texto
+	if atual != "conexao":
+		_mostrar("conexao")
+
+
+## Não tira a seleção do teclado quando a tela já está aberta.
+func _mostrar_se_preciso(nome: String, primeiro: Control) -> void:
+	var mudou: bool = atual != nome or telas[nome].get_meta("primeiro") != primeiro
+	telas[nome].set_meta("primeiro", primeiro)
+	if mudou:
+		_mostrar(nome)
+
+
+func avisar_rede(motivo: String) -> void:
+	aviso_entrar.text = motivo
+	_mostrar("entrar")
 
 
 func _criar_modo() -> void:
@@ -150,12 +489,12 @@ func _criar_adversarios() -> void:
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 20)
 	coluna.add_child(linha)
-	seta_menos = _criar_seta(linha, "SETA_MENOS", -1)
+	seta_menos = _criar_seta(linha, "SETA_MENOS", -1, _mudar_adversarios.bind(-1))
 	numero_adversarios = _criar_texto("", 72)
 	numero_adversarios.custom_minimum_size.x = 110
 	numero_adversarios.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	linha.add_child(numero_adversarios)
-	seta_mais = _criar_seta(linha, "SETA_MAIS", 1)
+	seta_mais = _criar_seta(linha, "SETA_MAIS", 1, _mudar_adversarios.bind(1))
 	# No teclado, esquerda e direita ficam entre as duas setas.
 	seta_menos.focus_neighbor_left = ^"."
 	seta_menos.focus_neighbor_right = seta_menos.get_path_to(seta_mais)
@@ -187,8 +526,8 @@ func _comecar() -> void:
 
 
 ## Botão com um triângulo desenhado, que aponta para o lado da mudança.
-func _criar_seta(linha: Control, nome: String, lado: int) -> Button:
-	var seta := _criar_botao(linha, "", _mudar_adversarios.bind(lado), Vector2(100, 90), true)
+func _criar_seta(linha: Control, nome: String, lado: int, acao: Callable) -> Button:
+	var seta := _criar_botao(linha, "", acao, Vector2(100, 90), true)
 	seta.name = nome
 	seta.draw.connect(func() -> void:
 		var meio := seta.size / 2 - Vector2(0, 2)
@@ -288,8 +627,8 @@ func _criar_ajuda_critical() -> void:
 		direita.add_child(_criar_frase("MENU_EFEITO_" + frase, 480))
 
 
-## Painel grande com título e Voltar. Devolve a linha onde entram as colunas de texto.
-func _criar_painel(nome: String, texto: String) -> HBoxContainer:
+## Painel grande no meio da tela. Devolve a coluna do conteúdo.
+func _criar_moldura(nome: String) -> VBoxContainer:
 	var meio := CenterContainer.new()
 	meio.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(meio)
@@ -303,12 +642,18 @@ func _criar_painel(nome: String, texto: String) -> HBoxContainer:
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 20)
 	painel.add_child(coluna)
+	return coluna
+
+
+## Painel com título e Voltar. Devolve a linha onde entram as colunas de texto.
+func _criar_painel(nome: String, texto: String) -> HBoxContainer:
+	var coluna := _criar_moldura(nome)
 	var alto := HBoxContainer.new()
 	coluna.add_child(alto)
 	var titulo := _criar_texto(texto, 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
-	meio.set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70)))
+	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70)))
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 48)
 	coluna.add_child(lados)

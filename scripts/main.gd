@@ -13,6 +13,8 @@ const Menu := preload("res://scripts/menu.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
 const Numeros := preload("res://scripts/numeros.gd")
+const Rede := preload("res://scripts/rede.gd")
+const Visao := preload("res://scripts/visao.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
 const HUMANO := 0
 const LARGURA_PAINEL := 250.0
@@ -38,6 +40,16 @@ var barras_antes: Array = []  # as três barras de cada jogador na última vez q
 var dado_rolou := false  # dá mais tempo para ver o resultado
 var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
+
+# Só no multijogador.
+var rede := Rede.new()
+var sala := []  # quantidade, modo e escolhas da sala criada
+var aguardando := -1  # convidado que precisa jogar ou responder agora
+var relatos: Array = []  # o que aconteceu desde o último envio
+var noticias: Array = []  # avisos grandes desde o último envio
+var cartas_vistas := {}  # convidado: as cartas que já apareceram
+var presentes: Array = []  # por lugar: 0 é o computador, 1 está jogando e 2 caiu
+var esperando := false  # convidado: pediu uma jogada e o juiz ainda não respondeu
 
 var dado := Arte.new("dado", Vector2(320, 320))
 var mesa := Control.new()
@@ -88,8 +100,8 @@ func _ready() -> void:
 	mao.escolhida.connect(_clicar_carta)
 	_estilizar(botao_passar, "", true)
 	botao_passar.pressed.connect(func(): _agir(regras.comprar if regras.acumulado > 0 else regras.passar))
-	_estilizar(botao_menu, "MENU")
-	botao_menu.pressed.connect(_abrir_menu)
+	_estilizar(botao_menu, "DESISTIR")
+	botao_menu.pressed.connect(_perguntar_desistir)
 	# Com o aparelho em pé, este aviso cobre tudo.
 	gire.text = "GIRE"
 	gire.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -101,6 +113,24 @@ func _ready() -> void:
 	gire.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	som.stream = _criar_som()
 	resized.connect(_ajustar_tela)
+	add_child(rede)
+	var opcoes := ConfigFile.new()
+	opcoes.load(Idiomas.OPCOES)
+	rede.nome = str(opcoes.get_value("partida", "apelido", ""))
+	rede.entrou.connect(_entrei_na_sala)
+	rede.mudou.connect(_sala_mudou)
+	rede.comecar.connect(_comecar_da_sala)
+	rede.restaurar.connect(_restaurar_partida)
+	rede.pediram.connect(_atender)
+	rede.chegou.connect(_receber_visao)
+	rede.caiu.connect(_perdeu_a_sala)
+	rede.demorando.connect(_avisar_rede.bind("MENU_REDE_DEMORA"))
+	var relogio := Timer.new()  # a contagem dos 5 minutos de quem caiu
+	relogio.timeout.connect(func():
+		if regras != null and rede.ligada and presentes.has(2):
+			_escrever_aviso())
+	add_child(relogio)
+	relogio.start(1.0)
 	_abrir_menu()
 	_ajustar_tela()
 
@@ -159,10 +189,33 @@ func _focar() -> void:
 # --- Partida ---
 
 func nova_partida(quantidade: int, novo_modo := Regras.CLASSICO, novas_escolhas := {}) -> void:
-	partida += 1
+	_preparar_partida(quantidade, novo_modo, novas_escolhas)
+	regras.iniciar(quantidade + 1)
+	_fechar_camada()
+	_seguir()
+
+
+func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dictionary) -> void:
 	adversarios = quantidade
 	modo = novo_modo
 	escolhas = novas_escolhas
+	_limpar_partida()
+	regras.modo = modo
+	regras.ajudar_outros = escolhas.get("ajudar_outros", true)
+	regras.alvo_livre = escolhas.get("alvo_livre", true)
+	regras.aconteceu.connect(func(texto): historico.append(texto))
+	regras.destaque.connect(func(nome, jogador, total): eventos.append([nome, jogador, total]))
+	regras.rolou.connect(func(d20, bonus, tipo, jogador): eventos.append([tipo, jogador, bonus, d20]))
+	if rede.ligada:
+		presentes = _ver_presentes()
+		regras.nomes = Visao.nomes(presentes, 0, rede.apelidos())
+		regras.contou.connect(func(chave, jogador, dados): relatos.append([chave, jogador, dados]))
+		regras.destaque.connect(func(nome, jogador, total): noticias.append([nome, jogador, total]))
+		regras.rolou.connect(func(d20, bonus, tipo, jogador): noticias.append([tipo, jogador, bonus, d20]))
+
+
+func _limpar_partida() -> void:
+	partida += 1
 	barras_antes = []
 	dado_rolou = false
 	historico.clear()
@@ -174,16 +227,12 @@ func nova_partida(quantidade: int, novo_modo := Regras.CLASSICO, novas_escolhas 
 	quantidades = []
 	comprando = false
 	livre_em = 0
+	aguardando = -1
+	relatos.clear()
+	noticias.clear()
+	cartas_vistas = {}
+	esperando = false
 	regras = Regras.new()
-	regras.modo = modo
-	regras.ajudar_outros = escolhas.get("ajudar_outros", true)
-	regras.alvo_livre = escolhas.get("alvo_livre", true)
-	regras.aconteceu.connect(func(texto): historico.append(texto))
-	regras.destaque.connect(func(nome, jogador, total): eventos.append([nome, jogador, total]))
-	regras.rolou.connect(func(d20, bonus, tipo, jogador): eventos.append([tipo, jogador, bonus, d20]))
-	regras.iniciar(quantidade + 1)
-	_fechar_camada()
-	_seguir()
 
 
 func _seguir() -> void:
@@ -192,7 +241,13 @@ func _seguir() -> void:
 		eventos.append(["DRAW", HUMANO, 1])
 	_atualizar()
 	_mostrar_eventos()
-	var acabou := regras.vencedor >= 0 or not regras.vivo(HUMANO)
+	aguardando = _convidado_da_vez()
+	_guardar_partida()  # antes das visões: ninguém vê uma jogada que o servidor não tenha
+	_enviar_visoes()
+	if rede.ligada and regras.vencedor >= 0:
+		rede.terminar()
+	# No multijogador, quem é eliminado assiste até o fim.
+	var acabou := regras.vencedor >= 0 or (not regras.vivo(HUMANO) and not rede.ligada)
 	if acabou and not dado_rolou:
 		_abrir_fim()
 		return
@@ -200,6 +255,9 @@ func _seguir() -> void:
 		_abrir_resposta()
 		return
 	if _minha_vez() and not comprando:
+		dado_rolou = false
+		return
+	if aguardando >= 0:
 		dado_rolou = false
 		return
 	var esta_partida := partida
@@ -219,16 +277,20 @@ func _seguir() -> void:
 
 
 func _minha_vez() -> bool:
-	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and regras.pendente.is_empty() and regras.vivo(HUMANO) and not automatico
+	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and regras.pendente.is_empty() and regras.vivo(HUMANO) and not automatico and not esperando
 
 
 ## Alguém usou um efeito em você, e você tem como responder.
 func _minha_resposta() -> bool:
-	return regras != null and not regras.pendente.is_empty() and regras.pendente.respondendo == HUMANO and not automatico
+	return regras != null and not regras.pendente.is_empty() and regras.pendente.respondendo == HUMANO and not automatico and not esperando
 
 
 func _agir(acao: Callable) -> void:
-	if camada == null and not comprando and _minha_vez() and acao.call():
+	if camada != null or comprando or not _minha_vez() or not _online():
+		return
+	if _convidado():
+		_pedir(acao)
+	elif acao.call():
 		_descansar()
 		_seguir()
 
@@ -239,7 +301,7 @@ func _descansar() -> void:
 
 
 func _em_descanso() -> bool:
-	return Time.get_ticks_msec() < livre_em
+	return not _online() or Time.get_ticks_msec() < livre_em
 
 
 func _clicar_carta(carta: Carta) -> void:
@@ -249,6 +311,259 @@ func _clicar_carta(carta: Carta) -> void:
 		_abrir_cores(carta)
 	else:
 		_oferecer_efeito(carta, -1)
+
+
+# --- Multijogador ---
+# Quem criou a sala é o juiz: só ele tem a partida inteira. O convidado vê uma cópia com o que
+# pode ver (visao.gd) e pede as jogadas.
+
+func _convidado() -> bool:
+	return rede.ligada and not rede.dono
+
+
+## Sem conexão, ou sem quem criou a sala, ninguém joga.
+func _online() -> bool:
+	return not rede.ligada or rede.pode_jogar()
+
+
+func _criar_sala(quantidade: int, novo_modo: String, novas_escolhas: Dictionary) -> void:
+	sala = [quantidade, novo_modo, novas_escolhas]
+	camada.mostrar_conexao("MENU_CONECTANDO")
+	rede.criar(quantidade + 1, _ajustes())
+
+
+func _ajustes() -> Dictionary:
+	return {"modo": sala[1], "alvo_livre": sala[2].get("alvo_livre", true), "ajudar_outros": sala[2].get("ajudar_outros", true)}
+
+
+## Quem criou mudou as configurações na sala de espera.
+func _ajustar_sala(quantidade: int, novo_modo: String, novas_escolhas: Dictionary) -> void:
+	sala = [quantidade, novo_modo, novas_escolhas]
+	rede.ajustar(quantidade + 1, _ajustes())
+	_guardar_partida()
+
+
+## O número de lugares que vale é o do servidor.
+func _comecar_da_sala() -> void:
+	sala[0] = rede.pessoas.size() - 1
+	nova_partida.callv(sala)
+
+
+func _entrar_na_sala(texto: String) -> void:
+	var codigo := Rede.ler_codigo(texto)
+	if codigo == "":
+		camada.avisar_rede("MENU_REDE_CODIGO")
+	else:
+		sala = []
+		rede.entrar(codigo)
+
+
+func _voltar_para_a_partida() -> void:
+	camada.mostrar_conexao("MENU_CONECTANDO")
+	sala = []
+	rede.voltar()
+
+
+## Também acontece quando a conexão cai e volta no meio da partida.
+func _entrei_na_sala() -> void:
+	if not rede.dono:
+		if rede.comecou:
+			rede.pedir("ver", [])  # um pedido pode ter se perdido na queda
+		return
+	if regras == null:
+		if sala.size() == 3:
+			_guardar_partida()
+			if not rede.comecou:
+				rede.ajustar(sala[0] + 1, _ajustes())  # uma mudança pode ter se perdido na queda
+		return
+	if not rede.comecou:
+		return
+	_guardar_partida()
+	_enviar_visoes()
+	if regras.vencedor >= 0:
+		rede.terminar()
+
+
+## A partida inteira vai para o servidor, para o juiz continuar se cair.
+func _guardar_partida() -> void:
+	if rede.ligada and rede.dono:
+		var viva := regras != null and regras.vencedor < 0
+		rede.guardar({"sala": sala, "partida": partida, "estado": Visao.salvar(regras) if viva else {}})
+
+
+## O juiz fechou o jogo e voltou: continua de onde parou.
+func _restaurar_partida(guardado: Dictionary) -> void:
+	if regras != null:
+		return  # só a conexão caiu: a partida daqui é a mais nova
+	sala = guardado.sala
+	if not rede.comecou:
+		return
+	if guardado.estado.is_empty():
+		_comecar_da_sala()
+		return
+	_preparar_partida.callv(sala)
+	partida = guardado.partida
+	Visao.restaurar(guardado.estado, regras)
+	_fechar_camada()
+	_seguir()
+
+
+func _ver_presentes() -> Array:
+	return range(rede.pessoas.size()).map(func(lugar): return 0 if not rede.pessoa(lugar) else (1 if rede.falta(lugar) < 0 else 2))
+
+
+func _sala_mudou() -> void:
+	if regras == null:
+		if not rede.comecou:
+			camada.mostrar_sala(rede)
+		return
+	if not rede.comecou and not rede.dono and regras.vencedor < 0:
+		# A partida acabou enquanto a conexão trocava: volta para a sala de espera.
+		_abrir_menu(true)
+		camada.mostrar_sala(rede)
+		return
+	if not rede.comecou or rede.pessoas.size() != regras.maos.size():
+		return
+	var antes := presentes
+	presentes = _ver_presentes()
+	regras.nomes = Visao.nomes(presentes, rede.lugar, rede.apelidos())
+	for lugar in presentes.size():
+		var foi: int = antes[lugar] if lugar < antes.size() else presentes[lugar]
+		if foi == presentes[lugar]:
+			continue
+		var jogador := posmod(lugar - rede.lugar, presentes.size())
+		if presentes[lugar] == 2:
+			historico.append(_frase("CAIU", jogador))
+		elif foi == 2 and presentes[lugar] == 1:
+			historico.append(_frase("VOLTOU", jogador))
+			if rede.dono and rede.conectada and lugar > 0:
+				_enviar_visao(lugar)
+		elif presentes[lugar] == 0:
+			historico.append(Idiomas.texto("COMPUTADOR_ASSUME", {"jogador": regras.nomes[jogador]}))
+	if aguardando >= 0 and not rede.pessoa(aguardando):
+		_seguir()  # acabou o tempo de quem todos esperavam: joga o computador
+	else:
+		_atualizar()
+
+
+## Depois do fim, quem quer jogar outra volta para a sala de espera já com "Pronto" marcado.
+func _jogar_outra() -> void:
+	if not _online():
+		return
+	_abrir_menu(true)
+	camada.mostrar_sala(rede)
+	rede.pronto(true)
+
+
+## Lugar do convidado que o jogo espera, ou -1. A compra automática não espera ninguém.
+func _convidado_da_vez() -> int:
+	if not rede.ligada or regras.vencedor >= 0:
+		return -1
+	var quem: int = regras.vez if regras.pendente.is_empty() else regras.pendente.respondendo
+	if quem == HUMANO or not rede.pessoa(quem):
+		return -1
+	if regras.pendente.is_empty() and regras.comprada == null and regras.cartas_jogaveis().is_empty():
+		return -1
+	return quem
+
+
+func _enviar_visoes() -> void:
+	if not rede.ligada:
+		return
+	for lugar in range(1, adversarios + 1):
+		if rede.pessoa(lugar):
+			_enviar_visao(lugar)
+	relatos.clear()
+	noticias.clear()
+
+
+func _enviar_visao(lugar: int) -> void:
+	var visao := Visao.tirar(regras, lugar, presentes, relatos, noticias)
+	visao.partida = partida
+	rede.mostrar(lugar, visao)
+
+
+## O juiz confere o pedido do convidado. Se não valer, manda de novo a situação atual.
+func _atender(lugar: int, metodo: String, dados: Array) -> void:
+	if regras == null:
+		return
+	var acao := _ler_pedido(lugar, metodo, dados)
+	if lugar == aguardando and acao.is_valid() and acao.call():
+		aguardando = -1
+		_seguir()
+	else:
+		_enviar_visao(lugar)
+
+
+func _ler_pedido(lugar: int, metodo: String, dados: Array) -> Callable:
+	if metodo in ["comprar", "passar", "nao_responder"]:
+		return Callable(regras, metodo)
+	if not metodo in ["jogar", "responder"] or dados.is_empty():
+		return Callable()
+	var cartas: Array = regras.maos[lugar].filter(func(c): return c.id is int and dados[0] is int and c.id == dados[0])
+	if cartas.is_empty():
+		return Callable()
+	if metodo == "responder":
+		return regras.responder.bind(cartas[0])
+	var cor: int = dados[1] if dados.size() > 1 and dados[1] is int else -1
+	var alvo: int = dados[2] if dados.size() > 2 and dados[2] is int else -1
+	if alvo >= 0:
+		alvo = (alvo + lugar) % regras.maos.size()  # para o convidado, ele é o jogador 0
+	return regras.jogar.bind(cartas[0], cor, alvo, dados.size() > 3 and dados[3] is bool and dados[3])
+
+
+func _pedir(acao: Callable) -> void:
+	if not _online():
+		return
+	esperando = true
+	_descansar()
+	rede.pedir(acao.get_method(), acao.get_bound_arguments().map(func(d): return d.id if d is Carta else d))
+
+
+func _receber_visao(visao: Dictionary) -> void:
+	if regras == null or sala != [visao.partida]:
+		sala = [visao.partida]
+		_limpar_partida()
+		presentes = _ver_presentes()
+	adversarios = visao.quantas.size() - 1
+	modo = visao.modo
+	esperando = false
+	Visao.aplicar(visao, regras, cartas_vistas, rede.apelidos())
+	for relato in visao.relatos:
+		if relato[2].has("carta"):
+			relato[2].carta = Visao.abrir(relato[2].carta, cartas_vistas)
+		historico.append(regras.narrar(relato[0], relato[1], relato[2]))
+	eventos.append_array(visao.eventos)
+	comprando = _minha_vez() and regras.comprada == null and regras.cartas_jogaveis().is_empty()
+	if comprando:
+		eventos.append(["DRAW", HUMANO, 1])
+	if camada != null and not camada.has_meta("desistir"):
+		_fechar_camada()  # a pergunta de desistir continua enquanto os outros jogam
+	_atualizar()
+	_mostrar_eventos()
+	var rolou := dado_rolou
+	dado_rolou = false
+	if regras.vencedor >= 0:
+		var esta_partida := partida
+		if rolou:
+			await get_tree().create_timer(pausa * 1.7).timeout
+		if esta_partida == partida:
+			_abrir_fim()
+	elif _minha_resposta():
+		_abrir_resposta()
+
+
+func _perdeu_a_sala(motivo: String) -> void:
+	if regras != null:
+		_abrir_menu()
+	_avisar_rede(motivo)
+
+
+func _avisar_rede(motivo: String) -> void:
+	if camada.atual == "entrar":
+		camada.avisar_rede(motivo)
+	else:
+		camada.mostrar_conexao(motivo)
 
 
 # --- Avisos no meio da tela ---
@@ -352,15 +667,24 @@ func _atualizar() -> void:
 	_focar()
 
 
-func _mostrar_textos(mudou_vez: bool) -> void:
-	var margem := _margem()
-	var minha := _minha_vez()
+func _escrever_aviso() -> void:
 	aviso.text = _texto_aviso()
-	aviso.add_theme_color_override("font_color", Desenho.NOITE if minha else Desenho.OSSO)
-	aviso.add_theme_stylebox_override("normal", _placa(Desenho.LUZ if minha else Desenho.NOITE, 12, Desenho.NOITE, 3, 24, 4))
+	_centrar_aviso()
+
+
+func _centrar_aviso() -> void:
 	aviso.size = aviso.get_combined_minimum_size()
 	aviso.position = Vector2((size.x - aviso.size.x) / 2, 410)
 	aviso.pivot_offset = aviso.size / 2
+
+
+func _mostrar_textos(mudou_vez: bool) -> void:
+	var margem := _margem()
+	var minha := _minha_vez()
+	_escrever_aviso()
+	aviso.add_theme_color_override("font_color", Desenho.NOITE if minha else Desenho.OSSO)
+	aviso.add_theme_stylebox_override("normal", _placa(Desenho.LUZ if minha else Desenho.NOITE, 12, Desenho.NOITE, 3, 24, 4))
+	_centrar_aviso()
 	if mudou_vez and minha:
 		_pulsar(aviso)
 	if escrita != null:
@@ -401,8 +725,8 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	contagem.size = Vector2(130, 30)
 	botao_passar.position = _centro() + Vector2(180, 38)
 	botao_passar.size = Vector2(190, 66)
-	botao_menu.size = Vector2(112, 66)
-	botao_menu.position = Vector2(size.x - margem - 112, 14)
+	botao_menu.size = Vector2(150, 66)
+	botao_menu.position = Vector2(size.x - margem - 150, 14)
 
 
 ## Acesa para quem está na vez; vermelha para quem está com 1 carta.
@@ -456,9 +780,27 @@ func _encher(barras: Barras, jogador: int) -> void:
 	barras.mostrar(Barras.ler(regras, jogador), [] if barras_antes.is_empty() else barras_antes[jogador], _espera_do_dado())
 
 
+## Lugar de quem caiu e a partida precisa esperar: você, quem criou a sala ou quem joga agora. Ou -1.
+func _quem_faz_esperar() -> int:
+	if not rede.ligada or presentes.size() != regras.maos.size():
+		return -1
+	var agora: int = regras.vez if regras.pendente.is_empty() else regras.pendente.respondendo
+	for lugar in [rede.lugar, 0, (agora + rede.lugar) % presentes.size()]:
+		if presentes[lugar] == 2 and rede.falta(lugar) >= 0:
+			return lugar
+	return -1
+
+
 func _texto_aviso() -> String:
 	if regras.vencedor >= 0:
 		return Idiomas.texto("FIM_DE_JOGO")
+	var ausente := _quem_faz_esperar()
+	if ausente >= 0:
+		var falta := rede.falta(ausente)
+		var tempo := "%d:%02d" % [falta / 60, falta % 60]
+		if ausente == rede.lugar:
+			return Idiomas.texto("SEM_CONEXAO", {"tempo": tempo})
+		return Idiomas.texto("ESPERA_VOLTAR", {"jogador": regras.nomes[posmod(ausente - rede.lugar, presentes.size())], "tempo": tempo})
 	if _minha_resposta():
 		return Idiomas.texto("RESPONDA_EFEITO")
 	if not regras.pendente.is_empty():
@@ -490,6 +832,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 		var nome := Label.new()
 		nome.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[jogador]})
 		nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_caber(nome, 24, LARGURA_PAINEL - 28)
 		if da_vez:
 			nome.add_theme_color_override("font_color", Desenho.LUZ)
 		var cartas := HBoxContainer.new()
@@ -509,6 +852,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 		coluna.add_child(baixo)
 		if not regras.vivo(jogador):
 			nome.text = Idiomas.texto("MAO_FORA", {"jogador": regras.nomes[jogador]})
+			_caber(nome, 24, LARGURA_PAINEL - 28)
 			cartas.custom_minimum_size.y = 36
 		painel.add_child(coluna)
 		linha_adversarios.add_child(painel)
@@ -584,17 +928,54 @@ func _mostrar_mao() -> void:
 
 # --- Janelas: menu, escolha de cor e fim ---
 
-func _abrir_menu() -> void:
+func _abrir_menu(manter_sala := false) -> void:
 	partida += 1
+	if not manter_sala:
+		rede.sair()
+	aguardando = -1
+	presentes = []
 	regras = null
 	_atualizar()
 	_fechar_camada()
 	_permitir_selecao(false)
 	camada = Menu.new()
+	camada.pode_voltar = not manter_sala and not rede.lugar_guardado().is_empty()
 	camada.z_index = 5
 	camada.jogar.connect(nova_partida)
+	camada.criar_sala.connect(_criar_sala)
+	camada.ajustar_sala.connect(_ajustar_sala)
+	camada.pronto.connect(func(): rede.pronto(not rede.eu_pronto()))
+	camada.apelido.text = rede.nome
+	camada.renomear.connect(rede.renomear)
+	camada.voltar_partida.connect(_voltar_para_a_partida)
+	camada.entrar_na_sala.connect(_entrar_na_sala)
+	camada.sair_da_sala.connect(rede.sair)
 	add_child(camada)
 	gire.move_to_front()
+	_focar()
+
+
+## Sair no meio da partida precisa de confirmação. Os outros continuam jogando enquanto isso.
+func _perguntar_desistir() -> void:
+	var coluna := _criar_camada(Color(Desenho.NOITE, 0.6), 0)
+	camada.set_meta("voltar", true)
+	camada.set_meta("desistir", true)
+	var titulo := _criar_titulo("DESISTIR_PERGUNTA", 40)
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	coluna.add_child(titulo)
+	var frase := _criar_titulo("DESISTIR_FRASE", 24)
+	if rede.ligada:
+		frase.text = "DESISTIR_FRASE_DONO" if rede.dono else "DESISTIR_FRASE_SALA"
+	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	coluna.add_child(frase)
+	var linha := _criar_linha(coluna)
+	for dados in [["CONTINUAR", _voltar, true], ["DESISTIR", _abrir_menu, false]]:
+		var botao := Button.new()
+		_estilizar(botao, dados[0], dados[2])
+		botao.custom_minimum_size = Vector2(260, 76)
+		botao.pressed.connect(dados[1])
+		linha.add_child(botao)
+	camada.set_meta("primeiro", linha.get_child(0))
 	_focar()
 
 
@@ -607,7 +988,10 @@ func _abrir_fim() -> void:
 	var sobraram: int = regras.maos[HUMANO].size()
 	var titulo := ""
 	var texto := ""
-	if not regras.vivo(HUMANO):
+	if not regras.vivo(HUMANO) and rede.ligada:
+		titulo = _frase("VENCEU", regras.vencedor)
+		texto = _frase("ELIMINADO", HUMANO)
+	elif not regras.vivo(HUMANO):
 		# A partida acaba para você, mesmo que os outros ainda estejam jogando.
 		titulo = _frase("ELIMINADO", HUMANO)
 		texto = Idiomas.texto("FIM_ELIMINADO_FRASE")
@@ -616,10 +1000,10 @@ func _abrir_fim() -> void:
 		texto = Idiomas.contar("SOBRARAM", sobraram)
 		if venceu:
 			texto = Idiomas.texto("VITORIA" if sobraram == 0 else "VITORIA_ELIMINOU")
-	_abrir_camada(titulo, texto, [
-		["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true],
-		["MENU", _abrir_menu, false],
-	], arte, Color(Desenho.NOITE, 0.8))
+	var botoes := [["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true], ["MENU", _abrir_menu, false]]
+	if rede.ligada:
+		botoes[0][1] = _jogar_outra
+	_abrir_camada(titulo, texto, botoes, arte, Color(Desenho.NOITE, 0.8))
 	# O dado rola antes de parar no resultado.
 	arte.pivot_offset = arte.size / 2
 	arte.create_tween().tween_property(arte, "rotation", 0.0, 0.7).from(-TAU).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -747,10 +1131,11 @@ func _responder(carta: Carta) -> void:
 	if not _minha_resposta() or _em_descanso():
 		return
 	_fechar_camada()
-	if carta == null:
-		regras.nao_responder()
-	else:
-		regras.responder(carta)
+	var acao := regras.nao_responder if carta == null else regras.responder.bind(carta)
+	if _convidado():
+		_pedir(acao)
+		return
+	acao.call()
 	_descansar()
 	_seguir()
 
@@ -770,7 +1155,7 @@ func _criar_escolha(linha: Control, texto: String, acao: Callable) -> Button:
 	var botao := Button.new()
 	_estilizar(botao, texto, true)
 	botao.custom_minimum_size = Vector2(190, 110)
-	botao.add_theme_font_size_override("font_size", 28)
+	_caber(botao, 28, 158)
 	botao.pressed.connect(acao)
 	linha.add_child(botao)
 	return botao
@@ -827,8 +1212,10 @@ func _voltar() -> void:
 	elif camada != null and camada.has_meta("voltar"):
 		_fechar_camada()
 		_atualizar()
+	elif camada == null:
+		_perguntar_desistir()
 	else:
-		_abrir_menu()
+		_abrir_menu()  # a partida já acabou
 
 
 func _fechar_camada() -> void:
@@ -896,6 +1283,14 @@ func _criar_camada(fundo: Color, embaixo: float) -> VBoxContainer:
 	coluna.add_theme_constant_override("separation", 18)
 	painel.add_child(coluna)
 	return coluna
+
+
+## Diminui a letra até o texto caber: um apelido pode ser largo.
+func _caber(no: Control, letra: int, largura: float) -> void:
+	var fonte := no.get_theme_font("font") if no.is_inside_tree() else get_theme_font("font", "Label")
+	while letra > 13 and fonte.get_string_size(tr(no.text), HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x > largura:
+		letra -= 1
+	no.add_theme_font_size_override("font_size", letra)
 
 
 func _criar_titulo(texto: String, tamanho: int) -> Label:

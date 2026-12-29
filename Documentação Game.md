@@ -21,7 +21,7 @@ Como ler este documento:
 | Plataformas | ✅ Android e computador. A versão de navegador serve para testes. |
 | Engine | ✅ Godot 4 |
 | Jogadores | 🎮 Você contra 1 a 3 adversários do computador |
-| Multijogador | ✅ Planejado. O botão já existe, desativado. |
+| Multijogador | 🎮 Protótipo em teste. Ver a seção 6. |
 | Idiomas | 🎮 Português, inglês e espanhol |
 | Duração da partida | 💡 10 a 20 minutos |
 
@@ -272,21 +272,44 @@ As cartas abrem em leque.
 
 Estas palavras são iguais em todos os idiomas.
 
+### Multijogador 🎮
+
+Protótipo em teste. Funciona nos dois modos.
+
+- ✅ **Criar sala:** qualquer aparelho pode criar, inclusive o navegador.
+- ✅ **Configurações da sala:** a sala abre direto, com o padrão. Só quem criou vê o botão de mudar, e ele trava quando essa pessoa marca "Pronto". Todos veem as configurações.
+- **Padrão da sala:** Critical, 4 lugares, "Alvo livre" e "Ajudar outros" ligados.
+- **Mudança nas configurações:** desmarca o "Pronto" de todos, para ninguém começar sem saber. Não dá para ter menos lugares do que pessoas.
+- ✅ **Código da sala:** 4 letras e números, como AB23. Ninguém precisa saber endereços.
+- ✅ **Sala de espera:** a partida começa quando todos marcarem "Pronto". Dá para desmarcar.
+- ✅ **Queda:** quem cai tem 5 minutos para voltar ao mesmo lugar, mesmo se o jogo fechou. O menu mostra "Voltar à partida".
+- **Enquanto a pessoa está fora:** os outros jogam normalmente. A partida só espera quando chega a vez dela, e mostra o tempo que falta.
+- **Depois dos 5 minutos:** o computador assume o lugar. Se era quem criou a sala, ela fecha.
+- ✅ **Segundo plano:** deixar o jogo escondido só conta como queda depois de 1 minuto. Os 5 minutos começam aí.
+- ✅ **Desistir:** o botão de sair da partida pede confirmação. O computador assume na hora; se era quem criou a sala, ela fecha.
+- ✅ **Apelido:** cada pessoa escreve o seu na sala de espera, e o jogo lembra dele. Tem até 12 letras. Se já houver um igual, ganha um número.
+- **Lugares vazios:** o computador joga neles. São precisas pelo menos 2 pessoas.
+- **Cartas em segredo:** cada aparelho recebe só a própria mão. Dos outros, só a quantidade.
+- **Quem é eliminado** assiste até o fim.
+
+**Como funciona:** todos se conectam a um servidor pequeno, que repassa as mensagens. Quem criou a sala é o juiz e confere cada jogada. O servidor guarda uma cópia da partida, para o juiz também poder voltar.
+
+**Falta:** publicar o servidor na internet. Hoje ele só roda no computador do autor. Também falta testar com dois aparelhos e com um celular.
+
 ### Tela "mesa" no multijogador 💡
 
 Ideia do autor, em avaliação. Uma instância do jogo vira a "mesa" na tela principal e mostra as barras, a ordem e as cartas jogadas. Cada celular mostra só a mão do seu jogador.
 
-**Avaliação:** é possível. Foi uma pesquisa, nada foi testado ainda.
+**Avaliação:** é possível. A conexão do protótipo serve de base, mas a tela "mesa" ainda não foi feita.
 
-- **Mais simples:** o computador é a mesa e o juiz, e todos usam o mesmo Wi-Fi.
+- **Conexão:** a mesa e os celulares usam o mesmo servidor das salas.
 - **Cartas em segredo:** a mesa guarda tudo e manda a cada celular só a mão dele.
-- **Casas diferentes:** fica para depois, porque precisa de um servidor na internet.
-- **Versão de navegador:** não pode ser a mesa, só entrar como jogador.
+- **Versão de navegador:** também pode ser a mesa.
 - **Sem tela grande:** convém ter também um modo em que cada celular mostra a mão e uma mesa pequena.
-- **Riscos:** firewall do Windows, roteador que separa os aparelhos e celular que bloqueia a tela no meio da partida.
+- **Risco:** celular que bloqueia a tela no meio da partida. Os 5 minutos para voltar ajudam.
 - **Montagem:** as versões com rede não podem sair do Pagespool. Será preciso usar o Godot instalado no computador.
 
-Ordem sugerida: terminar as regras do Critical, ligar duas janelas no mesmo computador, depois um celular, depois a partida completa.
+Ordem sugerida: testar o protótipo com dois aparelhos no Wi-Fi, depois um celular, depois a tela "mesa".
 
 ---
 
@@ -304,6 +327,8 @@ Ordem sugerida: terminar as regras do Critical, ligar duas janelas no mesmo comp
 5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4?
 6. Os heróis entram no jogo? Quais?
 7. O multijogador terá uma tela "mesa"? Ver a seção 6.
+8. Onde publicar o servidor das salas?
+9. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
 
 ---
 
