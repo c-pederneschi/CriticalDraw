@@ -12,12 +12,14 @@ const CAMINHOS := {
 	"modo": ["MENU_JOGAR", "MENU_UM_JOGADOR"],
 	"adversarios": ["MENU_JOGAR", "MENU_UM_JOGADOR", "MENU_CRITICAL"],
 	"ajuda": ["MENU_COMO_JOGAR"],
+	"ajuda_critical": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL"],
 	"configuracoes": ["MENU_CONFIGURACOES"],
 }
 # As telas por onde o Voltar passa, uma de cada vez.
 const VOLTAS := {
 	"adversarios": ["modo", "jogadores", "inicio"],
 	"ajuda": ["inicio"],
+	"ajuda_critical": ["ajuda", "inicio"],
 	"configuracoes": ["inicio"],
 }
 
@@ -40,6 +42,8 @@ func _ready() -> void:
 	await _testar_multijogador()
 	await _testar_som()
 	await _testar_partidas()
+	await _testar_setas()
+	await _testar_escolhas()
 	await _testar_toque()
 	await _testar_teclado()
 	await _testar_troca_de_idioma()
@@ -88,12 +92,12 @@ func _ate(condicao: Callable) -> bool:
 	return condicao.call()
 
 
-## Botão visível do menu com esta chave, ou null.
+## Botão visível do menu com esta chave (as setas não têm texto: vale o nome), ou null.
 func _botao(texto: String) -> Button:
 	if tela.camada == null:
 		return null
 	for botao in tela.camada.find_children("*", "Button", true, false):
-		if botao.text == texto and botao.is_visible_in_tree():
+		if (botao.text == texto or botao.name == texto) and botao.is_visible_in_tree():
 			return botao
 	return null
 
@@ -150,6 +154,14 @@ func _abrir(nome: String) -> void:
 	for texto in CAMINHOS[nome]:
 		await _clicar(texto)
 	_conferir(tela.camada.atual == nome, "os botões levam até " + nome)
+
+
+## Clica nas setas até chegar ao número.
+func _escolher_quantidade(quantidade: int) -> void:
+	for i in 3:
+		if tela.camada.adversarios != quantidade:
+			await _clicar("SETA_MAIS" if tela.camada.adversarios < quantidade else "SETA_MENOS")
+	_conferir(tela.camada.numero_adversarios.text == str(quantidade), "as setas chegam a %d" % quantidade)
 
 
 func _reabrir_menu() -> void:
@@ -232,12 +244,51 @@ func _testar_partidas() -> void:
 		for quantidade in [1, 2, 3]:
 			await _abrir("modo")
 			await _clicar("MENU_CRITICAL" if modo == "critical" else "MENU_CLASSICO")
-			await _clicar(str(quantidade))
+			await _escolher_quantidade(quantidade)
+			await _clicar("MENU_COMECAR")
 			_conferir(tela.camada == null and tela.regras != null and tela.regras.maos.size() == quantidade + 1, "partida %s contra %d" % [modo, quantidade])
 			_conferir(tela.regras != null and tela.regras.modo == modo, "a partida contra %d recebe o modo %s" % [quantidade, modo])
 			_conferir(tela.mao.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_INHERITED, "a mão volta a aceitar o teclado")
 			await _reabrir_menu()
 			_conferir(tela.regras == null and tela.camada.atual == "inicio", "o menu abre de novo na tela inicial")
+
+
+## O número vai de 1 a 3, para nas pontas e fica guardado.
+func _testar_setas() -> void:
+	await _abrir("adversarios")
+	await _escolher_quantidade(1)
+	_conferir(_botao("SETA_MENOS").disabled and not _botao("SETA_MAIS").disabled, "no 1, só dá para aumentar")
+	await _clicar("SETA_MENOS")
+	_conferir(tela.camada.adversarios == 1, "não passa para menos de 1")
+	await _clicar("SETA_MAIS")
+	_conferir(tela.camada.numero_adversarios.text == "2" and not _botao("SETA_MENOS").disabled and not _botao("SETA_MAIS").disabled, "no 2, as duas setas valem")
+	await _clicar("SETA_MAIS")
+	_conferir(tela.camada.numero_adversarios.text == "3" and _botao("SETA_MAIS").disabled, "no 3, só dá para diminuir")
+	await _clicar("SETA_MAIS")
+	_conferir(tela.camada.adversarios == 3 and tela.regras == null, "não passa de 3 nem começa a partida")
+	await _reabrir_menu()
+	_conferir(tela.camada.adversarios == 3, "o número fica guardado")
+
+
+## As opções aparecem só no Critical, valem na partida e ficam guardadas.
+func _testar_escolhas() -> void:
+	await _abrir("modo")
+	await _clicar("MENU_CLASSICO")
+	_conferir(not tela.camada.lugar_escolhas.is_visible_in_tree(), "o Clássico não mostra as opções do Critical")
+	await _reabrir_menu()
+	for qual in ["ajudar_outros", "alvo_livre"]:
+		var chave: String = tela.camada.ESCOLHAS[qual]
+		var antes: Dictionary = tela.camada.escolhas.duplicate()
+		for vez in 2:
+			await _abrir("adversarios")
+			var ligado: bool = tela.camada.escolhas[qual]
+			await _clicar(chave + ("_LIGADO" if ligado else "_DESLIGADO"))
+			_conferir(_botao(chave + ("_DESLIGADO" if ligado else "_LIGADO")) != null, "o botão mostra a opção " + qual)
+			await _clicar("MENU_COMECAR")
+			_conferir(tela.regras != null and tela.regras.get(qual) != ligado, "a partida recebe a opção " + qual)
+			await _reabrir_menu()
+			_conferir(tela.camada.escolhas[qual] != ligado, "fica guardada a opção " + qual)
+		_conferir(tela.camada.escolhas == antes, "as opções terminam como começaram")
 
 
 func _testar_toque() -> void:
@@ -247,7 +298,10 @@ func _testar_toque() -> void:
 	for texto in ["MENU_JOGAR", "MENU_UM_JOGADOR", "MENU_CRITICAL"]:
 		await _tocar(texto)
 	_conferir(tela.camada.atual == "adversarios", "o toque chega à escolha de adversários")
-	await _tocar("2")
+	await _escolher_quantidade(1)
+	await _tocar("SETA_MAIS")
+	_conferir(tela.camada.adversarios == 2, "o toque na seta aumenta 1")
+	await _tocar("MENU_COMECAR")
 	_conferir(tela.regras != null and tela.regras.maos.size() == 3 and tela.regras.modo == "critical", "o toque começa a partida")
 	await _reabrir_menu()
 
@@ -268,10 +322,18 @@ func _testar_teclado() -> void:
 	await _teclar(KEY_DOWN)
 	_conferir(_focado("MENU_CLASSICO"), "a seta desce para Clássico")
 	await _teclar(KEY_ENTER)
+	_conferir(_focado("MENU_COMECAR"), "o teclado começa em Começar")
+	await _teclar(KEY_UP)
 	await _teclar(KEY_RIGHT)
-	_conferir(_focado("2"), "a seta anda entre os números")
+	_conferir(_focado("SETA_MAIS"), "o teclado chega à seta de aumentar")
 	await _teclar(KEY_ENTER)
-	_conferir(tela.regras != null and tela.regras.maos.size() == 3 and tela.regras.modo == "classico", "Enter começa a partida")
+	_conferir(tela.camada.adversarios == 3 and _botao("SETA_MAIS").disabled, "Enter na seta aumenta até 3")
+	await _teclar(KEY_DOWN)
+	if _focado("VOLTAR"):
+		await _teclar(KEY_LEFT)
+	_conferir(_focado("MENU_COMECAR"), "o teclado sai da seta cinza")
+	await _teclar(KEY_ENTER)
+	_conferir(tela.regras != null and tela.regras.maos.size() == 4 and tela.regras.modo == "classico", "Enter começa a partida")
 	await _reabrir_menu()
 
 
@@ -296,6 +358,7 @@ func _testar_troca_de_idioma() -> void:
 func _testar_tamanhos() -> void:
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 720)
+	tela.camada._escolher_modo("critical")  # com as opções, é a tela mais cheia
 	for codigo in Idiomas.lista:
 		TranslationServer.set_locale(codigo)
 		for nome in tela.camada.telas:
@@ -310,7 +373,7 @@ func _testar_tamanhos() -> void:
 ## O primeiro problema da tela, ou "" quando tudo cabe.
 func _fora_do_lugar(nome: String) -> String:
 	# Fora da ajuda, os textos não podem chegar às cartas da direita.
-	var area := Rect2(0, 0, 1280 if nome == "ajuda" else 695, 720)
+	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") else 695, 720)
 	for no in tela.camada.telas[nome].find_children("*", "Control", true, false):
 		if not (no is Label or no is Button or no is PanelContainer):
 			continue
@@ -337,6 +400,7 @@ func _testar_aparelho_em_pe() -> void:
 
 
 func _mostrar_telas() -> void:
-	for nome in ["jogadores", "modo", "adversarios", "configuracoes", "ajuda", "inicio"]:
+	tela.camada._escolher_modo("critical")
+	for nome in ["jogadores", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "inicio"]:
 		tela.camada._mostrar(nome)
 		await _esperar(1.8)

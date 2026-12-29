@@ -5,6 +5,11 @@ const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Robo := preload("res://scripts/robo.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
+const Numeros := preload("res://scripts/numeros.gd")
+const VERMELHO := 0
+const AZUL := 1
+const VERDE := 2
+const AMARELO := 3
 
 var certos := 0
 var falhas := 0
@@ -22,6 +27,16 @@ func _ready() -> void:
 	_testar_monte_acabando()
 	_testar_vitoria()
 	_testar_partidas_completas()
+	_testar_classico_sem_efeitos()
+	_testar_efeitos_de_numero()
+	_testar_alvo_livre()
+	_testar_energia()
+	_testar_comprar_no_critical()
+	_testar_escudo_quebrado()
+	_testar_respostas()
+	_testar_eliminacao()
+	_testar_alvos_do_computador()
+	_testar_partidas_critical()
 	print("RESULTADO: %d certos, %d falhas" % [certos, falhas])
 
 
@@ -277,3 +292,295 @@ func _testar_partidas_completas() -> void:
 	print("300 partidas: %d terminaram, média de %d jogadas" % [terminou, turnos / 300])
 	_conferir(terminou == 300, "todas as partidas terminam")
 	_conferir(intactas == 300, "nenhuma carta some ou se repete")
+
+
+# --- Modo Critical ---
+
+## Mesa controlada do Critical: todos com energia para dois efeitos.
+func _mesa_critical(jogadores: int, cartas: Array) -> Regras:
+	var r := Regras.new()
+	r.modo = Regras.CRITICAL
+	r.iniciar(jogadores, 1)
+	for j in jogadores:
+		r.maos[j] = [_num(AMARELO, 1), _num(AMARELO, 1)]
+		r.energia[j] = Numeros.CUSTO * 2
+	r.maos[0].append_array(cartas)
+	r.descarte = [_num(VERMELHO, 5)]
+	r.cor_ativa = VERMELHO
+	return r
+
+
+## Guarda cada D20 que rolou: [dado, bônus, tipo, jogador].
+func _dados(r: Regras) -> Array:
+	var vistos := []
+	r.rolou.connect(func(d20, bonus, tipo, jogador): vistos.append([d20, bonus, tipo, jogador]))
+	return vistos
+
+
+func _testar_classico_sem_efeitos() -> void:
+	var carta := _num(VERMELHO, 7)
+	var r := _mesa(2, [carta, _num(AZUL, 2)])
+	var dados := _dados(r)
+	_conferir(not r.pode_ativar(carta) and not r.jogar(carta, -1, 1), "no Clássico não há efeito especial")
+	_conferir(r.jogar(carta) and r.vida.is_empty() and dados.is_empty(), "no Clássico não há vida nem dado")
+
+
+func _testar_efeitos_de_numero() -> void:
+	var carta := _num(VERMELHO, 7)
+	var r := _mesa_critical(3, [carta])
+	var dados := _dados(r)
+	_conferir(r.vida == [40, 40, 40] and r.escudo == [0, 0, 0], "todos começam com 40 de vida e sem escudo")
+	r.escudo[2] = 5
+	_conferir(r.alvos(carta) == [1, 2], "a vermelha ataca qualquer adversário")
+	_conferir(not r.jogar(carta, -1, 0), "a vermelha não ataca quem jogou")
+	_conferir(r.jogar(carta, -1, 2) and dados.size() == 1, "o efeito da vermelha rola um dado")
+	var dano: int = dados[0][0] + 7
+	_conferir(dados[0].slice(1) == [7, "dano", 2] and dados[0][0] >= 1 and dados[0][0] <= 20, "o dano é D20 + número")
+	_conferir(r.escudo[2] == 0 and r.vida[2] == 45 - dano, "o escudo recebe o dano antes da vida")
+	_conferir(r.energia[0] == Numeros.CUSTO and r.vez == 1, "o efeito gasta energia e a vez passa")
+	r = _mesa_critical(2, [carta])
+	dados = _dados(r)
+	_conferir(r.jogar(carta) and dados.is_empty() and r.vida[1] == 40 and r.energia[0] == Numeros.CUSTO * 2, "sem gastar energia, a vermelha não tem efeito")
+	r = _mesa_critical(2, [carta])
+	r.energia[0] = Numeros.CUSTO - 1
+	_conferir(not r.jogar(carta, -1, 1) and r.maos[0].has(carta) and r.jogar(carta), "sem energia, só dá para jogar sem efeito")
+	for caso in [[VERDE, "vida"], [AMARELO, "escudo"]]:
+		var ajuda := _num(caso[0], 5)
+		r = _mesa_critical(2, [ajuda])
+		dados = _dados(r)
+		r.vida = [10, 10]
+		_conferir(r.alvos(ajuda) == [0, 1], "%s pode ajudar outro jogador" % caso[1])
+		r.jogar(ajuda, -1, 1)
+		var barra: Array = r.vida if caso[0] == VERDE else r.escudo
+		_conferir(barra[1] == (10 if caso[0] == VERDE else 0) + dados[0][0] + 5, "%s soma D20 + número no alvo" % caso[1])
+		r = _mesa_critical(2, [ajuda])
+		r.ajudar_outros = false
+		_conferir(r.alvos(ajuda) == [0] and not r.jogar(ajuda, -1, 1), "%s: com a opção desligada, só para você" % caso[1])
+		_conferir(r.jogar(ajuda, -1, 0) and r.vida[0] == Numeros.VIDA, "a vida não passa do máximo")
+
+
+## Sem o alvo livre, só o próximo jogador pode ser afetado.
+func _testar_alvo_livre() -> void:
+	var ataque := _num(VERMELHO, 7)
+	var cura := _num(VERDE, 5)
+	var coringa := Carta.new(4, Carta.Tipo.CORINGA)
+	var quatro := Carta.new(4, Carta.Tipo.MAIS_QUATRO)
+	var r := _mesa_critical(4, [ataque, cura, coringa, quatro])
+	r.alvo_livre = false
+	for carta in [ataque, coringa, quatro]:
+		_conferir(r.alvos(carta) == [1], "sem alvo livre, só o próximo: " + carta.nome())
+	_conferir(r.alvos(cura) == [0, 1], "sem alvo livre, a verde serve para você ou para o próximo")
+	r.ajudar_outros = false
+	_conferir(r.alvos(cura) == [0], "sem as duas opções, a verde só serve para você")
+	r.sentido = -1
+	_conferir(r.alvos(ataque) == [3], "o próximo segue o sentido da mesa")
+	r.vida[3] = 0
+	_conferir(r.alvos(ataque) == [2], "o próximo pula quem foi eliminado")
+	_conferir(not r.jogar(ataque, -1, 1) and r.jogar(ataque, -1, 2) and r.vida[2] < 40, "o ataque só vale contra o próximo")
+
+
+func _testar_energia() -> void:
+	# carta azul, bônus esperado
+	for caso in [[_num(AZUL, 5), 5], [Carta.new(AZUL, Carta.Tipo.BLOQUEIO), 0], [Carta.new(AZUL, Carta.Tipo.INVERTER), 0], [Carta.new(AZUL, Carta.Tipo.MAIS_DOIS), 0]]:
+		var r := _mesa_critical(3, [caso[0]])
+		r.cor_ativa = AZUL
+		r.energia[0] = 0
+		var dados := _dados(r)
+		_conferir(r.jogar(caso[0]) and dados.size() == 1 and dados[0].slice(1) == [caso[1], "energia", 0], "azul sempre rola o dado: " + caso[0].nome())
+		_conferir(r.energia[0] == dados[0][0] + caso[1], "azul carrega energia: " + caso[0].nome())
+	var r := _mesa_critical(2, [_num(VERMELHO, 1)])
+	r.energia = [0, 39]
+	r.jogar(r.maos[0][-1])
+	_conferir(r.energia == [0, Numeros.ENERGIA_MAXIMA], "a energia da vez não passa do máximo")
+	r = _mesa_critical(2, [_num(VERMELHO, 1)])
+	r.energia = [0, 4]
+	r.jogar(r.maos[0][-1])
+	_conferir(r.energia[1] == 4 + Numeros.ENERGIA_POR_VEZ, "cada um ganha energia quando chega a sua vez")
+
+
+func _testar_comprar_no_critical() -> void:
+	var dois := Carta.new(VERMELHO, Carta.Tipo.MAIS_DOIS)
+	var r := _mesa_critical(3, [dois])
+	_conferir(r.jogar(dois, -1, 0) and r.maos[0].size() == 4 and r.maos[1].size() == 2, "+2 com efeito: você compra 2 e o próximo não")
+	_conferir(r.vez == 1 and r.acumulado == 0 and r.energia[0] == Numeros.CUSTO, "+2 com efeito: o próximo não perde a vez")
+	r = _mesa_critical(3, [])
+	r.maos[0] = [dois, _num(AZUL, 1)]
+	var avisos := []
+	r.destaque.connect(func(nome, _j, _t): avisos.append(nome))
+	r.jogar(dois, -1, 0)
+	_conferir(avisos == ["+2"], "quem compra em seguida não recebe o aviso de 1 carta")
+	r = Regras.new()
+	r.modo = Regras.CRITICAL
+	r.iniciar(3, 1)
+	_conferir(r.energia == [13, 10, 10], "a primeira vez também dá energia")
+	r = _mesa_critical(3, [dois])
+	r.acumulado = 4
+	r.energia[0] = 29
+	_conferir(r.custo(dois) == 30 and not r.jogar(dois, -1, 0), "em uma pilha de dois +2, o custo é 30")
+	r.energia[0] = 30
+	_conferir(r.jogar(dois, -1, 0) and r.maos[0].size() == 8 and r.acumulado == 0, "+2 com efeito leva a pilha e as próprias 2 cartas")
+	_conferir(r.vez == 0 and r.energia[0] == 0 and r.maos[1].size() == 2, "quem leva a pilha assim não perde a vez")
+	r = _mesa_critical(3, [dois])
+	r.jogar(dois)
+	_conferir(r.maos[1].size() == 4 and r.vez == 2, "+2 sem efeito funciona como no UNO")
+	for eu_compro in [false, true]:
+		var quatro := Carta.new(4, Carta.Tipo.MAIS_QUATRO)
+		r = _mesa_critical(3, [quatro])
+		r.maos[2].append(Carta.new(VERDE, Carta.Tipo.BLOQUEIO))
+		r.escudo[2] = 30
+		r.jogar(quatro, VERDE, 2, eu_compro)
+		_conferir(r.escudo[2] == 0 and r.pendente.is_empty(), "+4 quebra o escudo e ninguém responde")
+		_conferir(r.maos[0].size() == (6 if eu_compro else 2) and r.maos[1].size() == (2 if eu_compro else 6), "+4 com efeito: compra quem foi escolhido")
+		_conferir(r.vez == (1 if eu_compro else 2), "+4 com efeito: o próximo só perde a vez se comprar")
+
+
+func _testar_escudo_quebrado() -> void:
+	var coringa := Carta.new(4, Carta.Tipo.CORINGA)
+	var bloqueio := Carta.new(VERDE, Carta.Tipo.BLOQUEIO)
+	var inverter := Carta.new(VERDE, Carta.Tipo.INVERTER)
+	var r := _mesa_critical(3, [coringa])
+	r.escudo[1] = 25
+	r.jogar(coringa, VERDE, 1)
+	_conferir(r.escudo[1] == 0 and r.vida[1] == 40 and r.vez == 1, "o Coringa quebra todo o escudo")
+	r = _mesa_critical(3, [coringa])
+	r.escudo[1] = 25
+	r.maos[1].append_array([bloqueio, inverter])
+	r.jogar(coringa, VERDE, 1)
+	_conferir(r.respostas() == [bloqueio], "só o Block responde ao Coringa")
+	r.responder(bloqueio)
+	_conferir(r.escudo[1] == 25 and r.vez == 1 and r.cor_ativa == VERDE and r.topo() == coringa, "o Block salva o escudo sem mudar a mesa")
+
+
+func _testar_respostas() -> void:
+	var ataque := _num(VERMELHO, 7)
+	var bloqueio := Carta.new(VERDE, Carta.Tipo.BLOQUEIO)
+	var inverter := Carta.new(AMARELO, Carta.Tipo.INVERTER)
+	var r := _mesa_critical(3, [ataque])
+	r.maos[2].append(bloqueio)
+	r.jogar(ataque, -1, 2)
+	_conferir(r.pendente.respondendo == 2 and r.vida[2] == 40 and r.vez == 0, "o alvo pode responder fora da vez")
+	_conferir(r.cartas_jogaveis().is_empty() and not r.comprar() and not r.passar(), "ninguém joga enquanto a resposta não vem")
+	_conferir(not r.responder(inverter), "só responde com carta da mão")
+	r.responder(bloqueio)
+	_conferir(r.vida[2] == 40 and r.maos[2].size() == 2 and r.energia[2] == Numeros.CUSTO, "Block cancela, gasta a carta e a energia")
+	_conferir(r.vez == 1 and r.cor_ativa == VERMELHO and r.sentido == 1, "Block como resposta não pula ninguém")
+	r = _mesa_critical(3, [ataque])
+	r.maos[2].append(bloqueio)
+	r.jogar(ataque, -1, 2)
+	r.nao_responder()
+	_conferir(r.vida[2] < 40 and r.maos[2].size() == 3 and r.vez == 1, "pode preferir receber o efeito")
+	r = _mesa_critical(3, [ataque])
+	r.maos[2].append(bloqueio)
+	r.energia[2] = Numeros.CUSTO - 1
+	r.jogar(ataque, -1, 2)
+	_conferir(r.pendente.is_empty() and r.vida[2] < 40, "sem energia não há resposta")
+	r = _mesa_critical(3, [ataque])
+	r.maos[2].append(inverter)
+	r.jogar(ataque, -1, 2)
+	r.responder(inverter)
+	_conferir(r.vida[2] == 40 and r.vida[0] < 40 and r.sentido == 1 and r.vez == 1, "Reverse devolve o dano sem mudar o sentido")
+	# Quem atacou tem Block e Reverse, mas só o Block responde a um Reverse.
+	r = _mesa_critical(3, [ataque, bloqueio, Carta.new(AZUL, Carta.Tipo.INVERTER)])
+	r.maos[2].append_array([inverter, Carta.new(AZUL, Carta.Tipo.BLOQUEIO)])
+	r.jogar(ataque, -1, 2)
+	r.responder(inverter)
+	_conferir(r.pendente.respondendo == 0 and r.respostas() == [bloqueio], "só o Block responde a um Reverse")
+	r.responder(bloqueio)
+	_conferir(r.pendente.is_empty() and r.vida[0] == 40 and r.vida[2] < 40, "Block no Reverse: o dano volta para o alvo, sem outra resposta")
+	var azul := Carta.new(AZUL, Carta.Tipo.BLOQUEIO)
+	r = _mesa_critical(2, [ataque])
+	r.maos[1].append(azul)
+	r.jogar(ataque, -1, 1)
+	var dados := _dados(r)
+	r.responder(azul)
+	_conferir(dados.size() == 1 and dados[0][2] == "energia" and dados[0][3] == 1, "um Block azul também carrega energia")
+	r = _mesa_critical(2, [ataque])
+	r.maos[1] = [bloqueio]
+	r.jogar(ataque, -1, 1)
+	r.responder(bloqueio)
+	_conferir(r.vencedor == 1 and r.vida[1] == 40, "ficar sem cartas ao responder vence")
+
+
+func _testar_eliminacao() -> void:
+	var ataque := _num(VERMELHO, 7)
+	var r := _mesa_critical(3, [ataque])
+	var avisos := []
+	r.destaque.connect(func(nome, jogador, _total): avisos.append([nome, jogador]))
+	r.vida[1] = 1
+	r.jogar(ataque, -1, 1)
+	_conferir(not r.vivo(1) and r.vencedor < 0 and avisos == [["KO", 1]], "sem vida, o jogador é eliminado")
+	_conferir(r.vez == 2 and r.maos[1].is_empty() and r.topo() == ataque, "a vez pula quem foi eliminado")
+	_conferir(r.alvos(ataque) == [0], "quem foi eliminado não é mais alvo")
+	var inverter := Carta.new(VERMELHO, Carta.Tipo.INVERTER)
+	r.maos[2].append(inverter)
+	r.jogar(inverter)
+	_conferir(r.vez == 2, "com 2 vivos, o Inverter funciona como Bloqueio")
+	r = _mesa_critical(2, [ataque])
+	r.vida[1] = 1
+	r.jogar(ataque, -1, 1)
+	_conferir(r.vencedor == 0, "eliminar todos vence")
+	r = _mesa_critical(3, [ataque])
+	r.maos[2].append(Carta.new(VERDE, Carta.Tipo.INVERTER))
+	r.vida[0] = 1
+	r.jogar(ataque, -1, 2)
+	r.responder(r.maos[2][-1])
+	_conferir(not r.vivo(0) and r.vez == 1 and r.vencedor < 0, "quem ataca pode ser eliminado por um Reverse")
+	r = _mesa_critical(2, [])
+	r.maos[0] = [ataque]
+	r.jogar(ataque, -1, 1)
+	_conferir(r.vencedor == 0 and r.vida[1] == 40, "a última carta vence sem causar dano")
+
+
+## Na primeira volta, os adversários não podem se juntar contra a mesma pessoa.
+func _testar_alvos_do_computador() -> void:
+	var seguidos := 0
+	var feridos := {}
+	for i in 60:
+		var r := _mesa_critical(4, [])
+		r.sorteio.seed = i
+		for j in 4:
+			r.maos[j] = [_num(VERMELHO, 1), _num(VERMELHO, 2), _num(VERMELHO, 3), _num(VERMELHO, 4)]
+		var antes := -1
+		for j in 4:
+			Robo.jogar(r)
+			seguidos += int(r.ultimo_ferido == antes)
+			antes = r.ultimo_ferido
+			feridos[antes] = true
+	_conferir(seguidos == 0 and feridos.size() == 4, "o computador varia o alvo")
+
+
+func _testar_partidas_critical() -> void:
+	for caso in [[2, true], [3, true], [4, true], [3, false], [4, false]]:
+		var jogadores: int = caso[0]
+		var terminou := 0
+		var intactas := 0
+		var eliminou := 0
+		var jogadas := 0
+		var respostas := [0]
+		var cedo := 0  # partidas em que alguém saiu antes de jogar duas vezes
+		for i in 150:
+			var r := Regras.new()
+			r.modo = Regras.CRITICAL
+			r.alvo_livre = caso[1]
+			r.iniciar(jogadores, i)
+			r.destaque.connect(func(nome, _j, total): respostas[0] += int(nome in ["BLOCK", "REVERSE"] and total == 1))
+			var limite := 3000
+			var intacta := true
+			while r.vencedor < 0 and limite > 0:
+				Robo.jogar(r)
+				limite -= 1
+				jogadas += 1
+				if 3000 - limite == jogadores:
+					cedo += int(r.vivos().size() < jogadores)
+				var total: int = r.monte.size() + r.descarte.size()
+				for mao in r.maos:
+					total += mao.size()
+				intacta = intacta and total == 108 and (r.vencedor >= 0 or r.vivo(r.vez))
+				for j in jogadores:
+					intacta = intacta and r.vida[j] >= 0 and r.vida[j] <= 40 and r.escudo[j] >= 0 and r.escudo[j] <= 40 and r.energia[j] >= 0 and r.energia[j] <= 40
+			terminou += int(r.vencedor >= 0)
+			intactas += int(intacta)
+			eliminou += int(r.vencedor >= 0 and not r.maos[r.vencedor].is_empty())
+		print("Critical com %d%s: %d%% por eliminação, média de %d jogadas e %.1f respostas; %d com eliminação na primeira volta" % [jogadores, "" if caso[1] else ", sem alvo livre", eliminou * 100 / 150, jogadas / 150, respostas[0] / 150.0, cedo])
+		_conferir(terminou == 150, "Critical com %d: todas as partidas terminam" % jogadores)
+		_conferir(intactas == 150, "Critical com %d: cartas e barras sempre certas" % jogadores)

@@ -3,9 +3,13 @@ extends RefCounted
 
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
+const Numeros := preload("res://scripts/numeros.gd")
 
 
 static func jogar(regras: Regras) -> void:
+	if not regras.pendente.is_empty():
+		_responder(regras)
+		return
 	var opcoes := regras.cartas_jogaveis()
 	if opcoes.is_empty():
 		if not regras.comprar():
@@ -15,17 +19,67 @@ static func jogar(regras: Regras) -> void:
 	for carta in opcoes:
 		if _nota(carta, regras) > _nota(melhor, regras):
 			melhor = carta
-	regras.jogar(melhor, _cor_favorita(regras.maos[regras.vez]))
+	regras.jogar(melhor, _cor_favorita(regras.maos[regras.vez]), _escolher_alvo(melhor, regras))
 
 
 static func _nota(carta: Carta, regras: Regras) -> int:
 	var perigo: bool = regras.maos[regras.proximo()].size() <= 2
+	var alvo := _escolher_alvo(carta, regras)
 	if carta.eh_coringa():
 		# Guarda os coringas, a não ser que o próximo esteja quase vencendo.
-		return 30 if perigo and carta.tipo == Carta.Tipo.MAIS_QUATRO else 0
+		return 30 if perigo and carta.tipo == Carta.Tipo.MAIS_QUATRO else (14 if alvo >= 0 else 0)
+	var nota := 25 if perigo else 12
 	if carta.tipo == Carta.Tipo.NUMERO:
-		return 10 + carta.numero
-	return 25 if perigo else 12
+		nota = 10 + carta.numero
+	if alvo >= 0:
+		nota += 12
+	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.energia[regras.vez] < Numeros.CUSTO * 2:
+		nota += 10
+	return nota
+
+
+## Alvo do efeito especial, ou -1 para jogar a carta sem gastar energia.
+## O computador só cura e protege a si mesmo, e não usa os efeitos que o fazem comprar.
+static func _escolher_alvo(carta: Carta, regras: Regras) -> int:
+	if not regras.pode_ativar(carta) or carta.tipo == Carta.Tipo.MAIS_DOIS:
+		return -1
+	var eu := regras.vez
+	if carta.eh_coringa():
+		var maior := -1
+		for jogador in regras.alvos(carta):
+			if regras.escudo[jogador] >= 10 and (maior < 0 or regras.escudo[jogador] > regras.escudo[maior]):
+				maior = jogador
+		return maior
+	match carta.cor:
+		Carta.Cor.VERDE:
+			return eu if regras.vida[eu] <= Numeros.VIDA - 12 else -1
+		Carta.Cor.AMARELO:
+			return eu if regras.escudo[eu] <= Numeros.ESCUDO_MAXIMO / 2 else -1
+	# Ataca quem está quase vencendo. Senão, sorteia, sem repetir quem acabou de levar dano:
+	# assim os adversários não se juntam contra a mesma pessoa.
+	var inimigos := regras.alvos(carta)
+	for jogador in inimigos:
+		if regras.maos[jogador].size() <= 2:
+			return jogador
+	if inimigos.size() > 1:
+		inimigos.erase(regras.ultimo_ferido)
+	return inimigos[regras.sorteio.randi_range(0, inimigos.size() - 1)]
+
+
+static func _responder(regras: Regras) -> void:
+	var opcoes := regras.respostas()
+	var eu: int = regras.pendente.respondendo
+	var carta: Carta = regras.pendente.carta
+	var ruim: bool = carta.cor == Carta.Cor.VERMELHO or (carta.eh_coringa() and regras.escudo[eu] >= 10)
+	if opcoes.is_empty() or not (ruim or regras.maos[eu].size() == 1):
+		regras.nao_responder()
+		return
+	# Prefere devolver o efeito a só cancelar.
+	for opcao in opcoes:
+		if opcao.tipo == Carta.Tipo.INVERTER:
+			regras.responder(opcao)
+			return
+	regras.responder(opcoes[0])
 
 
 static func _cor_favorita(mao: Array) -> int:

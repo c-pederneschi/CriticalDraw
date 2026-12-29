@@ -1,7 +1,7 @@
 # CriticalDraw: documento do jogo
 
-**Versão:** 0.3
-**Última atualização:** 28/12/2026
+**Versão:** 0.5
+**Última atualização:** 29/12/2026
 
 Como ler este documento:
 
@@ -32,7 +32,7 @@ Como ler este documento:
 | Modo | Como funciona |
 | :--- | :--- |
 | **Clássico** | ✅ 🎮 O UNO comum, com as regras da seção 3. |
-| **Critical** | ✅ Terá vida, dano e efeitos especiais (seção 5). 🎮 Enquanto eles não existem, joga igual ao Clássico. |
+| **Critical** | ✅ 🎮 Tem vida, dano e efeitos especiais (seção 5). Está em teste. |
 
 ---
 
@@ -85,7 +85,8 @@ Mesmo tendo uma carta que serve, você pode preferir comprar 1 do monte.
 
 - ✅ O +2 acumula: cada resposta soma 2, e a cor não importa. Quem não responde compra tudo e perde a vez.
 - ✅ O +4 pode ser jogado a qualquer momento.
-- 🎮 Hoje, só outro +2 responde a um +2: nem o Coringa nem o +4 servem. Falta o autor confirmar.
+- ✅ Só outro +2 responde a um +2: nem o Coringa nem o +4 servem.
+- ❓ Para o futuro: se os jogadores não gostarem, talvez criar uma opção de ligar e desligar em que um +4 fecha a pilha.
 - ✅ O +4 não acumula: ninguém pode respondê-lo.
 
 Com 2 jogadores, o Inverter funciona como Bloqueio.
@@ -94,36 +95,126 @@ Com 2 jogadores, o Inverter funciona como Bloqueio.
 
 ## 5. Modo Critical
 
+Tudo o que está decidido nesta seção já está no jogo. 🎮
+
 ### Decidido ✅
 
 - Vida e dano existem só neste modo. O Clássico continua sendo o UNO comum.
 - O dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
 - Há duas formas de vencer: eliminar todos os adversários ou ficar com 0 cartas primeiro.
 - Se a última carta causar dano, o dano não acontece, porque o jogador já venceu.
+- Quem fica sem cartas ao usar uma resposta, fora da sua vez, também vence.
+- As "cartas especiais" não são cartas novas: são efeitos dados às cartas que já existem.
 - Texto de efeito: uma frase direta, de até cerca de 12 palavras.
+
+#### As três barras
+
+Cada jogador tem três barras. Os jogadores veem as barras, mas não os números.
+
+| Barra | Cor | Para que serve | Como enche |
+| :--- | :--- | :--- | :--- |
+| Vida | Vermelha | Quem fica sem vida é eliminado. | Cartas verdes |
+| Energia | Azul | É gasta para ativar efeitos. | Cartas azuis e um pouco a cada vez sua |
+| Escudo | Amarela | Recebe o dano antes da vida. | Cartas amarelas |
+
+#### Usar ou não o efeito
+
+- Cartas azuis: o efeito é obrigatório e gratuito.
+- Todas as outras: gaste energia para ativar o efeito, ou jogue sem gastar e sem efeito especial.
+- Quem usa um efeito especial pode escolher o alvo.
+- Isso é a opção "Alvo livre", ligada por padrão. Desligada, só o próximo jogador pode ser afetado. Verdes e amarelas continuam valendo para você.
+- Com "Alvo livre" e "Ajudar outros" ligados, você cura qualquer um da mesa.
+- Só com "Ajudar outros" ligado, você escolhe entre você e o próximo jogador.
+- Nas verdes e amarelas, poder escolher outro jogador será uma opção. Ela começa ligada e aparece com destaque ao iniciar o jogo.
+
+#### Block e Reverse como resposta
+
+- O efeito especial deles só vale como resposta a um efeito.
+- Qualquer cor serve: os 16 Block e Reverse do baralho podem defender.
+- A resposta não muda a cor da mesa.
+- Block pode cancelar um Reverse, mas não outro Block.
+- Reverse não pode responder a outro Reverse.
+- Contra o Coringa, só o Block funciona, e salva o escudo.
+- Block e Reverse não funcionam contra cartas de comprar (+2 e +4).
+
+#### +2 com energia em uma pilha
+
+- Pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez.
+- O custo em energia cresce com o tamanho da pilha.
+
+#### O dado
+
+| Carta | O que rola |
+| :--- | :--- |
+| Número, de qualquer cor | D20 + número da carta |
+| Azul sem número (+2, Block e Reverse) | D20, sem somar nada |
+| Outras cartas | Não rola |
+
+Nas vermelhas, verdes e amarelas de número, o dado só rola se o efeito for ativado. Carta maior tem mais força, mas a sorte conta.
+
+#### Outros detalhes
+
+- O dado só rola depois que o alvo responde.
+- Quem leva a pilha com o +2 joga outra carta em seguida.
+- As cartas de quem é eliminado vão para o fundo do descarte.
+- Se você for eliminado, a partida acaba para você.
+- O computador só cura e protege a si mesmo, e varia quem ataca.
 
 ### Provisório 🟡
 
-- As "cartas especiais" não são cartas novas: são efeitos dados às cartas que já existem. Ideia inicial do autor, pendente de confirmação.
-- Cada jogador começa com 20 pontos de vida. É um valor de teste, para confirmar depois de jogar.
-- Alvo livre: o jogador escolhe quem atacar.
-- O +2 pode causar dano ou dar cartas, dependendo da situação. Falta definir quando acontece cada um.
+#### Números de teste 🎮
+
+Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
+
+| O quê | Valor |
+| :--- | :--- |
+| Vida no começo e no máximo | 40 |
+| Energia no começo | 10 |
+| Escudo no começo | 0 |
+| Máximo de energia e de escudo | 40 |
+| Energia ganha a cada vez | 3 |
+| Custo de cada efeito | 10 |
+| Custo do +2 em uma pilha | 10 para cada +2 dela, contando o seu |
+
+#### Partidas do jogo de verdade
+
+150 partidas por linha, só com o computador jogando:
+
+| Jogadores | Terminam por eliminação |
+| :--- | :--- |
+| 2 | 18% |
+| 3 | 4% |
+| 4 | menos de 1% |
+
+#### O que a primeira simulação mostrou sobre D20 + número
+
+Feita antes de o modo existir.
+
+Golpes de cartas vermelhas de número para eliminar alguém sem escudo e sem cura:
+
+| Vida | Golpes, em média | Chance de morrer em 1 golpe |
+| :--- | :--- | :--- |
+| 20 | 1,8 | 29% |
+| 40 | 3,2 | 0% |
+| 60 | 4,5 | 0% |
+
+Partidas de 2 jogadores que terminam por eliminação. O resto termina com alguém zerando a mão:
+
+| Vida | Uma azul paga 1 efeito | Uma azul paga 2 efeitos |
+| :--- | :--- | :--- |
+| 20 | 62% | 72% |
+| 40 | 25% | 38% |
+| 60 | 9% | 15% |
+
+Com 4 jogadores, eliminar todos é raro: 23% a 37% com 20 de vida, e 2% a 5% com 40.
+
+São estimativas: 8 mil partidas por caso, com jogadores simples do computador. Verdes e amarelas também usaram D20 + número, todos começaram com energia para 1 efeito e sem escudo, e os efeitos novos das cartas de ação ficaram de fora. A energia ganha a cada vez também não entrou.
 
 ### Propostas 💡
 
 - A mão tem limite de 10 cartas.
 - No máximo 1 Reação por jogada. Reação é uma carta usada fora da sua vez.
-- O escudo recebe o dano antes da vida.
-- Cada cor tem uma função:
-
-| Cor | Função proposta |
-| :--- | :--- |
-| Vermelho | Ataque |
-| Azul | Controle |
-| Verde | Cura |
-| Amarelo | Velocidade |
-
-- Cada jogador escolhe um herói:
+- Cada jogador escolhe um herói. Os valores abaixo são de antes do D20 e precisam ser revistos:
 
 | Herói | Habilidade proposta |
 | :--- | :--- |
@@ -134,11 +225,19 @@ Com 2 jogadores, o Inverter funciona como Bloqueio.
 
 ### Efeitos especiais
 
-❓ Nenhum foi definido. Cada efeito aprovado entra nesta tabela:
+✅ Efeitos definidos pelo autor. Todos já estão no jogo. 🎮
 
-| Carta que já existe | Cor | Efeito (até 12 palavras) | Situação |
-| :--- | :--- | :--- | :--- |
-| | | | |
+| Carta | Efeito | Gasta energia? |
+| :--- | :--- | :--- |
+| Vermelha de número | Causa dano ao alvo. | Sim |
+| Verde de número | Recupera vida. | Sim |
+| Amarela de número | Recupera escudo. | Sim |
+| Azul, qualquer uma | Carrega sua energia. | Não, e é obrigatório |
+| +2 | Você mesmo compra. O próximo não compra nem perde a vez. | Sim |
+| Coringa | Quebra todo o escudo do alvo. | Sim |
+| +4 | Quebra todo o escudo do alvo. Se escolher comprar, o próximo não compra nem perde a vez. | Sim |
+| Block | Como resposta, cancela o efeito de uma carta. | Sim |
+| Reverse | Como resposta, devolve o efeito que você receberia. | Sim |
 
 ---
 
@@ -147,6 +246,10 @@ Com 2 jogadores, o Inverter funciona como Bloqueio.
 ### Caminho do menu ✅
 
 Jogar → Um jogador → Modo → Número de adversários → Partida
+
+O número de adversários vai de 1 a 3 e muda com duas setas. O jogo lembra o último número.
+
+No Critical, a tela do número de adversários tem as opções "Alvo livre" e "Ajudar outros", ligadas por padrão.
 
 O menu também tem Como jogar, Configurações (idioma e som) e Sair.
 
@@ -163,20 +266,44 @@ As cartas abrem em leque.
 | :--- | :--- |
 | DRAW | O jogo compra por você |
 | CRITICAL | Alguém fica com 1 carta |
-| +2, +4, BLOCK, REVERSE | A carta é jogada |
+| +2, +4, BLOCK, REVERSE | A carta é jogada. No Critical, BLOCK e REVERSE também aparecem nas respostas. |
+| BREAK | Critical: um escudo é quebrado |
+| KO | Critical: alguém é eliminado |
 
 Estas palavras são iguais em todos os idiomas.
+
+### Tela "mesa" no multijogador 💡
+
+Ideia do autor, em avaliação. Uma instância do jogo vira a "mesa" na tela principal e mostra as barras, a ordem e as cartas jogadas. Cada celular mostra só a mão do seu jogador.
+
+**Avaliação:** é possível. Foi uma pesquisa, nada foi testado ainda.
+
+- **Mais simples:** o computador é a mesa e o juiz, e todos usam o mesmo Wi-Fi.
+- **Cartas em segredo:** a mesa guarda tudo e manda a cada celular só a mão dele.
+- **Casas diferentes:** fica para depois, porque precisa de um servidor na internet.
+- **Versão de navegador:** não pode ser a mesa, só entrar como jogador.
+- **Sem tela grande:** convém ter também um modo em que cada celular mostra a mão e uma mesa pequena.
+- **Riscos:** firewall do Windows, roteador que separa os aparelhos e celular que bloqueia a tela no meio da partida.
+- **Montagem:** as versões com rede não podem sair do Pagespool. Será preciso usar o Godot instalado no computador.
+
+Ordem sugerida: terminar as regras do Critical, ligar duas janelas no mesmo computador, depois um celular, depois a partida completa.
 
 ---
 
 ## 7. O que falta decidir ❓
 
-1. Quais efeitos especiais o Critical terá, e em quais cartas?
-2. Quando o +2 causa dano e quando dá cartas?
-3. Os 20 pontos de vida funcionam bem? Confirmar depois de jogar.
-4. O jogo usa energia ou só combina cor e número?
+**Números**
+
+1. Os 40 pontos de vida funcionam bem? Confirmar depois de jogar.
+2. O custo de 10 por efeito é bom? Balancear com calma, testando.
+3. Os 3 de energia por vez são bons?
+4. Os valores iniciais e os máximos das barras são bons?
+
+**Partida**
+
 5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4?
 6. Os heróis entram no jogo? Quais?
+7. O multijogador terá uma tela "mesa"? Ver a seção 6.
 
 ---
 

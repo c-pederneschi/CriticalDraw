@@ -26,6 +26,10 @@ func _ready() -> void:
 	await _testar_dedo()
 	await _mostrar_situacoes()
 	await _testar_idiomas_na_mesa()
+	await _testar_efeitos_critical()
+	await _testar_respostas_critical()
+	await _testar_fim_critical()
+	await _testar_idiomas_critical()
 	await _testar_partida_inteira()
 	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
@@ -347,8 +351,162 @@ func _testar_idiomas_na_mesa() -> void:
 func _testar_partida_inteira() -> void:
 	tela.automatico = true
 	tela.pausa = 0.03
-	tela.nova_partida(3)
-	while tela.regras.vencedor < 0:
-		await get_tree().process_frame
+	for modo in ["classico", "critical"]:
+		tela.nova_partida(3, modo)
+		while tela.camada == null:
+			await get_tree().process_frame
+		_conferir(tela.regras.vencedor >= 0 or not tela.regras.vivo(0), "a partida %s termina e abre a janela final" % modo)
+
+
+# --- Modo Critical ---
+
+func _preparar_critical(cartas: Array, adversarios := 1) -> void:
+	tela.pausa = 30.0
+	tela.nova_partida(adversarios, "critical")
+	tela.comprando = false
+	tela.regras.maos[0] = cartas
+	tela.regras.descarte = [_num(0, 5)]
+	tela.regras.cor_ativa = 0
+	for j in adversarios + 1:
+		tela.regras.energia[j] = 25
+	for j in range(1, adversarios + 1):
+		tela.regras.maos[j] = [_num(3, 1), _num(3, 2), _num(3, 3)]
+	tela._atualizar()
 	await _quadros()
-	_conferir(tela.camada != null, "a partida termina e abre a janela final")
+
+
+func _botoes() -> Array:
+	return tela.camada.find_children("*", "Button", true, false) if tela.camada != null else []
+
+
+## Aperta um botão da janela, depois do descanso contra toque duplo.
+func _apertar(qual: int) -> void:
+	tela.livre_em = 0
+	_clicar(_botoes()[qual].get_global_rect().get_center())
+	await _quadros()
+
+
+func _testar_efeitos_critical() -> void:
+	var ataque := _num(0, 7)
+	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 3)
+	_conferir(tela.barras_voce.is_visible_in_tree() and not tela.espaco_voce.visible, "o Critical mostra as barras")
+	_clicar(_meio(ataque))
+	await _quadros()
+	_conferir(_botoes().size() == 5 and tela.barras_voce.gasto > 0, "a vermelha oferece 3 alvos, sem efeito e voltar")
+	tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	_conferir(tela.camada == null and tela.regras.maos[0].size() == 3 and tela.barras_voce.gasto == 0, "Voltar desiste da carta")
+	await _quadros()
+	_clicar(_meio(ataque))
+	await _quadros()
+	await _apertar(1)
+	_conferir(tela.camada == null and tela.regras.vida[2] < 40 and tela.regras.energia[0] == 15, "o clique ataca o alvo escolhido")
+	_conferir(tela.efeitos.avisos.size() == 1 and tela.efeitos.avisos[0].dado > 0, "o D20 aparece na tela")
+	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
+	_clicar(_meio(ataque))
+	await _quadros()
+	await _apertar(1)
+	_conferir(tela.regras.topo() == ataque and tela.regras.vida[1] == 40 and tela.regras.energia[0] == 25, "dá para jogar sem efeito")
+	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
+	tela.regras.energia[0] = 5
+	_clicar(_meio(ataque))
+	await _quadros()
+	_conferir(tela.camada == null and tela.regras.topo() == ataque, "sem energia, a carta é jogada direto")
+	var quatro := Carta.new(4, Carta.Tipo.MAIS_QUATRO)
+	await _preparar_critical([quatro, _num(0, 1), _num(2, 2)])
+	_clicar(_meio(quatro))
+	await _quadros()
+	await _apertar(1)
+	tela._descansar()  # não depende da velocidade do aparelho
+	_clicar(_botoes()[0].get_global_rect().get_center())
+	await _quadros()
+	_conferir(tela.regras.maos[0].size() == 3 and _botoes().size() == 3, "toque duplo na cor não escolhe o alvo")
+	await _apertar(0)
+	_conferir(tela.camada != null and tela.regras.maos[0].size() == 3 and _botoes().size() == 3, "o +4 pergunta quem compra")
+	await _apertar(1)
+	_conferir(tela.regras.maos[0].size() == 6 and tela.regras.maos[1].size() == 3 and tela.regras.cor_ativa == 1, "você compra 4 no lugar do próximo")
+	var dois := Carta.new(0, Carta.Tipo.MAIS_DOIS)
+	await _preparar_critical([dois, _num(0, 1), _num(2, 2)])
+	tela.regras.acumulado = 2
+	tela._atualizar()
+	await _quadros()
+	_clicar(_meio(dois))
+	await _quadros()
+	await _apertar(0)
+	_conferir(tela.regras.maos[0].size() == 6 and tela.regras.vez == 0 and tela.regras.acumulado == 0, "+2 com energia leva a pilha e continua na vez")
+
+
+func _testar_respostas_critical() -> void:
+	for resposta in [Carta.Tipo.BLOQUEIO, Carta.Tipo.INVERTER, -1]:
+		var carta := Carta.new(2, Carta.Tipo.BLOQUEIO if resposta < 0 else resposta)
+		await _preparar_critical([carta, _num(0, 1), _num(2, 2)])
+		var ataque := _num(0, 7)
+		tela.regras.vez = 1
+		tela.regras.maos[1].append(ataque)
+		tela.regras.jogar(ataque, -1, 0)
+		tela._seguir()
+		await _quadros()
+		_conferir(_botoes().size() == 2 and tela.regras.pendente.respondendo == 0, "o ataque abre a janela de resposta")
+		_teclar(KEY_ESCAPE)
+		await _quadros()
+		_conferir(tela.camada != null, "o Esc não fecha a janela de resposta")
+		if resposta < 0:
+			tela.livre_em = 0
+			tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+			await _quadros()
+		else:
+			await _apertar(0)
+		_conferir(tela.camada == null and tela.regras.pendente.is_empty() and tela.regras.vez == 0, "depois da resposta, o jogo segue")
+		_conferir((tela.regras.vida[0] < 40) == (resposta < 0) and (tela.regras.vida[1] < 40) == (resposta == Carta.Tipo.INVERTER), "a resposta certa acontece: %d" % resposta)
+
+
+func _testar_fim_critical() -> void:
+	for venceu in [true, false]:
+		var ataque := _num(0, 7)
+		await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 1 if venceu else 2)
+		tela.pausa = 0.1
+		tela.regras.vida[1 if venceu else 0] = 1
+		if venceu:
+			tela._jogar_com_efeito(ataque, -1, 1, false)
+		else:
+			tela.regras.vez = 1
+			tela.regras.maos[1].append(ataque)
+			tela.regras.jogar(ataque, -1, 0)
+			tela._seguir()
+		await _esperar(0.4)
+		var textos: Array = tela.camada.find_children("*", "Label", true, false).map(func(l): return l.text) if tela.camada != null else []
+		_conferir(textos.has("Você venceu!" if venceu else "Você saiu da partida"), "a janela final conta a eliminação: %s" % [textos])
+
+
+## Em cada idioma, as janelas do Critical cabem na tela sem cobrir a mão.
+func _testar_idiomas_critical() -> void:
+	for codigo in tela.Idiomas.lista:
+		TranslationServer.set_locale(codigo)
+		var cartas := _vinte_cartas()
+		await _preparar_critical(cartas, 3)
+		tela.regras.escudo = [20, 20, 20, 20]
+		for tipo in [Carta.Tipo.NUMERO, Carta.Tipo.MAIS_DOIS, Carta.Tipo.CORINGA, Carta.Tipo.MAIS_QUATRO]:
+			for carta in cartas:
+				if carta.tipo == tipo and tela.regras.tem_efeito(carta):
+					tela._oferecer_efeito(carta, 0)
+					await _conferir_janela(codigo)
+					tela._voltar()
+		tela._abrir_quem_compra(cartas[-1], 0, 1)
+		await _conferir_janela(codigo)
+		tela._voltar()
+		var ataque := Carta.new(4, Carta.Tipo.CORINGA)
+		for carta in [_num(3, 7), ataque]:
+			tela.regras.pendente = {"alvo": 0, "primeiro": 0, "carta": carta, "respondendo": 0, "devolvido": false}
+			tela._abrir_resposta()
+			await _conferir_janela(codigo)
+			tela._fechar_camada()
+		tela.regras.pendente = {}
+		_conferir(not tela.aviso.get_rect().intersects(tela.placa_voce.get_rect()), codigo + ": o aviso não cobre as suas barras")
+		_conferir(tela.placa_voce.get_combined_minimum_size().y <= tela.placa_voce.size.y, codigo + ": as barras cabem na sua placa")
+		_conferir(tela.linha_adversarios.get_global_rect().end.y <= 148, codigo + ": os painéis não cobrem o registro")
+	TranslationServer.set_locale("pt")
+
+
+func _conferir_janela(codigo: String) -> void:
+	await _quadros()
+	var painel: Control = tela.camada.find_children("*", "PanelContainer", true, false)[0]
+	_conferir(Rect2(0, 0, tela.size.x, 480).encloses(painel.get_global_rect()), "%s: a janela cabe acima da mão: %s" % [codigo, painel.get_global_rect()])

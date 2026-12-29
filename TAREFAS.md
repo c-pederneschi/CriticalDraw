@@ -35,7 +35,15 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Idiomas novos reconhecidos sozinhos: basta pôr o arquivo na pasta.
 - [x] Página de configurações com o idioma (português, inglês e espanhol) e o som.
 
+### Modo Critical
+
+- [x] Barras de vida, energia e escudo, sem mostrar os números.
+- [x] Efeitos especiais das cartas, com o D20 na tela, a escolha do alvo e as respostas com Block e Reverse.
+- [x] Opção de usar verdes e amarelas em outro jogador: ligada por padrão e em destaque ao iniciar o jogo.
+- [x] Opção "Alvo livre": desligada, só o próximo jogador pode ser afetado.
+- [x] Página de ajuda do Critical.
+
 ## A fazer
 
-- [ ] Criar os efeitos especiais do modo Critical nas cartas que já existem. Falta decidir quais.
+- [ ] Balancear os números do Critical, em `scripts/numeros.gd`.
 - [ ] Ativar o Multijogador.

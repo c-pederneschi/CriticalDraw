@@ -1,17 +1,22 @@
 extends RefCounted
 ## Regras da partida. Nada visual entra aqui.
-## Para dar uma função especial a uma carta, altere _aplicar_efeito() e confira se modo == CRITICAL.
+## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do modo Critical ficam no fim do arquivo.
 
 signal aconteceu(texto: String)
 ## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e CRITICAL.
 ## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
+## No Critical também há BREAK (escudo quebrado) e KO (jogador eliminado).
+## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
+## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
+signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
 
 const Carta := preload("res://scripts/carta.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
+const Numeros := preload("res://scripts/numeros.gd")
 const CARTAS_INICIAIS := 7
 const CLASSICO := "classico"
-const CRITICAL := "critical"  # terá efeitos especiais nas cartas; por enquanto joga igual ao clássico
+const CRITICAL := "critical"  # tem vida, escudo, energia e efeitos especiais
 
 var modo := CLASSICO
 var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda"]
@@ -25,6 +30,15 @@ var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
 var sorteio := RandomNumberGenerator.new()
+# Só no Critical. Cada lista tem um valor por jogador.
+var vida: Array = []
+var escudo: Array = []
+var energia: Array = []
+var ajudar_outros := true  # verdes e amarelas podem ser usadas em outro jogador
+var alvo_livre := true  # desligado, os efeitos só atingem o próximo jogador
+var ultimo_ferido := -1  # quem levou dano por último: os adversários do computador variam o alvo
+## Efeito esperando resposta: alvo, primeiro (alvo original), carta, respondendo e devolvido.
+var pendente := {}
 
 
 static func criar_baralho() -> Array:
@@ -65,18 +79,43 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	comprada = null
 	acumulado = 0
 	vencedor = -1
+	pendente = {}
+	ultimo_ferido = -1
+	vida = []
+	escudo = []
+	energia = []
+	if modo == CRITICAL:
+		for jogador in jogadores:
+			vida.append(Numeros.VIDA)
+			escudo.append(Numeros.ESCUDO_INICIAL)
+			energia.append(Numeros.ENERGIA_INICIAL)
+		energia[vez] += Numeros.ENERGIA_POR_VEZ  # a primeira vez também conta
 
 
 func topo() -> Carta:
 	return descarte.back()
 
 
+## Pula quem foi eliminado.
 func proximo(passos := 1) -> int:
-	return posmod(vez + sentido * passos, maos.size())
+	var jogador := vez
+	while passos > 0:
+		jogador = posmod(jogador + sentido, maos.size())
+		if vivo(jogador) or jogador == vez:
+			passos -= 1
+	return jogador
+
+
+func vivo(jogador: int) -> bool:
+	return modo != CRITICAL or vida[jogador] > 0
+
+
+func vivos() -> Array:
+	return range(maos.size()).filter(vivo)
 
 
 func pode_jogar(carta: Carta) -> bool:
-	if vencedor >= 0 or not maos[vez].has(carta):
+	if vencedor >= 0 or not pendente.is_empty() or not maos[vez].has(carta):
 		return false
 	if comprada != null and carta != comprada:
 		return false
@@ -94,27 +133,46 @@ func cartas_jogaveis() -> Array:
 
 
 ## Coringas precisam da cor escolhida (0 a 3).
-func jogar(carta: Carta, cor_escolhida := -1) -> bool:
+## No Critical, um alvo gasta energia e ativa o efeito especial (veja alvos()).
+## "eu_compro" vale para o +4 com efeito: você compra 4 no lugar do próximo.
+func jogar(carta: Carta, cor_escolhida := -1, alvo := -1, eu_compro := false) -> bool:
 	if not pode_jogar(carta):
 		return false
 	if carta.eh_coringa() and (cor_escolhida < 0 or cor_escolhida > 3):
+		return false
+	if alvo >= 0 and not (pode_ativar(carta) and alvos(carta).has(alvo)):
 		return false
 	maos[vez].erase(carta)
 	descarte.append(carta)
 	cor_ativa = cor_escolhida if carta.eh_coringa() else carta.cor
 	_contar("JOGOU_COR" if carta.eh_coringa() else "JOGOU", vez, {"carta": carta.nome(), "cor": Carta.nome_da_cor(cor_ativa)})
-	if maos[vez].is_empty():
-		vencedor = vez
+	# Quem vai comprar logo em seguida não fica com 1 carta.
+	var vou_comprar := alvo >= 0 and (carta.tipo == Carta.Tipo.MAIS_DOIS or eu_compro)
+	if _ficou_sem_cartas(vez, not vou_comprar):
 		return true
-	if maos[vez].size() == 1:
-		_contar("ULTIMA_CARTA", vez)
-		destaque.emit("CRITICAL", vez, 0)
-	_aplicar_efeito(carta)
+	if alvo >= 0:
+		energia[vez] -= custo(carta)
+	_carregar_energia(carta, vez)
+	if alvo >= 0:
+		_ativar(carta, alvo, eu_compro)
+	else:
+		_aplicar_efeito(carta)
 	return true
 
 
+## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa.
+func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
+	if maos[jogador].is_empty():
+		vencedor = jogador
+		return true
+	if avisar and maos[jogador].size() == 1:
+		_contar("ULTIMA_CARTA", jogador)
+		destaque.emit("CRITICAL", jogador, 0)
+	return false
+
+
 func comprar() -> bool:
-	if vencedor >= 0 or comprada != null:
+	if vencedor >= 0 or not pendente.is_empty() or comprada != null:
 		return false
 	if acumulado > 0:
 		_receber_acumulado()
@@ -132,7 +190,7 @@ func comprar() -> bool:
 
 
 func passar() -> bool:
-	if vencedor >= 0 or comprada == null:
+	if vencedor >= 0 or not pendente.is_empty() or comprada == null:
 		return false
 	_contar("PASSOU", vez)
 	_avancar(1)
@@ -162,9 +220,9 @@ func _aplicar_efeito(carta: Carta) -> void:
 			_avancar(2)
 		Carta.Tipo.INVERTER:
 			sentido = -sentido
-			destaque.emit("REVERSE", proximo() if maos.size() == 2 else -1, 0)
+			destaque.emit("REVERSE", proximo() if vivos().size() == 2 else -1, 0)
 			# Com 2 jogadores, inverter funciona como bloqueio.
-			_avancar(2 if maos.size() == 2 else 1)
+			_avancar(2 if vivos().size() == 2 else 1)
 		_:
 			_avancar(1)
 
@@ -186,6 +244,8 @@ func _comprar_e_perder_vez(quantidade: int) -> void:
 func _avancar(passos: int) -> void:
 	vez = proximo(passos)
 	comprada = null
+	if modo == CRITICAL:
+		_somar(energia, vez, Numeros.ENERGIA_POR_VEZ, Numeros.ENERGIA_MAXIMA)
 
 
 func _dar_cartas(jogador: int, quantidade: int) -> Array:
@@ -215,3 +275,174 @@ func _embaralhar(cartas: Array) -> void:
 		var guardada = cartas[i]
 		cartas[i] = cartas[j]
 		cartas[j] = guardada
+
+
+# --- Efeitos especiais do modo Critical ---
+
+## Block e Reverse só têm efeito especial como resposta, e as outras azuis só carregam energia.
+func tem_efeito(carta: Carta) -> bool:
+	if modo != CRITICAL:
+		return false
+	if carta.tipo == Carta.Tipo.NUMERO:
+		return carta.cor != Carta.Cor.AZUL
+	return carta.eh_coringa() or carta.tipo == Carta.Tipo.MAIS_DOIS
+
+
+func custo(carta: Carta) -> int:
+	if carta.tipo == Carta.Tipo.MAIS_DOIS:
+		return Numeros.CUSTO * (acumulado / 2 + 1)
+	return Numeros.CUSTO
+
+
+func pode_ativar(carta: Carta) -> bool:
+	return tem_efeito(carta) and energia[vez] >= custo(carta)
+
+
+## Em quem o efeito da carta pode ser usado agora. O do +2 é sempre em quem joga.
+func alvos(carta: Carta) -> Array:
+	if carta.tipo == Carta.Tipo.MAIS_DOIS:
+		return [vez]
+	var outros := vivos().filter(func(j): return j != vez) if alvo_livre else [proximo()]
+	if carta.tipo == Carta.Tipo.NUMERO and carta.cor in [Carta.Cor.VERDE, Carta.Cor.AMARELO]:
+		return [vez] + (outros if ajudar_outros else [])
+	return outros
+
+
+func _ativar(carta: Carta, alvo: int, eu_compro: bool) -> void:
+	match carta.tipo:
+		Carta.Tipo.MAIS_DOIS:
+			var em_pilha := acumulado > 0
+			destaque.emit("+2", vez, acumulado + 2)
+			_comprar_sem_perder(acumulado + 2)
+			acumulado = 0
+			# Quem leva a pilha continua na vez. Fora dela, o próximo joga normalmente.
+			if em_pilha:
+				comprada = null
+			else:
+				_avancar(1)
+		Carta.Tipo.MAIS_QUATRO:
+			_quebrar_escudo(alvo)
+			if eu_compro:
+				destaque.emit("+4", vez, 4)
+				_comprar_sem_perder(4)
+				_avancar(1)
+			else:
+				_aplicar_efeito(carta)
+		_:
+			_contar("USOU_EFEITO", vez, {"alvo": nomes[alvo] if alvo > 0 else Idiomas.texto("VOCE_ALVO")})
+			pendente = {"alvo": alvo, "primeiro": alvo, "carta": carta, "respondendo": alvo, "devolvido": false}
+			if alvo == vez or respostas().is_empty():
+				_resolver()
+
+
+func _comprar_sem_perder(quantidade: int) -> void:
+	_contar("COMPROU_TOTAL", vez, {"total": _dar_cartas(vez, quantidade).size()})
+
+
+## Cartas que podem responder ao efeito pendente. Vale qualquer cor.
+func respostas() -> Array:
+	if pendente.is_empty() or energia[pendente.respondendo] < Numeros.CUSTO:
+		return []
+	var tipos := [Carta.Tipo.BLOQUEIO]
+	if not pendente.devolvido and pendente.carta.tipo != Carta.Tipo.CORINGA:
+		tipos.append(Carta.Tipo.INVERTER)
+	return maos[pendente.respondendo].filter(func(c): return c.tipo in tipos)
+
+
+func responder(carta: Carta) -> bool:
+	if not respostas().has(carta):
+		return false
+	var jogador: int = pendente.respondendo
+	energia[jogador] -= Numeros.CUSTO
+	maos[jogador].erase(carta)
+	# Entra embaixo da carta da mesa, para não mudar o que combina com ela.
+	descarte.insert(descarte.size() - 1, carta)
+	var bloqueou := carta.tipo == Carta.Tipo.BLOQUEIO
+	_contar("BLOQUEOU" if bloqueou else "DEVOLVEU", jogador)
+	destaque.emit("BLOCK" if bloqueou else "REVERSE", jogador, 1)
+	if _ficou_sem_cartas(jogador):
+		pendente = {}
+		return true
+	_carregar_energia(carta, jogador)
+	if not bloqueou:
+		pendente.devolvido = true
+		pendente.alvo = vez
+		pendente.respondendo = vez
+		if respostas().is_empty():
+			_resolver()
+	elif pendente.devolvido:
+		# O Reverse foi cancelado: o efeito volta para o primeiro alvo.
+		pendente.alvo = pendente.primeiro
+		_resolver()
+	else:
+		pendente = {}
+		_avancar(1)
+	return true
+
+
+func nao_responder() -> bool:
+	if pendente.is_empty():
+		return false
+	_resolver()
+	return true
+
+
+## O efeito acontece e a vez passa.
+func _resolver() -> void:
+	var alvo: int = pendente.alvo
+	var carta: Carta = pendente.carta
+	pendente = {}
+	if carta.tipo == Carta.Tipo.CORINGA:
+		_quebrar_escudo(alvo)
+	else:
+		match carta.cor:
+			Carta.Cor.VERMELHO:
+				_causar_dano(alvo, _rolar(carta, "dano", alvo))
+			Carta.Cor.VERDE:
+				_somar(vida, alvo, _rolar(carta, "vida", alvo), Numeros.VIDA)
+			Carta.Cor.AMARELO:
+				_somar(escudo, alvo, _rolar(carta, "escudo", alvo), Numeros.ESCUDO_MAXIMO)
+	if vencedor < 0:
+		_avancar(1)
+
+
+## Toda carta azul carrega energia, sem escolha e de graça.
+func _carregar_energia(carta: Carta, jogador: int) -> void:
+	if modo == CRITICAL and carta.cor == Carta.Cor.AZUL:
+		_somar(energia, jogador, _rolar(carta, "energia", jogador), Numeros.ENERGIA_MAXIMA)
+
+
+## D20, mais o número da carta quando ela tem número.
+func _rolar(carta: Carta, tipo: String, jogador: int) -> int:
+	var dado := sorteio.randi_range(1, Numeros.LADOS_DO_DADO)
+	var bonus := carta.numero if carta.tipo == Carta.Tipo.NUMERO else 0
+	rolou.emit(dado, bonus, tipo, jogador)
+	_contar("ROLOU_" + tipo.to_upper(), jogador, {"total": dado + bonus})
+	return dado + bonus
+
+
+func _somar(barra: Array, jogador: int, quanto: int, maximo: int) -> void:
+	barra[jogador] = mini(barra[jogador] + quanto, maximo)
+
+
+## O escudo recebe o dano antes da vida.
+func _causar_dano(jogador: int, dano: int) -> void:
+	ultimo_ferido = jogador
+	var no_escudo := mini(dano, escudo[jogador])
+	escudo[jogador] -= no_escudo
+	vida[jogador] = maxi(0, vida[jogador] - (dano - no_escudo))
+	if vida[jogador] > 0:
+		return
+	_contar("ELIMINADO", jogador)
+	destaque.emit("KO", jogador, 0)
+	# As cartas de quem saiu vão para o fundo do descarte.
+	descarte = maos[jogador] + descarte
+	maos[jogador] = []
+	if vivos().size() == 1:
+		vencedor = vivos()[0]
+
+
+func _quebrar_escudo(jogador: int) -> void:
+	escudo[jogador] = 0
+	_contar("ESCUDO_QUEBROU", jogador)
+	destaque.emit("BREAK", jogador, 0)
