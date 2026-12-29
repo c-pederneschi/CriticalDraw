@@ -4,8 +4,9 @@ extends RefCounted
 enum Cor { VERMELHO, AZUL, VERDE, AMARELO, NENHUMA }
 enum Tipo { NUMERO, MAIS_DOIS, BLOQUEIO, INVERTER, CORINGA, MAIS_QUATRO }
 
-const NOMES_COR := ["vermelho", "azul", "verde", "amarelo", ""]
-const NOMES_TIPO := ["", "+2", "Bloqueio", "Inverter", "Coringa", "Coringa +4"]
+const Idiomas := preload("res://scripts/idiomas.gd")
+const CHAVES_COR := ["COR_VERMELHO", "COR_AZUL", "COR_VERDE", "COR_AMARELO"]
+const CHAVES_TIPO := ["", "+2", "CARTA_BLOQUEIO", "CARTA_INVERTER", "CARTA_CORINGA", "CARTA_MAIS_QUATRO"]
 
 var cor: int
 var tipo: int
@@ -23,5 +24,11 @@ func eh_coringa() -> bool:
 
 
 func nome() -> String:
-	var texto: String = str(numero) if tipo == Tipo.NUMERO else NOMES_TIPO[tipo]
-	return (texto + " " + NOMES_COR[cor]).strip_edges()
+	var carta := str(numero) if tipo == Tipo.NUMERO else Idiomas.texto(CHAVES_TIPO[tipo])
+	if eh_coringa():
+		return carta
+	return Idiomas.texto("CARTA_E_COR", {"carta": carta, "cor": nome_da_cor(cor)})
+
+
+static func nome_da_cor(qual: int) -> String:
+	return Idiomas.texto(CHAVES_COR[qual])

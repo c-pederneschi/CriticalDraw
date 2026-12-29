@@ -25,7 +25,8 @@ var movimento: Tween = null
 
 
 ## "pode" diz se a carta serve; "apagada" é a sombra das que não servem.
-func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float) -> void:
+## Cartas novas saem de "origem", o lugar do monte.
+func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, origem: Vector2) -> void:
 	margem = nova_margem
 	var antes := {}
 	for visual in visuais:
@@ -39,6 +40,8 @@ func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float) 
 		remove_child(visual)
 		visual.queue_free()
 	for carta in cartas:
+		if not antes.has(carta):
+			antes[carta] = [origem, 0.0, Vector2(0.7, 0.7), true]
 		var serve: bool = pode.call(carta)
 		var visual := CartaVisual.new()
 		visual.configurar(carta, false, 0.0 if serve else apagada)
@@ -240,18 +243,25 @@ func _arrumar(antes = null) -> void:
 	if visuais.is_empty():
 		return
 	movimento = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var novas := 0
 	for i in visuais.size():
 		var visual = visuais[i]
 		var destino := [_posicao(i), _giro(i), Vector2.ONE * (_escala() if i == foco else 1.0)]
 		var de: Array = [visual.position, visual.rotation, visual.scale]
 		if antes != null:
-			de = antes.get(visual.carta, destino)
+			de = antes[visual.carta]
 		visual.position = de[0]
 		visual.rotation = de[1]
 		visual.scale = de[2]
 		visual.z_index = 1 if i == foco else 0
 		visual.sombra = minf(sombras[i], 0.25) if i == foco else sombras[i]
 		visual.queue_redraw()
-		movimento.tween_property(visual, "position", destino[0], 0.13)
-		movimento.tween_property(visual, "rotation", destino[1], 0.13)
-		movimento.tween_property(visual, "scale", destino[2], 0.13)
+		var tempo := 0.13
+		var espera := 0.0
+		if de.size() == 4:  # carta nova: voa do monte, uma depois da outra
+			tempo = 0.28
+			espera = minf(novas * 0.05, 0.4)
+			novas += 1
+		movimento.tween_property(visual, "position", destino[0], tempo).set_delay(espera)
+		movimento.tween_property(visual, "rotation", destino[1], tempo).set_delay(espera)
+		movimento.tween_property(visual, "scale", destino[2], tempo).set_delay(espera)

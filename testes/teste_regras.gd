@@ -4,17 +4,20 @@ extends Node
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Robo := preload("res://scripts/robo.gd")
+const Idiomas := preload("res://scripts/idiomas.gd")
 
 var certos := 0
 var falhas := 0
 
 
 func _ready() -> void:
+	_testar_idiomas()
 	_testar_baralho()
 	_testar_combinacao()
 	_testar_efeitos()
 	_testar_sentido_invertido()
 	_testar_acumulo()
+	_testar_destaques()
 	_testar_compra()
 	_testar_monte_acabando()
 	_testar_vitoria()
@@ -44,6 +47,33 @@ func _mesa(jogadores: int, cartas: Array) -> Regras:
 
 func _num(cor: int, numero: int) -> Carta:
 	return Carta.new(cor, Carta.Tipo.NUMERO, numero)
+
+
+## Todo idioma precisa ter os mesmos textos e as mesmas partes entre chaves que o português.
+func _testar_idiomas() -> void:
+	Idiomas.carregar()
+	var antes := TranslationServer.get_locale()
+	var partes := RegEx.create_from_string("\\{\\w+\\}")
+	var original: Dictionary = Idiomas.LISTA["pt"].TEXTOS
+	for codigo in Idiomas.LISTA:
+		var textos: Dictionary = Idiomas.LISTA[codigo].TEXTOS
+		_conferir(textos.keys() == original.keys(), codigo + ": tem as mesmas chaves que o português")
+		for chave in textos:
+			var achadas := []
+			for lista in [original, textos]:
+				var nomes: Array = partes.search_all(lista.get(chave, "")).map(func(p): return p.get_string())
+				nomes.sort()
+				achadas.append(nomes)
+			if textos[chave].strip_edges() == "" or achadas[0] != achadas[1]:
+				_conferir(false, "%s: texto errado em %s" % [codigo, chave])
+		TranslationServer.set_locale(codigo)
+		_conferir(Idiomas.texto("COR_AZUL") == textos["COR_AZUL"], codigo + ": o texto muda de idioma")
+	TranslationServer.set_locale("pt")
+	_conferir(Idiomas.frase("PASSOU", 0, "Você") == "Você passou a vez" and Idiomas.frase("PASSOU", 1, "Bia") == "Bia passou a vez", "frases para você e para os outros")
+	_conferir(Idiomas.contar("CARTAS", 1) == "1 carta" and Idiomas.contar("CARTAS", 5) == "5 cartas", "uma carta e várias")
+	TranslationServer.set_locale("en")
+	_conferir(Carta.new(0, Carta.Tipo.BLOQUEIO).nome() == "red Block", "o nome da carta segue a ordem do idioma")
+	TranslationServer.set_locale(antes)
 
 
 func _testar_baralho() -> void:
@@ -134,6 +164,35 @@ func _testar_acumulo() -> void:
 	r.jogar(primeiro)
 	r.jogar(resposta)
 	_conferir(r.vez == 0 and r.acumulado == 4, "com 2 jogadores, o acúmulo volta")
+
+
+func _testar_destaques() -> void:
+	# tipo, jogadores, aviso esperado
+	for caso in [
+		[Carta.Tipo.NUMERO, 3, []],
+		[Carta.Tipo.CORINGA, 3, []],
+		[Carta.Tipo.MAIS_DOIS, 3, [["+2", 1, 2]]],
+		[Carta.Tipo.MAIS_QUATRO, 3, [["+4", 1, 4]]],
+		[Carta.Tipo.BLOQUEIO, 3, [["BLOCK", 1, 0]]],
+		[Carta.Tipo.INVERTER, 3, [["REVERSE", -1, 0]]],
+		[Carta.Tipo.INVERTER, 2, [["REVERSE", 1, 0]]],
+	]:
+		var carta := Carta.new(4 if caso[0] in [Carta.Tipo.CORINGA, Carta.Tipo.MAIS_QUATRO] else 0, caso[0], 3)
+		var r := _mesa(caso[1], [carta])
+		var avisos := []
+		r.destaque.connect(func(nome, jogador, total): avisos.append([nome, jogador, total]))
+		r.jogar(carta, 0)
+		_conferir(avisos == caso[2], "avisos de %s com %d jogadores" % [carta.nome(), caso[1]])
+	var bloqueio := Carta.new(0, Carta.Tipo.BLOQUEIO)
+	var ultima := _num(0, 4)
+	var mesa := _mesa(2, [])
+	mesa.maos[0] = [bloqueio, ultima]
+	var vistos := []
+	mesa.destaque.connect(func(nome, jogador, _total): vistos.append([nome, jogador]))
+	mesa.jogar(bloqueio)
+	_conferir(vistos == [["CRITICAL", 0], ["BLOCK", 1]], "1 carta na mão avisa CRITICAL")
+	mesa.jogar(ultima)
+	_conferir(mesa.vencedor == 0 and vistos.size() == 2, "a carta da vitória não repete avisos")
 
 
 func _testar_monte_acabando() -> void:

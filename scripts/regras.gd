@@ -1,13 +1,20 @@
 extends RefCounted
 ## Regras da partida. Nada visual entra aqui.
-## Para dar uma função especial a uma carta, altere _aplicar_efeito().
+## Para dar uma função especial a uma carta, altere _aplicar_efeito() e confira se modo == CRITICAL.
 
 signal aconteceu(texto: String)
+## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e CRITICAL.
+## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
+signal destaque(nome: String, jogador: int, total: int)
 
 const Carta := preload("res://scripts/carta.gd")
+const Idiomas := preload("res://scripts/idiomas.gd")
 const CARTAS_INICIAIS := 7
+const CLASSICO := "classico"
+const CRITICAL := "critical"  # terá as cartas especiais; por enquanto joga igual ao clássico
 
-var nomes: Array = ["Você", "Bia", "Caio", "Duda"]
+var modo := CLASSICO
+var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda"]
 var maos: Array = []
 var monte: Array = []
 var descarte: Array = []
@@ -95,15 +102,13 @@ func jogar(carta: Carta, cor_escolhida := -1) -> bool:
 	maos[vez].erase(carta)
 	descarte.append(carta)
 	cor_ativa = cor_escolhida if carta.eh_coringa() else carta.cor
-	var texto: String = "%s jogou %s" % [nomes[vez], carta.nome()]
-	if carta.eh_coringa():
-		texto += " e escolheu " + Carta.NOMES_COR[cor_ativa]
-	aconteceu.emit(texto)
+	_contar("JOGOU_COR" if carta.eh_coringa() else "JOGOU", vez, {"carta": carta.nome(), "cor": Carta.nome_da_cor(cor_ativa)})
 	if maos[vez].is_empty():
 		vencedor = vez
 		return true
 	if maos[vez].size() == 1:
-		aconteceu.emit("%s está com 1 carta!" % nomes[vez])
+		_contar("ULTIMA_CARTA", vez)
+		destaque.emit("CRITICAL", vez, 0)
 	_aplicar_efeito(carta)
 	return true
 
@@ -115,7 +120,10 @@ func comprar() -> bool:
 		_receber_acumulado()
 		return true
 	var novas := _dar_cartas(vez, 1)
-	aconteceu.emit("%s comprou 1 carta" % nomes[vez] if novas.size() == 1 else "Não há cartas para comprar")
+	if novas.size() == 1:
+		_contar("COMPROU", vez)
+	else:
+		aconteceu.emit(Idiomas.texto("SEM_CARTAS"))
 	if novas.size() == 1 and pode_jogar(novas[0]):
 		comprada = novas[0]
 	else:
@@ -126,9 +134,14 @@ func comprar() -> bool:
 func passar() -> bool:
 	if vencedor >= 0 or comprada == null:
 		return false
-	aconteceu.emit("%s passou a vez" % nomes[vez])
+	_contar("PASSOU", vez)
 	_avancar(1)
 	return true
+
+
+## Avisa o que um jogador fez, no idioma atual.
+func _contar(chave: String, jogador: int, dados := {}) -> void:
+	aconteceu.emit(Idiomas.frase(chave, jogador, nomes[jogador], dados))
 
 
 func _aplicar_efeito(carta: Carta) -> void:
@@ -136,16 +149,20 @@ func _aplicar_efeito(carta: Carta) -> void:
 		Carta.Tipo.MAIS_DOIS:
 			# O próximo pode responder com outro +2. Se não tiver, compra tudo.
 			acumulado += 2
+			destaque.emit("+2", proximo(), acumulado)
 			_avancar(1)
 			if cartas_jogaveis().is_empty():
 				_receber_acumulado()
 		Carta.Tipo.MAIS_QUATRO:
+			destaque.emit("+4", proximo(), 4)
 			_comprar_e_perder_vez(4)
 		Carta.Tipo.BLOQUEIO:
-			aconteceu.emit("%s perdeu a vez" % nomes[proximo()])
+			_contar("PERDEU_VEZ", proximo())
+			destaque.emit("BLOCK", proximo(), 0)
 			_avancar(2)
 		Carta.Tipo.INVERTER:
 			sentido = -sentido
+			destaque.emit("REVERSE", proximo() if maos.size() == 2 else -1, 0)
 			# Com 2 jogadores, inverter funciona como bloqueio.
 			_avancar(2 if maos.size() == 2 else 1)
 		_:
@@ -154,7 +171,7 @@ func _aplicar_efeito(carta: Carta) -> void:
 
 func _receber_acumulado() -> void:
 	var novas := _dar_cartas(vez, acumulado)
-	aconteceu.emit("%s comprou %d e perdeu a vez" % [nomes[vez], novas.size()])
+	_contar("COMPROU_PERDEU", vez, {"total": novas.size()})
 	acumulado = 0
 	_avancar(1)
 
@@ -162,7 +179,7 @@ func _receber_acumulado() -> void:
 func _comprar_e_perder_vez(quantidade: int) -> void:
 	var alvo := proximo()
 	var novas := _dar_cartas(alvo, quantidade)
-	aconteceu.emit("%s comprou %d e perdeu a vez" % [nomes[alvo], novas.size()])
+	_contar("COMPROU_PERDEU", alvo, {"total": novas.size()})
 	_avancar(2)
 
 

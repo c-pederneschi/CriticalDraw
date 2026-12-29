@@ -12,6 +12,8 @@ var falhas := 0
 func _ready() -> void:
 	tela = Main.instantiate()
 	add_child(tela)
+	var idioma := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt")
 	await _quadros()
 	await _testar_toques()
 	await _testar_coringa()
@@ -19,10 +21,13 @@ func _ready() -> void:
 	await _testar_compra_automatica()
 	await _testar_acumulo()
 	await _testar_menu_e_voltar()
+	await _testar_avisos()
 	await _testar_leque()
 	await _testar_dedo()
 	await _mostrar_situacoes()
+	await _testar_idiomas_na_mesa()
 	await _testar_partida_inteira()
+	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
 
 
@@ -59,11 +64,12 @@ func _num(cor: int, numero: int) -> Carta:
 	return Carta.new(cor, Carta.Tipo.NUMERO, numero)
 
 
-func _na_tela(carta: Carta) -> Control:
-	for visual in tela.mao.get_children():
-		if visual.carta == carta:
-			return visual
-	return null
+## Meio do lugar da carta na mão, mesmo que ela ainda esteja voando para lá.
+func _meio(carta: Carta) -> Vector2:
+	for i in tela.mao.visuais.size():
+		if tela.mao.visuais[i].carta == carta:
+			return tela.mao._posicao(i) + Vector2(56, 80)
+	return Vector2.ZERO
 
 
 func _clicar(lugar: Vector2) -> void:
@@ -91,14 +97,15 @@ func _testar_toques() -> void:
 	await _preparar([_num(0, 1), tres, bloqueio, Carta.new(0, Carta.Tipo.MAIS_DOIS), _num(0, 9), _num(0, 9)])
 	var ordem: Array = tela.mao.get_children().map(func(v): return v.carta.nome())
 	_conferir(ordem.find("+2 vermelho") > ordem.rfind("9 vermelho"), "9 e +2 não se misturam na mão")
-	_clicar(_na_tela(bloqueio).get_global_rect().get_center())
+	_clicar(_meio(bloqueio))
 	await _quadros()
 	_conferir(tela.regras.maos[0].size() == 5 and tela.regras.vez == 0, "o clique joga o Bloqueio")
-	_clicar(_na_tela(tres).get_global_rect().get_center())
+	tela.livre_em = Time.get_ticks_msec() + tela.DESCANSO  # não depende da velocidade do aparelho
+	_clicar(_meio(tres))
 	await _quadros()
 	_conferir(tela.regras.maos[0].size() == 5, "toque duplo não joga outra carta")
 	await _esperar(0.3)
-	_clicar(_na_tela(tres).get_global_rect().get_center())
+	_clicar(_meio(tres))
 	await _quadros()
 	_conferir(tela.regras.maos[0].size() == 4 and tela.regras.vez == 1, "depois da espera, o clique vale")
 
@@ -107,7 +114,7 @@ func _testar_coringa() -> void:
 	var coringa := Carta.new(4, Carta.Tipo.CORINGA)
 	var um := _num(0, 1)
 	await _preparar([um, coringa, _num(1, 2)])
-	_clicar(_na_tela(coringa).get_global_rect().get_center())
+	_clicar(_meio(coringa))
 	await _quadros()
 	_conferir(tela.camada != null, "coringa abre a escolha de cor")
 	tela._clicar_carta(um)
@@ -116,7 +123,7 @@ func _testar_coringa() -> void:
 	tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	_conferir(tela.camada == null and tela.regras.maos[0].size() == 3, "Voltar fecha a escolha de cor")
 	await _quadros()
-	_clicar(_na_tela(coringa).get_global_rect().get_center())
+	_clicar(_meio(coringa))
 	await _quadros()
 	var azul: Button = tela.camada.find_children("*", "Button", true, false)[1]
 	_clicar(azul.get_global_rect().get_center())
@@ -163,12 +170,58 @@ func _testar_acumulo() -> void:
 func _testar_menu_e_voltar() -> void:
 	await _preparar([_num(0, 1), _num(1, 2)])
 	tela.pausa = 0.1
-	_clicar(tela.mao.get_child(0).get_global_rect().get_center())
-	await _quadros()
+	_clicar(_meio(tela.mao.visuais[0].carta))
 	_conferir(tela.regras.vez == 1, "vez do computador")
 	tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _esperar(0.25)
 	_conferir(tela.regras == null and tela.camada != null, "voltar ao menu cancela a jogada do computador")
+
+
+func _textos() -> Array:
+	return tela.efeitos.avisos.filter(func(f): return is_instance_valid(f)).map(func(f): return f.texto)
+
+
+func _testar_avisos() -> void:
+	# tipo da carta, cartas que ficam na mão, avisos esperados
+	for caso in [
+		[Carta.Tipo.BLOQUEIO, 2, ["BLOCK"]],
+		[Carta.Tipo.INVERTER, 2, ["REVERSE"]],
+		[Carta.Tipo.MAIS_QUATRO, 2, ["+4"]],
+		[Carta.Tipo.NUMERO, 1, ["CRITICAL"]],
+		[Carta.Tipo.MAIS_DOIS, 1, ["CRITICAL", "+2"]],
+	]:
+		var carta := Carta.new(4 if caso[0] == Carta.Tipo.MAIS_QUATRO else 0, caso[0], 3)
+		var cartas := [carta]
+		for i in caso[1]:
+			cartas.append(_num(0, i + 1))
+		await _preparar(cartas)
+		tela.regras.maos[1] = [_num(1, 1), _num(1, 2)]
+		if carta.eh_coringa():
+			tela._jogar_coringa(carta, 0)
+		else:
+			_clicar(_meio(carta))
+		await _quadros()
+		_conferir(_textos() == caso[2], "%s mostra %s" % [carta.nome(), caso[2]])
+		await _esperar(0.5)
+	await _esperar(0.8)
+	_conferir(_textos().is_empty(), "os avisos somem sozinhos")
+	await _preparar([_num(1, 2), _num(2, 3)])
+	tela._seguir()
+	await _quadros()
+	_conferir(_textos() == ["DRAW"], "a compra automática mostra DRAW")
+	await _preparar([_num(0, 1), _num(1, 2)])
+	tela.regras.vez = 1
+	tela.regras.maos[1] = [_num(0, 4), _num(0, 6)]
+	tela.regras.jogar(tela.regras.maos[1][0])
+	tela._seguir()
+	await _quadros()
+	_conferir(_textos() == ["CRITICAL"] and tela.efeitos.avisos[0].detalhe == "Bia está com 1 carta!", "avisa quando o adversário fica com 1 carta")
+	await _preparar([_num(0, 1)])
+	_clicar(_meio(tela.mao.visuais[0].carta))
+	await _esperar(0.8)
+	_conferir(tela.regras.vencedor == 0 and tela.camada != null, "a última carta vence")
+	await _preparar([_num(0, 1), _num(0, 2)])
+	_conferir(tela.efeitos.find_children("*", "CPUParticles2D", true, false).is_empty(), "a festa não passa para a partida seguinte")
 
 
 func _vinte_cartas() -> Array:
@@ -229,7 +282,7 @@ func _testar_leque() -> void:
 		abertas = abertas and leque.lugares[i + 1] - leque.lugares[i] >= 60
 	_conferir(abertas, "as 3 cartas de cada lado se afastam")
 	_conferir(leque.lugares[0] >= 0 and leque.lugares[19] + 112 <= tela.size.x, "o leque aberto cabe na tela")
-	await _esperar(2.0)
+	await _esperar(0.6)
 	_mover(Vector2(640, 200))
 	await _quadros()
 	_conferir(leque.foco == -1, "tirar o mouse fecha o leque")
@@ -251,7 +304,7 @@ func _testar_dedo() -> void:
 		_mover(Vector2(x, y), true)
 		if leque.foco == 1:
 			break
-	await _esperar(2.0)
+	await _esperar(0.6)
 	var carta: Carta = leque.visuais[leque.foco].carta
 	_conferir(leque.foco == 1, "arrastar troca a carta escolhida")
 	_dedo(leque.ponto, false)
@@ -261,7 +314,7 @@ func _testar_dedo() -> void:
 
 func _mostrar_situacoes() -> void:
 	await _preparar(_vinte_cartas())
-	_conferir(tela.mao.get_child(19).get_rect().end.x <= tela.size.x, "20 cartas cabem na tela")
+	_conferir(tela.mao.lugares[19] + 112 <= tela.size.x, "20 cartas cabem na tela")
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 2000)
 	await _quadros()
@@ -269,6 +322,26 @@ func _mostrar_situacoes() -> void:
 	tela.size = Vector2(1280, 720)
 	await _quadros()
 	_conferir(not tela.gire.visible, "tela deitada mostra o jogo")
+
+
+## Em cada idioma, os textos da mesa cabem no lugar deles.
+func _testar_idiomas_na_mesa() -> void:
+	for codigo in tela.Idiomas.LISTA:
+		TranslationServer.set_locale(codigo)
+		await _preparar(_vinte_cartas())
+		tela.regras.acumulado = 12
+		tela._atualizar()
+		await _quadros()
+		for no in [tela.botao_passar, tela.botao_menu, tela.placa_voce, tela.contagem]:
+			_conferir(no.get_combined_minimum_size().x <= no.size.x and no.get_global_rect().end.x <= tela.size.x, "%s: cabe na mesa: %s" % [codigo, no.get_class()])
+		_conferir(not tela.aviso.get_rect().intersects(tela.placa_voce.get_rect()), codigo + ": o aviso não cobre a sua placa")
+		tela.regras.acumulado = 0
+		tela._abrir_cores(tela.regras.maos[0][-1])
+		await _quadros()
+		for botao in tela.camada.find_children("*", "Button", true, false):
+			_conferir(botao.get_combined_minimum_size().x <= botao.size.x, codigo + ": cabe na escolha de cor")
+		await _esperar(0.6)
+	TranslationServer.set_locale("pt")
 
 
 func _testar_partida_inteira() -> void:

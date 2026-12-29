@@ -8,6 +8,10 @@ var texto := ""
 var cor := 0
 var cores: Array = []  # as 10 faces do dado
 var sentido := 0  # setas em volta do dado: 1, -1 ou 0 para nenhuma
+var giro := 0.0:  # gira as setas em volta do dado
+	set(novo):
+		giro = novo
+		queue_redraw()
 var virada: Tween = null
 
 
@@ -59,7 +63,7 @@ func _draw() -> void:
 				Desenho.talhado(self, texto, lugar, raio * 0.27, Desenho.OSSO, raio * 0.06)
 			if sentido != 0:
 				for i in 6:
-					var angulo := deg_to_rad(60.0 * i)
+					var angulo := deg_to_rad(60.0 * i) + giro
 					var frente := Vector2.from_angle(angulo + PI / 2 * sentido)
 					var lado := frente.orthogonal() * 9
 					var ponto := centro + Vector2.from_angle(angulo) * (raio * 0.87 + 18)

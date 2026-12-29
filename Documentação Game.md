@@ -1,98 +1,192 @@
-# [NOME DO JOGO] — Game Design Document (Regras e Sistemas)
-**Versão:** 0.1  
-**Autor(es):** [Seu Nome / Equipe]  
-**Última atualização:** [Data]
+# CriticalDraw: documento do jogo
+
+**Versão:** 0.3
+**Última atualização:** 28/12/2026
+
+Como ler este documento:
+
+- ✅ **Decidido:** já vale. O que está no jogo tem a marca 🎮.
+- 🟡 **Provisório:** vale por enquanto, ainda em estudo.
+- 💡 **Proposta:** ideia que o autor ainda não confirmou.
+- ❓ **Em aberto:** falta decidir.
 
 ---
 
-## 1. Visão Geral e Fantasia do Jogo
-* **Elevator Pitch (Resumo em 1 frase):** [Ex.: Um jogo de cartas tático 1v1 onde dois magos disputam território usando criaturas elementais e feitiços de reação.]
-* **Gênero / Formato:** [Ex.: Deckbuilder Roguelike / TCG 1v1 / Card Game PvP]
-* **Público-alvo:** [Ex.: Jogadores casuais e intermediários fãs de Hearthstone e Slay the Spire]
-* **Plataformas:** [Ex.: PC (Steam) e Mobile]
-* **Duração média da partida:** [Ex.: 5 a 10 minutos]
-* **Condição de Vitória:** [Ex.: Reduzir a Vida do oponente a 0 / Alcançar 20 pontos de influência]
+## 1. Visão geral
 
----
+✅ Um jogo de cartas que mistura UNO com RPG: o ritmo é o do UNO, e o combate lembra Magic, só que mais simples.
 
-## 2. Anatomia da Carta
-Definição dos elementos visuais e numéricos presentes em cada carta:
-* **Custo:** Valor de recurso (Mana/Energia) necessário para jogar a carta.
-* **Nome e Ilustração:** Identificação visual e temática.
-* **Tipo / Subtipo:** [Ex.: Criatura - Fera / Feitiço / Equipamento / Terreno]
-* **Atributos (se aplicável):**
-  * **Ataque (ATK):** Dano causado em combate.
-  * **Vida / Defesa (HP):** Dano que a unidade aguenta antes de ser destruída.
-* **Caixa de Texto (Efeito):** Descrição mecânica usando palavras-chave padronizadas.
-* **Raridade / Coleção:** [Ex.: Comum, Rara, Épica, Lendária]
-
----
-
-## 3. Zonas de Jogo (Tabuleiro)
-* **Baralho (Deck):** Onde ficam as cartas ainda não compradas (face para baixo).
-* **Mão:** Cartas disponíveis para o jogador jogar. *Limite máximo na mão:* [Ex.: 7 cartas — o excesso é descartado].
-* **Campo / Mesa:** Espaço onde criaturas/permanentes atuam. *Limite de espaços:* [Ex.: 5 slots por jogador].
-* **Descarte / Cemitério:** Para onde vão cartas usadas ou destruídas.
-* **Exílio / Banimento:** Cartas removidas permanentemente da partida.
-
----
-
-## 4. Recursos e Economia da Partida
-* **Recurso Principal:** [Ex.: Mana / Energia / Ouro]
-* **Ganho por turno:** [Ex.: Começa com 1 e ganha +1 máximo por turno, até o limite de 10].
-* **Regras de montagem de Deck:**
-  * Tamanho mínimo / máximo do deck: [Ex.: 30 cartas]
-  * Limite de cópias da mesma carta: [Ex.: até 2 cópias (1 se for Lendária)]
-
----
-
-## 5. Fluxo do Turno (Fases)
-A ordem exata dos acontecimentos em cada rodada:
-1. **Início do Turno:** Efeitos de "No início do turno" são ativados; cartas no campo são desviradas/recarregadas; recurso é restaurado.
-2. **Fase de Compra:** O jogador ativo compra [1] carta do baralho. *(Exceção: o primeiro jogador não compra no Turno 1? [Sim/Não])*
-3. **Fase Principal:** O jogador pode jogar criaturas, feitiços ou equipamentos pagando seu custo.
-4. **Fase de Combate:** Declaração de atacantes → Declaração de bloqueadores (se houver) → Resolução de dano.
-5. **Fim do Turno:** Efeitos de "No fim do turno" são ativados; o turno passa para o oponente.
-
----
-
-## 6. Pilha de Resolução e Conflitos
-* **Interação no turno do oponente:** [Ex.: Turnos estritamente alternados / Permite respostas instantâneas].
-* **Ordem de ativação simultânea:** [Ex.: Último efeito colocado na pilha resolve primeiro (LIFO) / Da esquerda para a direita no campo].
-* **Regra de Fadiga (Deck vazio):** [Ex.: Se tentar comprar sem cartas no deck, sofre 1 de dano crescente a cada tentativa].
-
----
-
-## 7. Glossário de Palavras-Chave (Keywords)
-| Palavra-Chave | Descrição Exata da Mecânica |
+| Item | Situação |
 | :--- | :--- |
-| **Provocar** | Inimigos devem atacar esta unidade antes de qualquer outro alvo. |
-| **Investida** | Pode atacar no mesmo turno em que entra em campo. |
-| **Escudo** | Ignora a primeira instância de dano recebida. |
-| **Grito de Guerra** | Ativa o efeito imediatamente ao entrar em campo. |
-| **Suspiro Final** | Ativa o efeito quando a unidade é destruída. |
+| Plataformas | ✅ Android e computador. A versão de navegador serve para testes. |
+| Engine | ✅ Godot 4 |
+| Jogadores | 🎮 Você contra 1 a 3 adversários do computador |
+| Multijogador | ✅ Planejado. O botão já existe, desativado. |
+| Idiomas | 🎮 Português, inglês e espanhol |
+| Duração da partida | 💡 10 a 20 minutos |
 
 ---
 
-## 8. Progressão e Meta-game (se aplicável)
-* Como o jogador desbloqueia novas cartas: [Ex.: Recompensa após cada vitória / Pacotes na loja / Crafting].
-* Modos de jogo planejados: [Ex.: Campanha PvE, Ranqueada PvP, Draft].
+## 2. Modos de jogo
 
+| Modo | Como funciona |
+| :--- | :--- |
+| **Clássico** | ✅ 🎮 O UNO comum, com as regras da seção 3. |
+| **Critical** | ✅ Receberá as cartas especiais (seção 5). 🎮 Enquanto elas não existem, joga igual ao Clássico. |
 
+---
 
-_________________
+## 3. Regras do Clássico
 
+Tudo nesta seção já está no jogo. 🎮
 
-ID;Nome;Tipo;Faccao;Custo;Ataque;Vida;Palavras_Chave;Texto_de_Efeito;Raridade;Status;Notas_de_Balanceamento
-C001;Escudeiro Leal;Criatura;Ordem;1;1;3;Provocar;Nenhuma;Comum;Teste;Barreira inicial sólida contra decks agressivos
-C002;Batedor das Sombras;Criatura;Sombra;2;3;1;Investida;Nenhuma;Comum;Ideia;Troca bem com unidades de custo 2 ou 3
-C003;Raio Arcano;Feitico;Arcano;2;0;0;Nenhuma;Cause 3 de dano a qualquer alvo.;Comum;Balanceada;Referência base de custo/dano do jogo
-C004;Golem de Pedra;Criatura;Terra;4;3;5;Provocar, Escudo;Nenhuma;Rara;Teste;Testar se 5 de vida + Escudo está forte demais no turno 4
-C005;Sacerdotisa da Aurora;Criatura;Ordem;3;2;3;Grito de Guerra;Restaure 3 de Vida do seu herói ou de uma unidade aliada.;Rara;Ideia;Boa sinergia com Provocar
+### Preparação
 
+- Cada jogador começa com 7 cartas.
+- A primeira carta da mesa é sempre um número.
+- Você começa a partida.
 
-(#### Dica de 2 abas extras para adicionar na sua planilha:
+### Na sua vez
 
-1.  **Aba** `**Curva_de_Mana**`**:** use fórmulas `=CONT.SE(Cartas!E:E; 1)` para contar quantas cartas de custo 1, 2, 3, 4... você já criou e evitar buracos na progressão.
-    
-2.  **Aba** `**Keywords**`**:** mantenha a lista de palavras-chave separada para poder usar validação de dados (menu suspenso) na coluna `Palavras_Chave`.)
+1. Jogue uma carta que combine com a da mesa na cor, no número ou no símbolo. O Coringa e o +4 combinam com qualquer carta.
+2. Se nenhuma servir, o jogo compra 1 carta por você.
+3. Se a carta comprada servir, escolha entre jogar ou passar a vez. Se não servir, a vez passa.
+
+Mesmo tendo uma carta que serve, você pode preferir comprar 1 do monte.
+
+### Como vencer
+
+- ✅ Vence quem ficar com 0 cartas primeiro.
+- ✅ A última carta vence na hora, sem aplicar o efeito dela.
+
+### Outros detalhes
+
+- ✅ O jogo avisa sozinho quando alguém fica com 1 carta. Não é preciso falar nada.
+- Quando o monte acaba, o descarte é embaralhado e vira o novo monte.
+- Não há limite de cartas na mão.
+
+---
+
+## 4. Cartas do Clássico
+
+O baralho tem 108 cartas em quatro cores: vermelho, azul, verde e amarelo.
+
+| Carta | Quantidade | Efeito |
+| :--- | :--- | :--- |
+| Número 0 | 4 (1 de cada cor) | Nenhum. |
+| Números 1 a 9 | 72 (2 de cada, por cor) | Nenhum. |
+| +2 | 8 (2 por cor) | O próximo compra 2 e perde a vez, ou responde com outro +2. |
+| Bloqueio | 8 (2 por cor) | O próximo perde a vez. |
+| Inverter | 8 (2 por cor) | Muda o sentido da mesa. |
+| Coringa | 4 | Escolha a cor. |
+| Coringa +4 | 4 | Escolha a cor. O próximo compra 4 e perde a vez. |
+
+### Regras do +2 e do +4
+
+- ✅ O +2 acumula: cada resposta soma 2, e a cor não importa. Quem não responde compra tudo e perde a vez.
+- ✅ O +4 pode ser jogado a qualquer momento.
+- 🎮 Hoje, só outro +2 responde a um +2: nem o Coringa nem o +4 servem. Falta o autor confirmar.
+- ✅ O +4 não acumula: ninguém pode respondê-lo.
+
+Com 2 jogadores, o Inverter funciona como Bloqueio.
+
+---
+
+## 5. Modo Critical
+
+### Decidido ✅
+
+- O dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
+- Há duas formas de vencer: eliminar todos os adversários ou ficar com 0 cartas primeiro.
+- Se a última carta causar dano, o dano não acontece, porque o jogador já venceu.
+- Texto de efeito: uma frase direta, de até cerca de 12 palavras.
+
+Estas regras foram decididas antes de existirem os dois modos. Elas estão aqui porque o Clássico segue como o UNO comum.
+
+### Provisório 🟡
+
+- Alvo livre: o jogador escolhe quem atacar.
+- O +2 pode causar dano ou dar cartas, dependendo da situação. Falta definir quando acontece cada um.
+
+### Propostas 💡
+
+- Cada jogador começa com 20 pontos de vida.
+- A mão tem limite de 10 cartas.
+- No máximo 1 Reação por jogada. Reação é uma carta usada fora da sua vez.
+- O escudo recebe o dano antes da vida.
+- Cada cor tem uma função:
+
+| Cor | Função proposta |
+| :--- | :--- |
+| Vermelho | Ataque |
+| Azul | Controle |
+| Verde | Cura |
+| Amarelo | Velocidade |
+
+- Cada jogador escolhe um herói:
+
+| Herói | Habilidade proposta |
+| :--- | :--- |
+| Guerreiro | Começa com 2 de escudo. Cartas vermelhas ganham +1. |
+| Mago | Paga 1 de vida para trocar uma carta com a da mesa. |
+| Ladino | Cartas de 1 a 3 causam +1 de dano. |
+| Clérigo | Cartas verdes curam +1. |
+
+### Cartas especiais
+
+❓ Nenhuma foi definida. Cada carta aprovada entra nesta tabela:
+
+| Carta | Cor | Quantidade | Efeito (até 12 palavras) | Situação |
+| :--- | :--- | :--- | :--- | :--- |
+| | | | | |
+
+---
+
+## 6. Telas e controles
+
+### Caminho do menu ✅
+
+Jogar → Um jogador → Modo → Número de adversários → Partida
+
+O menu também tem Como jogar, Configurações (idioma e som) e Sair.
+
+### A mão ✅ 🎮
+
+As cartas abrem em leque.
+
+- **Mouse:** a carta apontada sobe e as 3 de cada lado se afastam. O clique joga.
+- **Celular:** segure, arraste e solte na carta escolhida. Soltar fora da mão cancela.
+
+### Avisos no meio da tela ✅ 🎮
+
+| Aviso | Quando aparece |
+| :--- | :--- |
+| DRAW | O jogo compra por você |
+| CRITICAL | Alguém fica com 1 carta |
+| +2, +4, BLOCK, REVERSE | A carta é jogada |
+
+Estas palavras são iguais em todos os idiomas.
+
+---
+
+## 7. O que falta decidir ❓
+
+1. Quais são as cartas especiais do Critical?
+2. Quando o +2 causa dano e quando dá cartas?
+3. Com quanta vida cada jogador começa?
+4. O jogo usa energia ou só combina cor e número?
+5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4?
+6. Os heróis entram no jogo? Quais?
+
+---
+
+## 8. Glossário
+
+| Palavra | Significado |
+| :--- | :--- |
+| Mesa | A carta de cima do descarte, com a qual é preciso combinar. |
+| Monte | As cartas viradas, de onde se compra. |
+| Descarte | As cartas já jogadas. |
+| Cor ativa | A cor que vale agora. O Coringa pode mudá-la. |
+| Sentido | A direção em que a vez passa. |
+| Acumular | Responder a um +2 com outro +2, somando a conta. |
