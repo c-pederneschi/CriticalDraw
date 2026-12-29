@@ -26,7 +26,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
 - `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
 - Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
-- `render.yaml` e `site/`: publicação no Render. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` antes do commit.
+- `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` antes do commit.
 - `testes/montar.js`: monta o jogo e os testes para abrir no navegador. Precisa de `build/base.html`, que fica só neste computador.
 - `testes/gerar.js`: gera o jogo com o Godot instalado, como em `node testes/gerar.js Windows build/CriticalDraw.exe`. Os modelos de cada plataforma ficam em `export_presets.cfg`.
 

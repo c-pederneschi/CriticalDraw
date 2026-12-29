@@ -13,9 +13,9 @@ signal chegou(visao: Dictionary)  # o juiz mandou o que este convidado pode ver
 signal demorando  # o servidor ainda não respondeu
 signal caiu(motivo: String)  # não dá mais para continuar na sala
 
-## Endereço do servidor publicado na internet, como "wss://exemplo.com/sala". Vale para o programa.
+## Endereço do servidor publicado na internet. Vale para o programa; nos testes, use servidor=ws://127.0.0.1:8060/sala.
 ## A página do navegador usa o servidor de onde ela veio.
-const SERVIDOR := "ws://127.0.0.1:8060/sala"
+const SERVIDOR := "wss://criticaldraw.onrender.com/sala"
 const VERSAO := 4  # mude quando as mensagens mudarem: versões diferentes não jogam juntas
 const LETRAS := "23456789ABCDEFGHJKMNPQRSTVWXYZ"  # as mesmas do servidor
 const VOLTAR_ATE := 300.0  # segundos para voltar, igual à ESPERA do servidor

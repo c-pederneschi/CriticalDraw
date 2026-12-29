@@ -294,9 +294,9 @@ Protótipo em teste. Funciona nos dois modos.
 
 **Como funciona:** todos se conectam a um servidor pequeno, que repassa as mensagens. Quem criou a sala é o juiz e confere cada jogada. O servidor guarda uma cópia da partida, para o juiz também poder voltar.
 
-✅ **Publicação:** a página do jogo e as salas ficam juntas no Render, no plano grátis. Depois de 15 minutos sem ninguém, o site dorme e leva cerca de 1 minuto para abrir. Cada envio para a branch `claude` publica de novo e fecha as partidas em andamento.
+✅ **Publicação:** o jogo está em `https://criticaldraw.onrender.com`. A página e as salas ficam juntas no Render, no plano grátis. Depois de 15 minutos sem ninguém, o site dorme e leva cerca de 1 minuto para abrir. Cada envio para a branch `claude` publica de novo e fecha as partidas em andamento.
 
-**Falta:** criar a conta e publicar. Também falta testar com dois aparelhos e com um celular.
+**Falta:** testar com dois aparelhos e com um celular.
 
 ### Tela "mesa" no multijogador 💡
 

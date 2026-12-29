@@ -71,7 +71,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Criar a sala direto e mudar as configurações dentro dela.
 - [x] Visual novo da sala de espera.
 - [x] Preparar a página e as salas para o Render.
-- [ ] Publicar no Render.
-- [ ] Pôr o endereço do Render na versão de Windows.
+- [x] Publicar no Render: `https://criticaldraw.onrender.com`.
+- [x] Pôr o endereço do Render na versão de Windows.
 - [ ] Testar com dois aparelhos diferentes.
 - [ ] Testar em um celular.
