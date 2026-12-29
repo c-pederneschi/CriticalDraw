@@ -543,6 +543,11 @@ func _testar_tela_cheia() -> void:
 	_conferir(botao.dica.visible and Rect2(Vector2.ZERO, tela.size).encloses(botao.dica.get_global_rect()), "a dica cabe na tela: %s" % [botao.dica.get_global_rect()])
 	_clicar(botao.get_global_rect().get_center())
 	_conferir(not botao.dica.visible, "outro toque esconde a dica")
+	botao.avisar("TELA_CHEIA_FALHOU")
+	await _quadros()
+	_conferir(botao.dica.visible and Rect2(Vector2.ZERO, tela.size).encloses(botao.dica.get_global_rect()), "o aviso de falha cabe na tela")
+	_clicar(botao.get_global_rect().get_center())
+	_conferir(not botao.dica.visible, "e o toque também esconde o aviso")
 	for nome in tela.camada.telas:
 		tela.camada._mostrar(nome)
 		await _quadros()

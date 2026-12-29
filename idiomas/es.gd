@@ -104,6 +104,7 @@ const TEXTOS := {
 	"TELA_CHEIA": "Pantalla completa",
 	"TELA_CHEIA_SAIR": "Salir de pantalla completa",
 	"TELA_CHEIA_DICA": "En iPhone: toca Compartir y \"Añadir a pantalla de inicio\". Desde ahí el juego se abre sin las barras.",
+	"TELA_CHEIA_FALHOU": "Este navegador no abrió la pantalla completa. Prueba con Chrome.",
 	"DESISTIR": "Rendirse",
 	"DESISTIR_PERGUNTA": "¿Rendirse en esta partida?",
 	"CONTINUAR": "Seguir jugando",

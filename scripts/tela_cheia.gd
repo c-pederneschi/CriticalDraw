@@ -52,21 +52,44 @@ func atualizar() -> void:
 
 
 func _trocar() -> void:
-	if jeito == "ensina":
-		if _some != null:
-			_some.kill()
-		dica.visible = not dica.visible
-		if dica.visible:
-			_some = create_tween()
-			_some.tween_interval(10.0)
-			_some.tween_callback(dica.hide)
+	if dica.visible:
+		_esconder()
+		if jeito == "ensina":
+			return
+	elif jeito == "ensina":
+		avisar("TELA_CHEIA_DICA")
 		return
+	var abrindo := not cheia
 	# A página inteira, e não só o jogo: assim o teclado do celular continua funcionando.
-	# Em tela cheia, o Android também deixa travar o aparelho deitado.
+	# Se o navegador recusar, tenta de novo só com o jogo. Em tela cheia, o Android também deixa travar o aparelho deitado.
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("(()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}Promise.resolve((e.requestFullscreen||e.webkitRequestFullscreen).call(e,{navigationUI:'hide'})).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})})()")
+		JavaScriptBridge.eval("(()=>{const d=document,e=d.documentElement,c=d.getElementById('canvas');if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}const abrir=(x,o)=>{try{return Promise.resolve((x.requestFullscreen||x.webkitRequestFullscreen).call(x,o))}catch(f){return Promise.reject(f)}};abrir(e,{navigationUI:'hide'}).catch(()=>abrir(c)).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})})()")
 	await get_tree().create_timer(0.6).timeout
 	atualizar()
+	if not abrindo or not OS.has_feature("web"):
+		return
+	await get_tree().create_timer(1.0).timeout  # a tela pode estar virando
+	atualizar()
+	# Alguns navegadores, como o Opera do Android, recusam ou dizem que abriram e deixam as barras.
+	if not cheia or bool(JavaScriptBridge.eval("innerHeight<screen.height*0.9")):
+		avisar("TELA_CHEIA_FALHOU")
+
+
+## Mostra uma frase embaixo do botão por alguns segundos.
+func avisar(texto: String) -> void:
+	_esconder()
+	dica.text = texto
+	dica.size = Vector2(440, 0)
+	dica.visible = true
+	_some = create_tween()
+	_some.tween_interval(10.0)
+	_some.tween_callback(dica.hide)
+
+
+func _esconder() -> void:
+	if _some != null:
+		_some.kill()
+	dica.visible = false
 
 
 ## Quatro cantos: para fora, abre; para dentro, fecha.

@@ -104,6 +104,7 @@ const TEXTOS := {
 	"TELA_CHEIA": "Tela cheia",
 	"TELA_CHEIA_SAIR": "Sair da tela cheia",
 	"TELA_CHEIA_DICA": "No iPhone: toque em Compartilhar e em \"Adicionar à Tela de Início\". O jogo abre de lá sem as barras.",
+	"TELA_CHEIA_FALHOU": "Este navegador não abriu a tela cheia. Tente pelo Chrome.",
 	"DESISTIR": "Desistir",
 	"DESISTIR_PERGUNTA": "Desistir da partida?",
 	"CONTINUAR": "Continuar jogando",

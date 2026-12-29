@@ -104,6 +104,7 @@ const TEXTOS := {
 	"TELA_CHEIA": "Full screen",
 	"TELA_CHEIA_SAIR": "Exit full screen",
 	"TELA_CHEIA_DICA": "On iPhone: tap Share, then \"Add to Home Screen\". Opened from there, the game has no bars.",
+	"TELA_CHEIA_FALHOU": "This browser did not open full screen. Try Chrome.",
 	"DESISTIR": "Give up",
 	"DESISTIR_PERGUNTA": "Give up this match?",
 	"CONTINUAR": "Keep playing",
