@@ -428,7 +428,7 @@ func _testar_efeitos_critical() -> void:
 	_clicar(_meio(ataque))
 	await _quadros()
 	await _apertar(1)
-	_conferir(tela.camada == null and tela.regras.vida[2] < 40 and tela.regras.energia[0] == 15, "o clique ataca o alvo escolhido")
+	_conferir(tela.camada == null and tela.regras.vida[2] < 40 and tela.regras.energia[0] == 5, "o clique ataca o alvo escolhido")
 	_conferir(tela.efeitos.avisos.size() == 1 and tela.efeitos.avisos[0].dado > 0, "o D20 aparece na tela")
 	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
 	_clicar(_meio(ataque))
@@ -473,14 +473,17 @@ func _testar_brilho() -> void:
 		return lista
 	await _preparar_critical(cartas)
 	_conferir(acesas.call() == [0, 4, 6, 7], "brilham as que servem e têm efeito: %s" % [acesas.call()])
-	tela.regras.energia[0] = tela.Numeros.CUSTO - 1
+	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO - 1
 	tela._atualizar()
 	_conferir(acesas.call().is_empty(), "sem energia, nenhuma brilha")
-	tela.regras.energia[0] = tela.Numeros.CUSTO * 2
+	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO
+	tela._atualizar()
+	_conferir(acesas.call() == [6], "com pouca energia, só o +2 brilha")
+	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO * 2
 	tela.regras.acumulado = 4
 	tela._atualizar()
 	_conferir(acesas.call().is_empty(), "na pilha, o +2 só brilha com energia para o custo maior")
-	tela.regras.energia[0] = tela.Numeros.CUSTO * 3
+	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO * 3
 	tela._atualizar()
 	_conferir(acesas.call() == [6], "com energia para a pilha, o +2 brilha")
 	tela.regras.acumulado = 0
@@ -494,7 +497,7 @@ func _testar_brilho() -> void:
 ## A vez começa com o dado da energia, e as cartas só acendem depois.
 func _testar_dado_da_vez() -> void:
 	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)])
-	tela.regras.energia[0] = 0
+	tela.regras.energia[0] = 15
 	tela.regras._comecar_vez()
 	tela.pausa = 0.3
 	tela._seguir()
@@ -504,15 +507,21 @@ func _testar_dado_da_vez() -> void:
 	_conferir(tela.regras.maos[0].size() == 3, "antes do dado, o clique não joga")
 	while tela.regras.dado_da_vez == 0 and tela.regras.falta_rolar:
 		await get_tree().process_frame
-	_conferir(tela.regras.energia[0] == 0 and not tela._minha_vez(), "a energia espera o dado parar")
+	_conferir(tela.regras.energia[0] == 15 and not tela._minha_vez(), "a energia espera o dado parar")
 	while tela.regras.falta_rolar:
 		await get_tree().process_frame
 	await _quadros()
-	_conferir(tela.regras.energia[0] == 10 and tela._minha_vez() and tela.mao.visuais.any(func(v): return v.com_efeito), "depois do dado, dá para jogar com efeito")
+	_conferir(tela.regras.energia[0] == 25 and tela._minha_vez() and tela.mao.visuais.any(func(v): return v.com_efeito), "depois do dado, dá para jogar com efeito")
 	_clicar(_meio(tela.regras.maos[0][1]))
 	await _quadros()
 	_conferir(tela.camada != null, "e o clique vale")
 	tela._voltar()
+	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)])
+	tela.regras.energia[0] = 40
+	tela.regras._comecar_vez()
+	tela._seguir()
+	await _quadros()
+	_conferir(tela._minha_vez() and tela.aviso.text == tela.Idiomas.texto("SUA_VEZ") and tela.efeitos.avisos.is_empty(), "com a energia cheia, a vez começa direto e sem aviso")
 
 
 ## O dado mostra Sucesso ou Falha em cada idioma, e a barra só muda depois que ele para.

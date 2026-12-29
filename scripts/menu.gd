@@ -19,12 +19,13 @@ const Desenho := preload("res://scripts/desenho.gd")
 const Arte := preload("res://scripts/arte.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
+const Numeros := preload("res://scripts/numeros.gd")
 const Visao := preload("res://scripts/visao.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
 const MAXIMO_ADVERSARIOS := 3
-const SALA_PADRAO := {"modo": "critical", "alvo_livre": true, "ajudar_outros": true}  # com 4 lugares
+const SALA_PADRAO := {"modo": "critical", "alvo_livre": true, "ajudar_outros": true, "ajuste_custo": 0}  # com 4 lugares
 # Para onde o Voltar leva em cada tela. O início não tem para onde voltar.
 const ANTERIOR := {
 	"jogadores": "inicio",
@@ -80,6 +81,10 @@ var seta_mais: Button
 var lugar_escolhas: Control  # só aparece no Critical
 var botoes_escolha := {}
 var escolhas := {}
+var regua_custo: Regua
+var regua_custo_sala: Regua  # nas configurações da sala
+var regua_resumo: Regua  # na sala, para todos verem
+var linha_resumo := HBoxContainer.new()
 var botoes_idioma := {}  # código do idioma -> botão
 
 
@@ -186,7 +191,7 @@ func _criar_multijogador() -> void:
 
 ## A sala abre direto, com as configurações padrão. Quem criou muda lá dentro.
 func _criar_sala() -> void:
-	criar_sala.emit(MAXIMO_ADVERSARIOS, SALA_PADRAO.modo, {"alvo_livre": SALA_PADRAO.alvo_livre, "ajudar_outros": SALA_PADRAO.ajudar_outros})
+	criar_sala.emit(MAXIMO_ADVERSARIOS, SALA_PADRAO.modo, {"alvo_livre": SALA_PADRAO.alvo_livre, "ajudar_outros": SALA_PADRAO.ajudar_outros, "ajuste_custo": SALA_PADRAO.ajuste_custo})
 
 
 func _criar_entrar() -> void:
@@ -279,8 +284,16 @@ func _criar_sala_de_espera() -> void:
 	var quadro := _criar_placa(Desenho.PEDRA, Desenho.PEDRA_CLARA.lightened(0.1), 20, 12)
 	quadro.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	direita.add_child(quadro)
+	var resumo := VBoxContainer.new()
+	quadro.add_child(resumo)
 	resumo_sala = _criar_texto("", 24)
-	quadro.add_child(resumo_sala)
+	resumo.add_child(resumo_sala)
+	linha_resumo.add_theme_constant_override("separation", 12)
+	resumo.add_child(linha_resumo)
+	linha_resumo.add_child(_criar_texto("MENU_CUSTO", 24))
+	regua_resumo = Regua.new()
+	regua_resumo.custom_minimum_size = Vector2(150, 20)
+	linha_resumo.add_child(regua_resumo)
 	botao_ajustes = _criar_botao(direita, "MENU_SALA_MUDAR", _mostrar.bind("ajustes"), Vector2(420, 66))
 	var baixo := HBoxContainer.new()
 	baixo.add_theme_constant_override("separation", 20)
@@ -366,6 +379,7 @@ func mostrar_sala(rede: Node) -> void:
 			estado = ["MENU_SALA_PRONTO", Desenho.CORES[2].lightened(0.4)]
 		_criar_lugar(lugar, nome, estado[0], estado[1], lugar == rede.lugar, false)
 	ajustes = SALA_PADRAO.merged(rede.ajustes, true)
+	ajustes.ajuste_custo = int(ajustes.ajuste_custo)  # pela rede, chega com vírgula
 	total_sala = rede.pessoas.size()
 	gente_sala = rede.pessoas.filter(func(p): return p != null).size()
 	_escrever_ajustes()
@@ -404,6 +418,7 @@ func _criar_ajustes() -> void:
 	for qual in ESCOLHAS:
 		botoes_ajuste[qual] = _criar_opcao(opcoes_critical_sala, "", ESCOLHAS[qual] + "_FRASE", _virar_ajuste.bind(qual))
 		botoes_ajuste[qual].custom_minimum_size = Vector2(440, 66)
+	regua_custo_sala = _criar_custo(opcoes_critical_sala, "CUSTO_SALA", func(quanto): _mudar_ajuste("ajuste_custo", _somar_custo(ajustes.ajuste_custo, quanto)))
 	coluna.set_meta("primeiro", _criar_botao(coluna, "MENU_SALA_VOLTAR", voltar, Vector2(320, 76), true))
 	_escrever_ajustes()
 
@@ -427,14 +442,14 @@ func _mudar_total(quanto: int) -> void:
 
 func _mandar_ajustes() -> void:
 	_escrever_ajustes()
-	ajustar_sala.emit(total_sala - 1, ajustes.modo, {"alvo_livre": ajustes.alvo_livre, "ajudar_outros": ajustes.ajudar_outros})
+	ajustar_sala.emit(total_sala - 1, ajustes.modo, {"alvo_livre": ajustes.alvo_livre, "ajudar_outros": ajustes.ajudar_outros, "ajuste_custo": ajustes.ajuste_custo})
 
 
 ## Escreve as configurações nas duas telas: o resumo, que todos veem, e os botões de quem criou.
 func _escrever_ajustes() -> void:
 	var critical: bool = ajustes.modo == "critical"
 	var jogadores := Idiomas.texto("MENU_SALA_JOGADORES", {"total": total_sala})
-	var linhas := [Idiomas.texto("MENU_MODO_CRITICAL" if critical else "MENU_MODO_CLASSICO"), jogadores]
+	var linhas := [Idiomas.texto("MENU_MODO_CRITICAL" if critical else "MENU_MODO_CLASSICO") + " · " + jogadores]
 	for qual in ESCOLHAS:
 		var texto: String = ESCOLHAS[qual] + ("_LIGADO" if ajustes[qual] else "_DESLIGADO")
 		if critical:
@@ -442,6 +457,9 @@ func _escrever_ajustes() -> void:
 		botoes_ajuste[qual].text = texto
 		_pintar_botao(botoes_ajuste[qual], ajustes[qual])
 	resumo_sala.text = "\n".join(linhas)
+	linha_resumo.visible = critical
+	regua_resumo.mostrar(ajustes.ajuste_custo)
+	regua_custo_sala.mostrar(ajustes.ajuste_custo)
 	numero_sala.text = jogadores
 	menos_sala.disabled = total_sala <= maxi(2, gente_sala)
 	mais_sala.disabled = total_sala > MAXIMO_ADVERSARIOS
@@ -486,7 +504,7 @@ func _escolher_modo(novo: String) -> void:
 
 
 func _criar_adversarios() -> void:
-	var coluna := _criar_coluna("adversarios", 24)
+	var coluna := _criar_coluna("adversarios", 16)
 	modo_escolhido = _criar_texto("MENU_MODO_CLASSICO", 26)
 	modo_escolhido.add_theme_color_override("font_color", Desenho.LUZ)
 	coluna.add_child(modo_escolhido)
@@ -520,6 +538,9 @@ func _criar_adversarios() -> void:
 		botoes_escolha[qual] = _criar_opcao(lugar_escolhas, "", ESCOLHAS[qual] + "_FRASE", _trocar_escolha.bind(qual))
 		botoes_escolha[qual].custom_minimum_size = Vector2(440, 66)
 		_escrever_escolha(qual)
+	escolhas.ajuste_custo = _somar_custo(opcoes.get_value("critical", "ajuste_custo", 0), 0)
+	regua_custo = _criar_custo(lugar_escolhas, "CUSTO", _mudar_custo)
+	regua_custo.mostrar(escolhas.ajuste_custo)
 	var baixo := HBoxContainer.new()
 	baixo.add_theme_constant_override("separation", 20)
 	coluna.add_child(baixo)
@@ -533,14 +554,73 @@ func _comecar() -> void:
 
 
 ## Botão com um triângulo desenhado, que aponta para o lado da mudança.
-func _criar_seta(linha: Control, nome: String, lado: int, acao: Callable) -> Button:
-	var seta := _criar_botao(linha, "", acao, Vector2(100, 90), true)
+func _criar_seta(linha: Control, nome: String, lado: int, acao: Callable, tamanho := Vector2(100, 90)) -> Button:
+	var seta := _criar_botao(linha, "", acao, tamanho, true)
 	seta.name = nome
 	seta.draw.connect(func() -> void:
 		var meio := seta.size / 2 - Vector2(0, 2)
 		var pontos := PackedVector2Array([meio + Vector2(16 * lado, 0), meio + Vector2(-12 * lado, -20), meio + Vector2(-12 * lado, 20)])
 		seta.draw_colored_polygon(pontos, Color("7d8384") if seta.disabled else Desenho.NOITE))
 	return seta
+
+
+## Barra do custo dos efeitos, sem número: o meio é o normal. Azul para a esquerda, mais barato;
+## vermelho para a direita, mais caro.
+class Regua extends Control:
+	const PASSOS := Numeros.AJUSTE_MAXIMO
+	var valor := 0
+	var menos: Button  # as setas, quando dá para mudar
+	var mais: Button
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func mostrar(novo: int) -> void:
+		valor = novo
+		if menos != null:
+			menos.disabled = valor <= -PASSOS
+			mais.disabled = valor >= PASSOS
+		queue_redraw()
+
+	func _draw() -> void:
+		var vao := 5.0
+		var largura := (size.x - vao * PASSOS * 2) / (PASSOS * 2 + 1)
+		for passo in range(-PASSOS, PASSOS + 1):
+			var cor := Desenho.PEDRA_CLARA
+			if passo == 0:
+				cor = Desenho.LUZ
+			elif passo * signi(valor) > 0 and absi(passo) <= absi(valor):
+				cor = Desenho.MANA if valor < 0 else Desenho.CORES[0].lightened(0.2)
+			var baixo := 0.0 if passo == 0 else size.y * 0.15  # o meio é um pouco mais alto
+			draw_rect(Rect2((passo + PASSOS) * (largura + vao), baixo, largura, size.y - baixo * 2), cor)
+
+
+func _criar_custo(pai: Control, nome: String, mudar: Callable) -> Regua:
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 14)
+	pai.add_child(linha)
+	linha.add_child(_criar_texto("MENU_CUSTO", 24))
+	var regua := Regua.new()
+	regua.custom_minimum_size = Vector2(190, 34)
+	regua.menos = _criar_seta(linha, nome + "_MENOS", -1, mudar.bind(-1), Vector2(80, 60))
+	linha.add_child(regua)
+	regua.mais = _criar_seta(linha, nome + "_MAIS", 1, mudar.bind(1), Vector2(80, 60))
+	regua.menos.focus_neighbor_left = ^"."
+	regua.menos.focus_neighbor_right = regua.menos.get_path_to(regua.mais)
+	regua.mais.focus_neighbor_left = regua.mais.get_path_to(regua.menos)
+	regua.mais.focus_neighbor_right = ^"."
+	return regua
+
+
+func _somar_custo(valor: int, quanto: int) -> int:
+	return clampi(valor + quanto, -Numeros.AJUSTE_MAXIMO, Numeros.AJUSTE_MAXIMO)
+
+
+func _mudar_custo(quanto: int) -> void:
+	escolhas.ajuste_custo = _somar_custo(escolhas.ajuste_custo, quanto)
+	regua_custo.mostrar(escolhas.ajuste_custo)
+	_guardar("critical", "ajuste_custo", escolhas.ajuste_custo)
 
 
 func _mudar_adversarios(quanto: int) -> void:

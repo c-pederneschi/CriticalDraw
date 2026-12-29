@@ -33,7 +33,7 @@ static func _nota(carta: Carta, regras: Regras) -> int:
 		nota = 10 + carta.numero
 	if alvo >= 0:
 		nota += 12
-	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.energia[regras.vez] < Numeros.CUSTO * 2:
+	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.energia[regras.vez] < mini(regras.preco(Numeros.CUSTO) * 2, Numeros.ENERGIA_MAXIMA):
 		nota += 10
 	return nota
 

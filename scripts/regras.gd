@@ -43,6 +43,7 @@ var escudo: Array = []
 var energia: Array = []
 var ajudar_outros := true  # verdes e amarelas podem ser usadas em outro jogador
 var alvo_livre := true  # desligado, os efeitos só atingem o próximo jogador
+var ajuste_custo := 0  # de -3 (efeitos mais baratos) a +3 (mais caros); vale para todos
 var ultimo_ferido := -1  # quem levou dano por último: os adversários do computador variam o alvo
 ## Efeito esperando resposta: alvo, primeiro (alvo original), carta, respondendo e devolvido.
 var pendente := {}
@@ -276,8 +277,9 @@ func _avancar(passos: int, joga := true) -> void:
 
 
 ## No Critical, a vez começa com um D20 sem modificador, que recupera energia.
+## Com a energia cheia, não há dado: a pessoa já joga.
 func _comecar_vez() -> void:
-	falta_rolar = true
+	falta_rolar = energia[vez] < Numeros.ENERGIA_MAXIMA
 	dado_da_vez = 0
 	if rolar_sozinho:
 		rolar_vez()
@@ -342,10 +344,15 @@ func tem_efeito(carta: Carta) -> bool:
 	return carta.eh_coringa() or carta.tipo == Carta.Tipo.MAIS_DOIS
 
 
+## O preço com o ajuste da partida, arredondado para cima.
+func preco(base: int) -> int:
+	return ceili(base * (4 + ajuste_custo) / 4.0)
+
+
 func custo(carta: Carta) -> int:
 	if carta.tipo == Carta.Tipo.MAIS_DOIS:
-		return Numeros.CUSTO * (acumulado / 2 + 1)
-	return Numeros.CUSTO
+		return preco(Numeros.CUSTO_ACAO) * (acumulado / 2 + 1)
+	return preco(Numeros.CUSTO)
 
 
 func pode_ativar(carta: Carta) -> bool:
@@ -395,7 +402,7 @@ func _comprar_sem_perder(quantidade: int) -> void:
 
 ## Cartas que podem responder ao efeito pendente. Vale qualquer cor.
 func respostas() -> Array:
-	if pendente.is_empty() or energia[pendente.respondendo] < Numeros.CUSTO:
+	if pendente.is_empty() or energia[pendente.respondendo] < preco(Numeros.CUSTO_ACAO):
 		return []
 	var tipos := [Carta.Tipo.BLOQUEIO]
 	if not pendente.devolvido and pendente.carta.tipo != Carta.Tipo.CORINGA:
@@ -407,7 +414,7 @@ func responder(carta: Carta) -> bool:
 	if not respostas().has(carta):
 		return false
 	var jogador: int = pendente.respondendo
-	energia[jogador] -= Numeros.CUSTO
+	energia[jogador] -= preco(Numeros.CUSTO_ACAO)
 	maos[jogador].erase(carta)
 	# Entra embaixo da carta da mesa, para não mudar o que combina com ela.
 	descarte.insert(descarte.size() - 1, carta)

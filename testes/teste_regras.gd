@@ -469,9 +469,33 @@ func _testar_dado_da_vez() -> void:
 	var dois := Carta.new(VERMELHO, Carta.Tipo.MAIS_DOIS)
 	var r := _mesa_critical(3, [dois])
 	r.maos[1].append(Carta.new(AZUL, Carta.Tipo.MAIS_DOIS))
+	r.energia = [15, 15, 15]
 	r.rolar_sozinho = false
 	r.jogar(dois)
 	_conferir(r.vez == 1 and r.falta_rolar and r.acumulado == 2, "quem pode responder ao +2 fica na vez e rola")
+	# Com a energia cheia não há dado: já pode jogar.
+	for energia in [Numeros.ENERGIA_MAXIMA, Numeros.ENERGIA_MAXIMA - 1]:
+		var um := _num(VERMELHO, 1)
+		r = _mesa_critical(2, [um])
+		r.maos[1].append(um)
+		r.energia[1] = energia
+		r.rolar_sozinho = false
+		var rolagens := []
+		r.rolou.connect(func(_d20, _bonus, tipo, _jogador): rolagens.append(tipo))
+		r.jogar(um)
+		r.rolar_vez()
+		var cheia: bool = energia == Numeros.ENERGIA_MAXIMA
+		_conferir(r.vez == 1 and rolagens.is_empty() == cheia and r.falta_rolar != cheia, "com %d de energia, o dado %s" % [energia, "não rola" if cheia else "rola"])
+		_conferir(r.jogar(r.maos[1][-1]) == cheia, "com a energia cheia, já pode jogar")
+	# Cada efeito tem o seu preço.
+	r = _mesa_critical(2, [])
+	for caso in [[_num(VERMELHO, 9), 20], [_num(VERDE, 0), 20], [_num(AMARELO, 3), 20], [Carta.new(4, Carta.Tipo.CORINGA), 20], [Carta.new(4, Carta.Tipo.MAIS_QUATRO), 20], [Carta.new(AZUL, Carta.Tipo.MAIS_DOIS), 10]]:
+		_conferir(r.custo(caso[0]) == caso[1], "%s custa %d" % [caso[0].nome(), caso[1]])
+	# O ajuste da partida muda todos os preços, sempre por igual para todos.
+	for caso in [[-3, 5, 3], [-2, 10, 5], [-1, 15, 8], [0, 20, 10], [1, 25, 13], [2, 30, 15], [3, 35, 18]]:
+		r.ajuste_custo = caso[0]
+		_conferir(r.custo(_num(VERMELHO, 9)) == caso[1] and r.custo(Carta.new(AZUL, Carta.Tipo.MAIS_DOIS)) == caso[2], "ajuste %d: custa %d e %d" % caso)
+	r.ajuste_custo = 0
 	var classico := _mesa(2, [_num(VERMELHO, 1), _num(AZUL, 1)])
 	classico.rolar_sozinho = false
 	classico.jogar(classico.maos[0][0])
@@ -482,7 +506,7 @@ func _testar_comprar_no_critical() -> void:
 	var dois := Carta.new(VERMELHO, Carta.Tipo.MAIS_DOIS)
 	var r := _mesa_critical(3, [dois])
 	_conferir(r.jogar(dois, -1, 0) and r.maos[0].size() == 4 and r.maos[1].size() == 2, "+2 com efeito: você compra 2 e o próximo não")
-	_conferir(r.vez == 1 and r.acumulado == 0 and r.energia[0] == Numeros.CUSTO, "+2 com efeito: o próximo não perde a vez")
+	_conferir(r.vez == 1 and r.acumulado == 0 and r.energia[0] == Numeros.CUSTO * 2 - Numeros.CUSTO_ACAO, "+2 com efeito: o próximo não perde a vez")
 	r = _mesa_critical(3, [])
 	r.maos[0] = [dois, _num(AZUL, 1)]
 	var avisos := []
@@ -543,7 +567,7 @@ func _testar_respostas() -> void:
 	_conferir(r.cartas_jogaveis().is_empty() and not r.comprar() and not r.passar(), "ninguém joga enquanto a resposta não vem")
 	_conferir(not r.responder(inverter), "só responde com carta da mão")
 	r.responder(bloqueio)
-	_conferir(r.vida[2] == 40 and r.maos[2].size() == 2 and r.energia[2] == Numeros.CUSTO, "Block cancela, gasta a carta e a energia")
+	_conferir(r.vida[2] == 40 and r.maos[2].size() == 2 and r.energia[2] == Numeros.CUSTO * 2 - Numeros.CUSTO_ACAO, "Block cancela, gasta a carta e a energia")
 	_conferir(r.vez == 1 and r.cor_ativa == VERMELHO and r.sentido == 1, "Block como resposta não pula ninguém")
 	r = _mesa_critical(3, [ataque])
 	r.maos[2].append(bloqueio)
@@ -552,7 +576,7 @@ func _testar_respostas() -> void:
 	_conferir(r.vida[2] < 40 and r.maos[2].size() == 3 and r.vez == 1, "pode preferir receber o efeito")
 	r = _mesa_critical(3, [ataque])
 	r.maos[2].append(bloqueio)
-	r.energia[2] = Numeros.CUSTO - 1
+	r.energia[2] = Numeros.CUSTO_ACAO - 1
 	r.jogar(ataque, -1, 2)
 	_conferir(r.pendente.is_empty() and r.vida[2] < 40, "sem energia não há resposta")
 	r = _mesa_critical(3, [ataque])

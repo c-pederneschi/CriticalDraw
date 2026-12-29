@@ -200,6 +200,7 @@ const TEXTOS := {
 	"MENU_AJUDAR_LIGADO": "Ayudar a otros: sí",
 	"MENU_AJUDAR_DESLIGADO": "Ayudar a otros: no",
 	"MENU_AJUDAR_FRASE": "Con sí, verdes y amarillas también sirven en otros.",
+	"MENU_CUSTO": "Coste de maná",
 	"MENU_ALVO_LIGADO": "Objetivo libre: sí",
 	"MENU_ALVO_DESLIGADO": "Objetivo libre: no",
 	"MENU_ALVO_FRASE": "Con no, solo se puede afectar al siguiente jugador.",

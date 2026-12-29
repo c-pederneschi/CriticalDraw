@@ -35,6 +35,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Animações mais lentas e em ordem: carta, aviso ou dado, e depois as barras.
 - [x] Um número ao lado de cada jogador mostra compras, dano, cura, escudo e energia.
 - [x] Sucesso no 20 (dado dourado) e Falha no 1 (dado rachado).
+- [x] Barra "Custo de mana" antes da partida, sozinho e na sala, de -3 a +3.
 - [x] Um D20 no começo da vez recupera a energia, com o dado ao lado do jogador.
 - [x] Brilho azul nas cartas que dá para jogar com efeito.
 - [x] O dado rola no fim da partida e cai papel picado na vitória.

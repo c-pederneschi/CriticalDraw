@@ -329,6 +329,20 @@ func _testar_escolhas() -> void:
 			await _reabrir_menu()
 			_conferir(tela.camada.escolhas[qual] != ligado, "fica guardada a opção " + qual)
 		_conferir(tela.camada.escolhas == antes, "as opções terminam como começaram")
+	var custo: int = tela.camada.escolhas.ajuste_custo
+	await _abrir("adversarios")
+	for i in 7:
+		if not tela.camada.regua_custo.menos.disabled:
+			await _clicar("CUSTO_MENOS")
+	_conferir(tela.camada.escolhas.ajuste_custo == -3 and tela.camada.regua_custo.valor == -3, "a barra do custo desce até o fim")
+	for i in 5:
+		await _clicar("CUSTO_MAIS")
+	await _clicar("MENU_COMECAR")
+	_conferir(tela.regras != null and tela.regras.ajuste_custo == 2, "a partida recebe o custo escolhido")
+	await _reabrir_menu()
+	_conferir(tela.camada.escolhas.ajuste_custo == 2 and tela.camada.regua_custo.valor == 2, "o custo fica guardado")
+	while tela.camada.escolhas.ajuste_custo != custo:
+		tela.camada._mudar_custo(signi(custo - tela.camada.escolhas.ajuste_custo))
 
 
 func _testar_toque() -> void:

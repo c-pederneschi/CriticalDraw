@@ -149,6 +149,7 @@ Cada vez começa com um D20 sem modificador. O número que sair é a energia que
 - O dado rola sozinho, ao lado da placa de quem está na vez.
 - As cartas só acendem depois que a energia entra.
 - Quem perde a vez (Block, +4, ou +2 sem resposta) não rola.
+- Quem está com a energia cheia não rola: joga direto, sem nenhum aviso.
 - 🟡 Aqui o 20 e o 1 são números comuns, sem Sucesso nem Falha.
 
 #### O dado das cartas
@@ -198,7 +199,9 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 | Escudo no começo | 0 |
 | Máximo de energia e de escudo | 40 |
 | Energia ganha a cada vez | D20 (em média, 10,5) |
-| Custo de cada efeito | 10 |
+| Custo do efeito das cartas de número, do Coringa e do +4 | 20 |
+| Custo do efeito do Block, do Reverse e do +2 | 10 |
+| Cada passo da barra "Custo de mana" | 25% do preço, arredondado para cima |
 | Custo do +2 em uma pilha | 10 para cada +2 dela, contando o seu |
 
 #### Partidas do jogo de verdade
@@ -207,9 +210,24 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 
 | Jogadores | Terminam por eliminação |
 | :--- | :--- |
-| 2 | 35% |
-| 3 | 4% |
-| 4 | 3% |
+| 2 | 17% |
+| 3 | 2% |
+| 4 | 2% |
+
+#### Por que 20 e 10
+
+Partidas simuladas com 2 jogadores do computador, 800 por linha, antes de o dado da vez parar com a energia cheia:
+
+| Custo | Dá para pagar | Terminam por eliminação | Quem usa efeitos vence quem nunca usa |
+| :--- | :--- | :--- | :--- |
+| 10 em tudo | 98% | 28% | 60% |
+| 15 em tudo | 91% | 24% | 59% |
+| 20 em tudo | 79% | 17% | 58% |
+| 20, com Block, Reverse e +2 a 10 | 80% | 20% | 57% |
+| 25 em tudo | 67% | 13% | 52% |
+| 30 em tudo | 55% | 6% | 49% |
+
+Com 10, quase nunca faltava energia. Com 25 ou mais, o efeito quase não compensava. O computador gasta sempre que pode, então os números mostram só a direção.
 
 #### O que a primeira simulação mostrou sobre D20 + número
 
@@ -275,6 +293,16 @@ Jogar → Um jogador → Modo → Número de adversários → Partida
 O número de adversários vai de 1 a 3 e muda com duas setas. O jogo lembra o último número.
 
 No Critical, a tela do número de adversários tem as opções "Alvo livre" e "Ajudar outros", ligadas por padrão.
+
+Tem também a barra "Custo de mana", sem número, com uma seta de cada lado. Vai de -3 a +3 e começa no meio:
+
+| Passo | -3 | -2 | -1 | 0 | +1 | +2 | +3 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Cartas de número, Coringa e +4 | 5 | 10 | 15 | 20 | 25 | 30 | 35 |
+| Block, Reverse e +2 | 3 | 5 | 8 | 10 | 13 | 15 | 18 |
+
+- Vale igual para todos na partida, também para o computador.
+- Na sala, só quem criou muda, e todos veem a barra.
 
 O menu também tem Como jogar, Configurações (idioma e som) e Sair.
 
@@ -367,8 +395,8 @@ Ordem sugerida: testar o protótipo com dois aparelhos no Wi-Fi, depois um celul
 **Números**
 
 1. Os 40 pontos de vida funcionam bem? Confirmar depois de jogar.
-2. O custo de 10 por efeito é bom? Balancear com calma, testando.
-3. O D20 de energia por vez é bom? Em média ele paga 1 efeito por vez.
+2. Os custos de 20 e de 10 são bons? Balancear com calma, testando.
+3. O D20 de energia por vez é bom? Em média ele paga meio efeito de 20.
 4. Os valores iniciais e os máximos das barras são bons?
 
 **Partida**

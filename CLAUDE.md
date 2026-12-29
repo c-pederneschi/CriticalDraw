@@ -49,9 +49,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Efeitos por cor: vermelha dá dano, verde recupera vida, amarela recupera escudo, azul carrega energia.
 - O efeito da azul é obrigatório e gratuito. Os outros gastam energia e são opcionais: sem gastar, a carta é jogada sem efeito especial.
 - Dado: cartas de número com efeito rolam D20 + número. Toda carta azul rola o D20 para carregar energia; as azuis sem número rolam só o D20. As outras cartas não rolam.
-- No Critical, a vez começa com um D20 sem modificador, que rola sozinho e recupera essa energia. Só depois a pessoa joga. Quem perde a vez não rola.
+- No Critical, a vez começa com um D20 sem modificador, que rola sozinho e recupera essa energia. Só depois a pessoa joga. Quem perde a vez não rola. Quem está com a energia cheia também não: joga direto, sem nenhum aviso.
 - Sucesso e Falha: no 20 e no 1 do dado, cada cor tem uma surpresa. Sucesso (20): a vermelha ignora o escudo, a verde cura toda a vida, a amarela enche o escudo e a azul enche a energia. Falha (1): o dano acerta quem jogou, a cura vai para o próximo jogador, o escudo de quem jogou quebra e quem jogou perde toda a energia.
 - Quem usa um efeito especial pode escolher o alvo. A opção "Alvo livre", ligada por padrão, fica junto da de ajudar outros: desligada, só o próximo jogador pode ser afetado. Nas verdes e amarelas, escolher outro jogador é a opção "Ajudar outros", ligada por padrão e bem visível ao iniciar o jogo: com as duas ligadas, você cura qualquer um da mesa; só com ela, você ou o próximo.
+- Custo de mana: antes da partida Critical, sozinho ou na sala, uma barra sem número e com duas setas deixa os efeitos mais baratos ou mais caros, de -3 a +3. O 0, no meio, é o padrão. Vale igual para todos.
 - Efeitos das cartas de ação no Critical: +2 faz você mesmo comprar, e o próximo não compra nem perde a vez; Coringa e +4 quebram todo o escudo; o +4 também pode fazer você mesmo comprar, e aí o próximo não compra nem perde a vez; Block cancela o efeito de uma carta; Reverse devolve o efeito que você receberia. Os efeitos do Block e do Reverse só valem como resposta.
 - Block e Reverse de qualquer cor podem ser usados como resposta (são 16 no baralho). A resposta não muda a cor da mesa. Block pode cancelar um Reverse, mas não outro Block. Reverse não responde a outro Reverse. Contra o Coringa, só o Block funciona, e salva o escudo. Nenhum dos dois funciona contra cartas de comprar (+2 e +4).
 - +2 com energia pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez. O custo cresce com o tamanho da pilha.
@@ -81,7 +82,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
 - No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
-- Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 10 por efeito e, em uma pilha, 10 para cada +2 dela.
+- Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
 
 ### Proposto, ainda não confirmado
 

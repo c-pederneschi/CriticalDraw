@@ -219,6 +219,9 @@ func _testar_ajustes() -> void:
 	_conferir(juiz.camada.atual == "ajustes", "quem muda continua na tela de configurações")
 	juiz.camada._mudar_ajuste("modo", "critical")
 	juiz.camada._virar_ajuste("alvo_livre")
+	juiz.camada.regua_custo_sala.mais.pressed.emit()
+	juiz.camada.regua_custo_sala.mais.pressed.emit()
+	_conferir(await _ate(func(): return bia.camada.regua_resumo.valor == 2), "todos veem a barra do custo")
 	juiz.camada._mudar_total(-1)
 	juiz.camada._mudar_total(-1)
 	_conferir(await _ate(func(): return caio.rede.pessoas.size() == 3 and caio.rede.ajustes.alvo_livre == false), "menos lugares, mas nunca menos que as pessoas")
@@ -234,7 +237,7 @@ func _testar_ajustes() -> void:
 	caio.rede.ajustar(4, {"modo": "classico"})
 	caio.camada.pronto.emit()
 	_conferir(await _ate(func(): return caio.regras != null), "a partida começa")
-	_conferir(caio.regras.modo == Regras.CRITICAL and caio.regras.maos.size() == 2 and not caio.regras.alvo_livre and caio.regras.ajudar_outros, "com as configurações escolhidas")
+	_conferir(caio.regras.modo == Regras.CRITICAL and caio.regras.maos.size() == 2 and not caio.regras.alvo_livre and caio.regras.ajudar_outros and caio.regras.ajuste_custo == 2 and juiz.regras.ajuste_custo == 2, "com as configurações escolhidas")
 
 
 func _testar_segredo_e_jogada() -> void:

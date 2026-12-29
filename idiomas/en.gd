@@ -200,6 +200,7 @@ const TEXTOS := {
 	"MENU_AJUDAR_LIGADO": "Help others: on",
 	"MENU_AJUDAR_DESLIGADO": "Help others: off",
 	"MENU_AJUDAR_FRASE": "When on, green and yellow also work on others.",
+	"MENU_CUSTO": "Mana cost",
 	"MENU_ALVO_LIGADO": "Free target: on",
 	"MENU_ALVO_DESLIGADO": "Free target: off",
 	"MENU_ALVO_FRASE": "When off, only the next player can be affected.",

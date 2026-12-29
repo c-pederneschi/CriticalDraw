@@ -28,7 +28,7 @@ var regras: Regras = null
 var partida := 0  # muda a cada partida, para cancelar jogadas atrasadas
 var adversarios := 1
 var modo := Regras.CLASSICO
-var escolhas := {}  # opções do Critical escolhidas no menu: ajudar_outros e alvo_livre
+var escolhas := {}  # opções do Critical escolhidas no menu: ajudar_outros, alvo_livre e ajuste_custo
 var pausa := Ritmo.PAUSA  # entre as jogadas do computador; nos testes, menor
 var automatico := false  # nos testes, o computador também joga por você
 var historico: Array = []
@@ -230,6 +230,7 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 	regras.rolar_sozinho = false
 	regras.ajudar_outros = escolhas.get("ajudar_outros", true)
 	regras.alvo_livre = escolhas.get("alvo_livre", true)
+	regras.ajuste_custo = clampi(escolhas.get("ajuste_custo", 0), -Numeros.AJUSTE_MAXIMO, Numeros.AJUSTE_MAXIMO)
 	regras.aconteceu.connect(func(texto): historico.append(texto))
 	regras.destaque.connect(func(nome, jogador, total): eventos.append([nome, jogador, total]))
 	regras.rolou.connect(func(d20, bonus, tipo, jogador): eventos.append([tipo, jogador, bonus, d20]))
@@ -375,7 +376,7 @@ func _criar_sala(quantidade: int, novo_modo: String, novas_escolhas: Dictionary)
 
 
 func _ajustes() -> Dictionary:
-	return {"modo": sala[1], "alvo_livre": sala[2].get("alvo_livre", true), "ajudar_outros": sala[2].get("ajudar_outros", true)}
+	return {"modo": sala[1], "alvo_livre": sala[2].get("alvo_livre", true), "ajudar_outros": sala[2].get("ajudar_outros", true), "ajuste_custo": sala[2].get("ajuste_custo", 0)}
 
 
 ## Quem criou mudou as configurações na sala de espera.
