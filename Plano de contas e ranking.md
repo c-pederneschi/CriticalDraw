@@ -45,6 +45,17 @@ A conta tem um número interno próprio, e a chave, o Google e a Steam só apont
 | Banco do Render | 1 GB | Expira 30 dias depois de criado, sem cópia. Todo mês seria preciso criar outro à mão |
 | Supabase | 500 MB, com login pronto | Pode pausar após 7 dias com pouco uso. Com a chave, o login pronto não faz falta |
 
+O autor confirmou o Neon em 30/12/2026, depois de comparar de novo com o Supabase. No grátis, ele também tem 100 horas de processamento e 5 GB de envio por mês (se acabarem, para até o mês seguinte) e só volta 6 horas no tempo: é bom ter cópias à parte.
+
+### Ligar o Neon
+
+1. Criar a conta grátis em https://neon.com e um projeto chamado `criticaldraw`, na região AWS US East 1 (N. Virginia), perto do Render.
+2. No projeto, apertar "Connect" e copiar o endereço que começa com `postgresql://`. Ele tem a senha: não mandar em conversa nem colocar no repositório.
+3. Para testar neste computador: criar o arquivo `servidor/.env` com uma linha, `DATABASE_URL=` e o endereço. Depois, `node --env-file=servidor/.env testes/teste_banco.js`.
+4. Só quando as contas forem ao ar: no painel do Render, trocar o "Build Command" pelo que está em `render.yaml` e criar a variável `DATABASE_URL` com o endereço.
+
+O passo 4 abre a criação de contas para a internet, mesmo com o botão cinza. Por isso, ele vem depois de publicar a página de privacidade com o contato.
+
 O prazo do Render apaga **tudo**, não só o ranking: contas, nomes, chaves e skins. Por isso, o ranking recomeça por uma regra do jogo, e não pelo fim do banco.
 
 O jogo e as salas continuam no Render. Só o servidor grava pontos, nunca o jogo de cada pessoa.
@@ -72,6 +83,8 @@ Hoje quem cria a sala é o juiz: as regras rodam no aparelho dessa pessoa, e o s
 
 ## Dados e lei
 
+**Decidido:** 18 anos ou mais para criar conta; convidados jogam com qualquer idade. O jogo pede a confirmação, o servidor recusa quem não confirma, e a idade não é guardada. A página de privacidade está pronta em `/privacidade.html`, em português, inglês e espanhol.
+
 Isto não é orientação jurídica. Antes de vender algo ou publicar na loja, vale falar com um advogado.
 
 - Guardar o mínimo, explicar para que serve e dar um contato, em uma página de privacidade.
@@ -81,7 +94,7 @@ Isto não é orientação jurídica. Antes de vender algo ou publicar na loja, v
 
 ## Etapas
 
-1. **Conta:** criar com a chave, entrar, sair, nome único e excluir. ✅ Funciona no computador do autor. Para ir ao ar, faltam o Neon e a página de privacidade.
+1. **Conta:** criar com a chave, entrar, sair, nome único e excluir. ✅ Funciona no computador do autor, e o servidor já sabe usar o Neon. O teste com o Neon de verdade passou em 30/12/2026. Para ir ao ar, faltam o contato público na página de privacidade e pôr o endereço do banco no Render.
 2. **Ranking:** gravar partidas e mostrar a tela do ranking.
 3. **Skins:** escolher, guardar e mostrar aos outros na partida.
 4. **Google e Steam:** ligar à conta que já existe, junto com o Android e o lançamento na Steam.
@@ -89,7 +102,7 @@ Isto não é orientação jurídica. Antes de vender algo ou publicar na loja, v
 
 ## Falta decidir
 
-1. Quem pode jogar: qualquer idade ou uma idade mínima para ter conta?
+1. Qual contato público aparece na página de privacidade?
 2. A pontuação simples serve?
 3. As skins vêm de conquistas, de compra ou das duas?
 

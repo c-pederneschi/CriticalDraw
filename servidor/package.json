@@ -1,0 +1,16 @@
+{
+  "name": "criticaldraw-servidor",
+  "private": true,
+  "description": "Servidor das salas e das contas do CriticalDraw. Só o banco de dados precisa de pacotes.",
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node ../testes/teste_banco.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5"
+  }
+}

@@ -49,6 +49,7 @@ var recebeu := false  # a energia da vez acabou de entrar: a próxima espera é 
 var cena := 0.0  # segundos até tudo ser mostrado; a próxima jogada espera
 var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
 var tutorial: Tutorial = null  # só durante o tutorial interativo
+var paradas: Tween = null  # as explicações marcadas para esta cena do tutorial
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
 
 # Só no multijogador.
@@ -319,7 +320,9 @@ func _seguir() -> void:
 	var espera := _espera_do_fim() if acabou else pausa * _calma()
 	recebeu = false
 	dado_rolou = false
-	await get_tree().create_timer(espera).timeout
+	await get_tree().create_timer(espera, false).timeout  # no tutorial, congela junto com a cena
+	while esta_partida == partida and tutorial != null and tutorial.faltam > 0:
+		await get_tree().process_frame
 	if esta_partida != partida:
 		return
 	if acabou:
@@ -384,7 +387,7 @@ func _pode_jogar(carta: Carta) -> bool:
 
 
 func _clicar_carta(carta: Carta) -> void:
-	if camada != null or _em_descanso() or not _minha_vez() or not _pode_jogar(carta):
+	if camada != null or _em_descanso() or not _minha_vez() or not _pode_jogar(carta) or (tutorial != null and tutorial.faltam > 0):
 		return
 	if carta.eh_coringa():
 		_abrir_cores(carta)
@@ -400,6 +403,12 @@ func iniciar_tutorial(qual: String) -> void:
 	tutorial = Tutorial.new()
 	add_child(tutorial)
 	tutorial.preparar(regras, qual)
+	_estilizar(tutorial.botao, "TUTORIAL_PROXIMO", true)
+	tutorial.botao.custom_minimum_size = Vector2(170, 76)
+	tutorial.botao.add_theme_font_size_override("font_size", 26)
+	tutorial.botao.pressed.connect(_continuar_tutorial)
+	for no in [botao_menu, tela_cheia]:
+		no.process_mode = Node.PROCESS_MODE_ALWAYS  # valem também com a cena congelada
 	_fechar_camada()
 	_atualizar()
 	var arte := Arte.new("dado", Vector2(220, 220))
@@ -416,6 +425,9 @@ func _comecar_tutorial() -> void:
 
 func _tirar_tutorial() -> void:
 	if tutorial != null:
+		if paradas != null:
+			paradas.kill()
+		get_tree().paused = false
 		tutorial.queue_free()
 		tutorial = null
 		botao_menu.z_index = 0
@@ -426,6 +438,50 @@ func _sair_do_tutorial(jogar := false) -> void:
 	var qual := modo
 	_abrir_menu()
 	camada.depois_do_tutorial(qual, jogar)
+
+
+## Marca onde a cena vai congelar para explicar o que está na tela.
+func _marcar_paradas() -> void:
+	var marcadas := tutorial.marcar(eventos, chegada, _espera_do_dado())
+	if marcadas.is_empty():
+		return
+	tutorial.visible = false  # a lição vem depois da explicação
+	cena = maxf(cena, marcadas[-1][0] + 0.3)
+	paradas = create_tween()
+	var antes := 0.0
+	for parada in marcadas:
+		paradas.tween_interval(parada[0] - antes)
+		paradas.tween_callback(_explicar.bind(parada[1], parada[2]))
+		antes = parada[0]
+
+
+func _explicar(qual: int, dados: Dictionary) -> void:
+	var area := Rect2()
+	match Tutorial.PARADAS[modo][qual][4]:
+		"voce":
+			area = Rect2(placa_voce.position, placa_voce.size)
+		"bia":
+			area = linha_adversarios.get_child(0).get_global_rect()
+		"monte":
+			area = Rect2(_lugar_do_monte(), CartaVisual.TAMANHO)
+		"cor":
+			area = Rect2(emblema.position, emblema.size)
+	get_tree().paused = true
+	tutorial.size = size
+	tutorial.explicar(qual, dados, area)
+	if teclado:
+		tutorial.botao.grab_focus()
+
+
+func _continuar_tutorial() -> void:
+	if not tutorial.explicando:
+		return
+	tutorial.lida()
+	get_tree().paused = false
+	if tutorial.faltam == 0:
+		_descansar()  # um toque duplo no Próximo não pode jogar a carta que está embaixo
+		_mostrar_licao()
+		_focar()
 
 
 ## O balão só aparece quando a pessoa pode jogar.
@@ -712,6 +768,8 @@ func _avisar_rede(motivo: String) -> void:
 # --- Avisos no meio da tela ---
 
 func _mostrar_eventos() -> void:
+	if tutorial != null:
+		_marcar_paradas()
 	if eventos.any(func(e): return e[0] != "vez"):
 		var lido := _espera_do_dado() + Ritmo.LER_DADO if _espera_do_dado() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
 		cena = maxf(cena, lido + Ritmo.SAIR)

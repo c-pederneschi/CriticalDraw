@@ -1,8 +1,8 @@
 // Contas do CriticalDraw: criar, entrar e excluir, com uma chave única em vez de e-mail e senha.
 // "Sair" acontece só no aparelho, que esquece a chave.
 //
-// O jogo pede por POST, em JSON: /conta/criar {nome}, /conta/entrar {chave} e /conta/excluir {chave}.
-// A resposta é {nome, ...} ou {motivo}: NOME_RUIM, NOME_USADO, NAO_ACHEI, MUITAS, DESLIGADO ou ERRO.
+// O jogo pede por POST, em JSON: /conta/criar {nome, maior}, /conta/entrar {chave} e /conta/excluir {chave}.
+// A resposta é {nome, ...} ou {motivo}: IDADE, NOME_RUIM, NOME_USADO, NAO_ACHEI, MUITAS, DESLIGADO ou ERRO.
 //
 // A chave é sorteada aqui e nunca é guardada: fica só o resumo SHA-256 dela. Como a chave é longa e
 // sorteada, não dá para voltar do resumo para a chave. Nunca escreva uma chave no registro do servidor.
@@ -28,7 +28,7 @@ function lerChave(chave){
 	return chave.length===TAMANHO&&[...chave].every(l=>LETRAS.includes(l))?chave:null;
 }
 
-// Banco em um arquivo, para testar neste computador. O da internet precisa das mesmas três funções.
+// Banco em um arquivo, para testar neste computador. O da internet, em banco.js, tem as mesmas três funções.
 //   criar(conta) devolve false se o nome já existe; achar(resumo) devolve a conta ou null;
 //   excluir(resumo) apaga a conta inteira e devolve se ela existia.
 // Cada conta tem um id próprio e uma lista de entradas: a chave agora, e depois Google e Steam.
@@ -74,6 +74,7 @@ function criarContas(banco){
 	const criadas=limite(5),erradas=limite(30),todas=limite(300);
 	const acoes={
 		async criar(m,ip){
+			if(m.maior!==true)return [403,{motivo:'IDADE'}]; // só com 18 anos ou mais. A idade não é guardada
 			const lido=lerNome(m.nome);
 			if(!lido)return [400,{motivo:'NOME_RUIM'}];
 			if(!criadas.livre(ip)||!todas.livre('todas'))return [429,{motivo:'MUITAS'}];

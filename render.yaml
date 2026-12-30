@@ -7,7 +7,7 @@ services:
     plan: free
     region: virginia
     branch: claude
-    buildCommand: gzip -9 -k -f site/index.wasm
+    buildCommand: npm ci --omit=dev --prefix servidor && gzip -9 -k -f site/index.wasm
     startCommand: node servidor/servidor.js
     healthCheckPath: /
     autoDeployTrigger: commit
@@ -20,3 +20,6 @@ services:
         value: "1"
       - key: PASTA
         value: site
+      # O endereço secreto do Neon é escrito à mão no painel do Render, nunca aqui.
+      - key: DATABASE_URL
+        sync: false

@@ -7,6 +7,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),{spawnSync}=require
 const [,,modelo,saida]=process.argv;
 if(!modelo||!saida)throw 'uso: node testes/gerar.js Windows build/CriticalDraw.exe';
 const proj=path.join(__dirname,'..');
+const CONTATO=''; // o contato público da página de privacidade. Sem ele, as contas não podem abrir
 const godot=process.env.GODOT||path.join(os.homedir(),'Godot','Godot_v4.8-stable_win64_console.exe');
 if(!fs.existsSync(godot))throw 'Godot não encontrado em '+godot;
 const copia=fs.mkdtempSync(path.join(os.tmpdir(),'criticaldraw-'));
@@ -18,9 +19,11 @@ const rodar=(...args)=>{
 try{
 	for(const f of ['project.godot','export_presets.cfg','icon.svg','abertura.png','pagina.html','main.tscn','scripts','idiomas'])fs.cpSync(path.join(proj,f),path.join(copia,f),{recursive:true});
 	// A página aparece antes do jogo: os textos dela, em todos os idiomas, entram aqui.
-	const textos={};
+	const textos={},paginas={};
 	for(const f of fs.readdirSync(path.join(proj,'idiomas')))if(f.endsWith('.gd')){
 		const achados=[...fs.readFileSync(path.join(proj,'idiomas',f),'utf8').matchAll(/"PAGINA_(\w+)": ("(?:[^"\\]|\\.)*")/g)];
+		const fonte=fs.readFileSync(path.join(proj,'idiomas',f),'utf8');
+		paginas[f.slice(0,-3).replace('_','-')]={nome:fonte.match(/const NOME\s*:?=\s*"(.*?)"/)[1],...Object.fromEntries([...fonte.matchAll(/"PRIVACIDADE_(\w+)": ("(?:[^"\\]|\\.)*")/g)].map(a=>[a[1],JSON.parse(a[2])]))};
 		textos[f.slice(0,-3).replace('_','-')]=Object.fromEntries(achados.map(a=>[a[1],JSON.parse(a[2])]));
 	}
 	const pagina=path.join(copia,'pagina.html');
@@ -33,5 +36,15 @@ try{
 	fs.mkdirSync(path.dirname(saida),{recursive:true});
 	let total=0;
 	for(const f of fs.readdirSync(pasta))if(f!=='.gdignore'){fs.copyFileSync(path.join(pasta,f),path.join(path.dirname(saida),f));total+=fs.statSync(path.join(pasta,f)).size;}
+	if(modelo==='Navegador'){
+		const limpo=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),linguas=Object.keys(paginas).sort((a,b)=>(b==='pt')-(a==='pt')||(a<b?-1:1));
+		const contato=CONTATO.includes('@')?`<a href="mailto:${CONTATO}">${CONTATO}</a>`:CONTATO||'-';
+		const artigos=linguas.filter(l=>paginas[l].TITULO).map(l=>{
+			const t=paginas[l];
+			return `<article id="${l}" lang="${l}">\n<h1>${limpo(t.TITULO)}</h1>\n<p>${limpo(t.DATA)}</p>\n<p>${limpo(t.RESUMO)}</p>\n`+Object.keys(t).filter(c=>c+'_TEXTO' in t).map(c=>`<h2>${limpo(t[c])}</h2>\n<p>${limpo(t[c+'_TEXTO']).replace('{contato}',()=>contato)}</p>`).join('\n')+'\n</article>';
+		}).join('\n');
+		const elos=linguas.filter(l=>paginas[l].TITULO).map(l=>`<a href="#${l}" hreflang="${l}" lang="${l}">${limpo(paginas[l].nome)}</a>`).join('');
+		fs.writeFileSync(path.join(path.dirname(saida),'privacidade.html'),fs.readFileSync(path.join(proj,'privacidade.html'),'utf8').replace('<!--IDIOMAS-->',()=>elos).replace('<!--TEXTOS-->',()=>artigos));
+	}
 	console.log('ok',saida,Math.round(total/1048576)+' MB');
 }finally{fs.rmSync(copia,{recursive:true,force:true});}

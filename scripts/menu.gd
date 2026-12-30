@@ -107,6 +107,8 @@ var conta: Conta  # quem abre o menu entrega a conta
 var botao_conta: Button
 var campo_nome := LineEdit.new()
 var campo_chave := LineEdit.new()
+var maior := false  # confirmou ter 18 anos, para criar a conta
+var botao_maior: Button
 var avisos_conta := {}  # tela -> recado do servidor
 var nomes_conta := {}  # tela -> título com o nome da conta
 var textos_chave: Array[Label] = []
@@ -809,8 +811,13 @@ func _criar_conta() -> void:
 	coluna.add_child(_criar_texto("CONTA_CRIAR", 48))
 	coluna.add_child(_criar_frase("CONTA_NOME_FRASE", 580))
 	campo_nome.max_length = 12  # o mesmo limite do servidor
-	_por_campo(coluna, campo_nome, 36, func(): conta.criar(campo_nome.text))
-	_por_botoes(coluna, "conta_criar", "CONTA_CRIAR", func(): conta.criar(campo_nome.text))
+	_por_campo(coluna, campo_nome, 36, func(): conta.criar(campo_nome.text, maior))
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 20)
+	coluna.add_child(linha)
+	botao_maior = _criar_botao(linha, "CONTA_MAIOR_NAO", _confirmar_idade, Vector2(360, 70))
+	_criar_botao(linha, "CONTA_PRIVACIDADE", func(): OS.shell_open(conta.pagina_privacidade()), Vector2(200, 70))
+	_por_botoes(coluna, "conta_criar", "CONTA_CRIAR", func(): conta.criar(campo_nome.text, maior))
 
 	coluna = _criar_coluna("conta_entrar", 20)
 	coluna.add_child(_criar_texto("CONTA_ENTRAR", 48))
@@ -902,7 +909,14 @@ func _abrir_conta() -> void:
 	conta.conferir()
 
 
+func _confirmar_idade() -> void:
+	maior = not maior
+	botao_maior.text = "CONTA_MAIOR_SIM" if maior else "CONTA_MAIOR_NAO"
+
+
 func _abrir_campo(tela: String, campo: LineEdit) -> void:
+	maior = true
+	_confirmar_idade()  # começa sempre em "não"
 	campo.text = ""
 	_mostrar(tela)
 	campo.grab_focus()

@@ -396,6 +396,10 @@ func _testar_conta() -> void:
 	await _clicar("CONTA_CRIAR")
 	tela.camada.campo_nome.text = "x"
 	await _clicar("CONTA_CRIAR")
+	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_criar.text == "CONTA_IDADE" and not conta.ligada(), "sem confirmar os 18 anos, não cria")
+	_conferir(conta.pagina_privacidade().begins_with("http://127.0.0.1") and conta.pagina_privacidade().contains("/privacidade.html#") and _botao("CONTA_PRIVACIDADE") != null, "a página de privacidade está à mão")
+	await _clicar("CONTA_MAIOR_NAO")
+	await _clicar("CONTA_CRIAR")
 	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_criar.text == "CONTA_NOME_RUIM", "nome curto é recusado")
 	tela.camada.campo_nome.text = nome
 	await _clicar("CONTA_CRIAR")

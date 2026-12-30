@@ -26,3 +26,8 @@ mono_crash.*.json
 
 # Comprimido na hora de publicar
 site/*.gz
+
+# Pacotes e senhas: nunca vão para o repositório
+node_modules/
+.env
+.env.*

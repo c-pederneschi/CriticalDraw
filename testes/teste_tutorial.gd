@@ -11,7 +11,9 @@ var falhas := 0
 
 
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS  # o teste continua com a cena congelada
 	tela = Main.instantiate()
+	tela.process_mode = PROCESS_MODE_PAUSABLE
 	add_child(tela)
 	var idioma := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt")
@@ -79,9 +81,36 @@ func _visual(carta):
 	return null
 
 
+## Espera, lendo cada explicação que aparecer no caminho e apertando Próximo.
+func _lendo(condicao: Callable, segundos := 12.0) -> bool:
+	var fim := Time.get_ticks_msec() + segundos * 1000
+	while not condicao.call():
+		if Time.get_ticks_msec() > fim:
+			return false
+		if tela.tutorial != null and tela.tutorial.explicando:
+			await _ler()
+		await get_tree().process_frame
+	return true
+
+
+func _ler() -> void:
+	var tutorial = tela.tutorial
+	await _quadros()
+	var texto: String = tutorial._texto.text
+	var energia: float = tela.barras_voce.valores[1]
+	_conferir(get_tree().paused and not texto.contains("{") and not texto.begins_with("TUTORIAL_"), "a cena congela para explicar: " + texto)
+	var jogadas: int = tela.regras.descarte.size()
+	if tela._minha_vez():
+		tela._clicar_carta(tutorial.carta())
+	await get_tree().create_timer(0.3).timeout
+	_conferir(tela.regras.descarte.size() == jogadas and tela.camada == null and tela.barras_voce.valores[1] == energia, "nada anda durante a explicação")
+	await _apertar("TUTORIAL_PROXIMO")
+	_conferir(not get_tree().paused, "Próximo faz a cena continuar")
+
+
 ## Espera a mão parar e o descanso contra toque duplo passar.
 func _sua_vez() -> bool:
-	return tela.camada == null and tela.tutorial.balao.is_visible_in_tree() and not tela._em_descanso()
+	return tela.camada == null and tela.tutorial.balao.is_visible_in_tree() and not tela.tutorial.explicando and tela.tutorial.faltam == 0 and not tela._em_descanso()
 
 
 func _clicar_carta(carta) -> void:
@@ -108,7 +137,7 @@ func _jogar(qual: String, ajuda: String) -> void:
 	for licao in total:
 		var nome := "%s, lição %d" % [qual, licao + 1]
 		if qual == "critical" and licao == 2:
-			_conferir(await _ate(tela._minha_resposta), nome + ": a Bia ataca")
+			_conferir(await _lendo(tela._minha_resposta), nome + ": a Bia ataca")
 			await _quadros()
 			_conferir(_botao("RECEBER") == null and regras.respostas() == [tutorial.carta()], nome + ": só dá para bloquear")
 			await get_tree().create_timer(0.3).timeout
@@ -118,7 +147,7 @@ func _jogar(qual: String, ajuda: String) -> void:
 					break
 			_conferir(tutorial.licao() == 3 and regras.vida[0] == 40, nome + ": o Bloqueio salva a vida")
 			continue
-		if not await _ate(_sua_vez):
+		if not await _lendo(_sua_vez):
 			_conferir(false, nome + ": o balão aparece")
 			return
 		_conferir(tutorial.licao() == licao, nome + ": na ordem certa")
@@ -150,7 +179,8 @@ func _jogar(qual: String, ajuda: String) -> void:
 		if qual == "classico" and licao == 3:
 			_conferir(regras.maos[1].size() == 6, nome + ": a Bia compra 4")
 	_conferir(regras.vencedor == 0 and regras.dados_marcados.is_empty(), qual + ": você vence, e todos os dados foram usados")
-	_conferir(await _ate(func(): return _botao("TUTORIAL_JOGAR") != null), qual + ": a janela final aparece")
+	_conferir(tutorial.vistas.size() == tutorial.PARADAS[qual].size(), qual + ": todas as explicações apareceram")
+	_conferir(await _lendo(func(): return _botao("TUTORIAL_JOGAR") != null), qual + ": a janela final aparece")
 	await _apertar("TUTORIAL_JOGAR")
 	_conferir(tela.tutorial == null and tela.camada.atual == "adversarios" and tela.camada.modo == qual, qual + ": Jogar leva à partida de verdade")
 	tela.nova_partida(1, qual)
@@ -169,8 +199,11 @@ func _testar_saidas() -> void:
 	await _abrir("classico", "ajuda")
 	await _apertar("TUTORIAL_COMECAR")
 	await _ate(_sua_vez)
+	await _clicar_carta(tela.tutorial.carta())
+	_conferir(await _ate(func(): return tela.tutorial.explicando), "a primeira jogada tem explicação")
 	tela._voltar()
 	await _quadros()
+	_conferir(not get_tree().paused, "sair durante uma explicação descongela o jogo")
 	_conferir(tela.regras == null and tela.camada.atual == "ajuda", "o Voltar do Android também sai")
 	tela.nova_partida(1)
 	await _quadros()
@@ -187,6 +220,13 @@ func _testar_textos() -> void:
 			for letreiro in tela.camada.find_children("*", "Label", true, false):
 				_conferir(letreiro.atr(letreiro.text) != letreiro.text and Rect2(0, 0, 1280, 720).encloses(letreiro.get_global_rect()), "abertura em " + codigo)
 			tela._fechar_camada()
+			for i in tela.tutorial.PARADAS[qual].size():
+				tela.tutorial.size = tela.size
+				tela.tutorial.explicar(i, {"dado": 20, "carta": 9, "total": 29}, Rect2())
+				await _quadros()
+				var faixa: Rect2 = tela.tutorial.balao.get_global_rect()
+				_conferir(not tela.tutorial._texto.text.begins_with("TUTORIAL_") and faixa.end.y <= 712 and faixa.position.y >= tela.placa_voce.position.y + tela.placa_voce.size.y + 4, "a explicação %s %d cabe em %s: %s" % [qual, i + 1, codigo, faixa])
+				tela.tutorial.lida()
 			for licao in tela.tutorial.suas.size():
 				var margem: float = tela._margem()
 				tela.tutorial.mostrar(Rect2(margem, tela._centro().y - 160, 640 - 306 - margem, 250), tela.mao.visuais[0])

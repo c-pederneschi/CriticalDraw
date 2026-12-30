@@ -353,7 +353,7 @@ Protótipo em teste. Funciona nos dois modos.
 
 - ✅ **Criar sala:** qualquer aparelho pode criar, inclusive o navegador.
 - ✅ **Configurações da sala:** a sala abre direto, com o padrão. Só quem criou vê o botão de mudar, e ele trava quando essa pessoa marca "Pronto". Todos veem as configurações.
-- **Conta opcional:** criar, entrar, sair e excluir, com uma chave única. Quem não quer joga como convidado. Por enquanto, o botão fica cinza no menu, com "Contas: em breve"; os detalhes estão em `Plano de contas e ranking.md`.
+- **Conta opcional:** criar, entrar, sair e excluir, com uma chave única. Quem não quer joga como convidado. Só cria conta quem confirma ter 18 anos ou mais; convidados jogam com qualquer idade. A página de privacidade fica em `/privacidade.html`. Por enquanto, o botão fica cinza no menu, com "Contas: em breve"; os detalhes estão em `Plano de contas e ranking.md`.
 - ✅ **Tamanho da sala:** de 2 a 8 jogadores, mudado nas configurações. Contra o computador, continua de 1 a 3 adversários.
 - **Padrão da sala:** Critical, 4 lugares, "Alvo livre" e "Ajudar outros" ligados.
 - **Mudança nas configurações:** desmarca o "Pronto" de todos, para ninguém começar sem saber. Não dá para ter menos lugares do que pessoas.
@@ -398,7 +398,7 @@ A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as fa
 
 ### Tutorial interativo ✅
 
-Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, na página "Modo Critical". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados.
+Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, na página "Modo Critical". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a energia, o dano, as compras), e o jogo só continua no botão "Próximo".
 
 **Clássico, 6 lições**
 

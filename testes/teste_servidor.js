@@ -35,8 +35,9 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir((await fetch(site+'/',{headers:{'if-none-match':'W/'+marca}})).status===304,'publicar de novo sem mudar não baixa outra vez');
 	}
 	{ // contas
-		const pedir=async(acao,corpo,extra={})=>{const p=await fetch('http://127.0.0.1:'+PORTA+'/conta/'+acao,{method:'POST',headers:{'content-type':'application/json'},body:typeof corpo==='string'?corpo:JSON.stringify(corpo),...extra});return {codigo:p.status,...await p.json()};};
+		const pedir=async(acao,corpo,extra={})=>{const p=await fetch('http://127.0.0.1:'+PORTA+'/conta/'+acao,{method:'POST',headers:{'content-type':'application/json'},body:typeof corpo==='string'?corpo:JSON.stringify(acao==='criar'?{maior:true,...corpo}:corpo),...extra});return {codigo:p.status,...await p.json()};};
 		const arquivo=path.join(PASTA,'..',path.basename(PASTA)+'.json'),guardado=()=>fs.readFileSync(arquivo,'utf8');
+		for(const maior of [undefined,false,'true'])conferir((await pedir('criar',{nome:'Menor',maior})).motivo==='IDADE','sem confirmar 18 anos, não cria');
 		const ana=await pedir('criar',{nome:'  João  Zé '});
 		conferir(ana.nome==='João Zé'&&/^[2-9A-HJKMNP-TV-Z]{16}$/.test(ana.chave),'cria a conta e sorteia a chave');
 		conferir(!guardado().includes(ana.chave)&&JSON.parse(guardado())[0].id,'a chave não fica guardada');

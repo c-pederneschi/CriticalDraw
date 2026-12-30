@@ -9,7 +9,7 @@ signal demorando  # um servidor grátis pode levar 1 minuto para acordar
 const Rede := preload("res://scripts/rede.gd")
 const TAMANHO := 16
 const DEMORA := 5.0
-const MOTIVOS := ["NOME_RUIM", "NOME_USADO", "NAO_ACHEI", "MUITAS", "DESLIGADO"]
+const MOTIVOS := ["IDADE", "NOME_RUIM", "NOME_USADO", "NAO_ACHEI", "MUITAS", "DESLIGADO"]
 
 var em_breve := true  # troque para false quando as contas abrirem para todos
 var servidor := ""  # endereço das salas, como em rede.gd
@@ -41,8 +41,12 @@ func ligada() -> bool:
 	return nome != ""
 
 
-func criar(novo_nome: String) -> void:
-	_pedir("criar", {"nome": novo_nome})
+## Só quem confirma ter 18 anos ou mais. O servidor também confere.
+func criar(novo_nome: String, maior: bool) -> void:
+	if maior:
+		_pedir("criar", {"nome": novo_nome, "maior": true})
+	else:
+		respondeu.emit("criar", "IDADE")
 
 
 func entrar(texto: String) -> void:
@@ -88,13 +92,22 @@ static func escrever_chave(lida: String) -> String:
 	return "-".join(partes)
 
 
+## A página de privacidade fica no mesmo servidor.
+func pagina_privacidade() -> String:
+	return _site() + "/privacidade.html#" + TranslationServer.get_locale()
+
+
+func _site() -> String:
+	# ws://endereço/sala vira http://endereço
+	return servidor.trim_suffix("/sala").replace("wss://", "https://").replace("ws://", "http://")
+
+
 func _pedir(acao: String, dados: Dictionary) -> void:
 	if ocupada:
 		return
 	ocupada = true
 	_espera.start(DEMORA)
-	# ws://endereço/sala vira http://endereço/conta/criar
-	var endereco := servidor.trim_suffix("/sala").replace("wss://", "https://").replace("ws://", "http://") + "/conta/" + ("entrar" if acao == "conferir" else acao)
+	var endereco := _site() + "/conta/" + ("entrar" if acao == "conferir" else acao)
 	var texto := JSON.stringify(dados)
 	var resposta := []
 	if _pedido.request(endereco, ["Content-Type: application/json"], HTTPClient.METHOD_POST, texto) == OK:

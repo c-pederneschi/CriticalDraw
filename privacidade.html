@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CriticalDraw</title>
+<!-- A página de privacidade. Os textos são as chaves PRIVACIDADE_ de idiomas/, colocadas por testes/gerar.js.
+Sem JavaScript, aparecem todos os idiomas, um depois do outro. -->
+<style>
+body { margin: 0; background: #1f3a40; color: #f3e8cf; font: 18px/1.6 "Noto Sans", "Droid Sans", Arial, sans-serif; }
+main, nav { max-width: 680px; margin: 0 auto; padding: 0 22px; }
+nav { padding-top: 22px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+nav a { padding: 8px 0; }
+nav a[aria-current] { color: #f3e8cf; text-decoration: none; font-weight: bold; }
+a { color: #ffe08a; }
+a:focus-visible { outline: 3px solid #ffe08a; outline-offset: 3px; }
+h1 { margin: 26px 0 4px; font-size: 34px; line-height: 1.2; color: #d9b26a; }
+h2 { margin: 34px 0 6px; font-size: 22px; line-height: 1.3; color: #d9b26a; }
+p { margin: 0 0 12px; overflow-wrap: anywhere; }
+article { padding-bottom: 60px; scroll-margin-top: 999px; } /* o link do idioma não rola a página */
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<nav><a href="./">CriticalDraw</a><!--IDIOMAS--></nav>
+<main><!--TEXTOS--></main>
+<script>
+const partes=[...document.querySelectorAll('article')],elos=[...document.querySelectorAll('nav a[hreflang]')];
+function mostrar(){
+	const pedidos=[location.hash.slice(1),...navigator.languages.map(l=>l.split('-')[0]),'en'];
+	const lingua=pedidos.find(l=>partes.some(p=>p.id===l))||partes[0].id;
+	for(const p of partes)p.hidden=p.id!==lingua;
+	for(const e of elos)e.hreflang===lingua?e.setAttribute('aria-current','true'):e.removeAttribute('aria-current');
+	document.documentElement.lang=lingua;
+	document.title='CriticalDraw - '+document.querySelector('#'+lingua+' h1').textContent;
+	scrollTo(0,0);
+}
+addEventListener('hashchange',mostrar);mostrar();
+</script>
+</body>
+</html>

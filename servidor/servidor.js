@@ -1,13 +1,14 @@
 // Servidor do CriticalDraw: liga os jogadores de uma sala e entrega a versão de navegador.
 // Ele não conhece as regras do jogo. Quem criou a sala é o juiz, e o servidor só repassa as mensagens.
 //   node servidor/servidor.js        e depois http://127.0.0.1:8060
-// Não precisa instalar nada. Opções, por variáveis de ambiente:
+// Só o banco das contas precisa de instalação. Opções, por variáveis de ambiente:
 //   PORT (8060), ESCUTA (127.0.0.1: só este computador; 0.0.0.0: outros aparelhos também),
 //   PROXY (1 se houver um intermediário da hospedagem),
 //   PASTA (build/web), ESPERA (300 segundos para voltar depois de cair), SILENCIO (60 segundos
 //   sem sinal, como em um jogo em segundo plano, até contar como queda),
-//   CONTAS (um arquivo, como build/contas.json, para testar as contas neste computador; sem ele, as
-//   contas ficam desligadas e todos jogam como convidados).
+//   DATABASE_URL (o endereço do banco Postgres das contas, como o do Neon; é secreto),
+//   CONTAS (um arquivo, como build/contas.json, para testar as contas neste computador). Sem as duas,
+//   as contas ficam desligadas e todos jogam como convidados.
 //
 // Mensagens de texto (JSON) falam com o servidor; mensagens binárias vão de jogador para jogador:
 //   convidado -> juiz: o servidor troca o primeiro byte pelo lugar do convidado
@@ -21,7 +22,16 @@ const MAIOR=65536,MAX_SALAS=500,MAX_CONEXOES=2000,CONEXOES_POR_IP=40,SALAS_POR_I
 const PROXY=process.env.PROXY==='1'; // hospedagens põem o endereço da pessoa em X-Forwarded-For
 const salas=new Map(),conexoes=new Set();
 const {criarContas,bancoEmArquivo}=require('./contas.js');
-const atenderConta=criarContas(process.env.CONTAS?bancoEmArquivo(process.env.CONTAS):null);
+function escolherBanco(){
+	if(process.env.CONTAS)return bancoEmArquivo(process.env.CONTAS);
+	if(!process.env.DATABASE_URL)return null;
+	try{return require('./banco.js').bancoPostgres(process.env.DATABASE_URL);}
+	catch(erro){ // o jogo continua, só sem contas. O erro inteiro mostraria o endereço secreto: fica só o código.
+		console.error('As contas ficaram desligadas. Confira DATABASE_URL e o npm install da pasta servidor:',erro.code||'erro');
+		return null;
+	}
+}
+const atenderConta=criarContas(escolherBanco());
 const lerIp=(pedido,tomada)=>(PROXY&&String(pedido.headers['x-forwarded-for']||'').split(',')[0].trim())||tomada.remoteAddress;
 
 // --- Páginas ---

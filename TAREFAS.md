@@ -36,6 +36,11 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Um número ao lado de cada jogador mostra compras, dano, cura, escudo e energia.
 - [x] Sucesso no 20 (dado dourado) e Falha no 1 (dado rachado).
 - [x] Conta opcional com chave única: criar, entrar, sair e excluir, só neste computador. Na tela inicial, o botão fica cinza, com "em breve".
+- [x] Servidor pronto para guardar as contas no Neon, testado com um Postgres neste computador.
+- [x] Criar o projeto no Neon e testar com ele.
+- [x] Página de privacidade em 3 idiomas e confirmação de 18 anos para criar conta.
+- [ ] Pôr o contato público na página de privacidade, antes de abrir as contas na internet.
+- [x] Tutorial: a cena congela e explica o dado, a energia, o dano e as compras, com o botão "Próximo".
 - [x] Barra "Custo de mana" antes da partida, sozinho e na sala, de -3 a +3.
 - [x] Um D20 no começo da vez recupera a energia, com o dado ao lado do jogador.
 - [x] Brilho azul nas cartas que dá para jogar com efeito.

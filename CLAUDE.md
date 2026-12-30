@@ -27,15 +27,17 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/retratos.gd` e `scripts/brilho.gd`: deixam as cartas leves no celular. Cada carta é pintada uma vez só, em uma folha; o brilho azul é animado pela placa de vídeo. Não volte a desenhar isso a cada quadro.
 - `pagina.html`: a página do navegador, com a tela de carregamento. Ela só sai quando `scripts/main.gd` avisa que as cartas estão prontas. Os textos são as chaves `PAGINA_` de `idiomas/`, colocadas por `testes/gerar.js`.
 - `abertura.png`: imagem que aparece enquanto o programa de Windows abre.
-- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela, as contas ficam desligadas, como hoje na internet. O botão da conta fica cinza, com "em breve", enquanto `em_breve` for `true` em `scripts/conta.gd`.
+- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela e sem `DATABASE_URL`, as contas ficam desligadas, como hoje na internet. O botão da conta fica cinza, com "em breve", enquanto `em_breve` for `true` em `scripts/conta.gd`.
+- `servidor/banco.js`: guarda as contas em um Postgres, como o Neon, quando existe a variável `DATABASE_URL`. Precisa de `npm install --prefix servidor`. O endereço tem a senha: fica só no painel do Render e em `servidor/.env`, que não vai para o repositório. Nunca leia nem mostre esse arquivo.
+- `privacidade.html`: a página de privacidade, em `/privacidade.html`. Os textos são as chaves `PRIVACIDADE_` de `idiomas/`, colocadas por `testes/gerar.js`, junto com o contato público (`CONTATO`, ainda vazio). Se mudar o que o jogo guarda, mude antes esta página e a data dela.
 - `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
-- `scripts/tutorial.gd`: roteiro dos dois tutoriais interativos (cartas, dados e jogadas da Bia já combinados), o balão e a seta. Se mudar `scripts/numeros.gd`, rode `testes/teste_tutorial.tscn`: os dados do roteiro contam com os custos atuais.
+- `scripts/tutorial.gd`: roteiro dos dois tutoriais interativos (cartas, dados e jogadas da Bia já combinados), o balão, a seta e as `PARADAS`, em que a cena congela e explica o dado e as barras. Se mudar `scripts/numeros.gd`, rode `testes/teste_tutorial.tscn`: os dados do roteiro contam com os custos atuais.
 - `scripts/qr.gd`: desenha o QR Code da sala.
 - `scripts/robo.gd`: decisões dos adversários do computador.
-- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`), do tutorial (`teste_tutorial.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
+- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`), do tutorial (`teste_tutorial.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, `node testes/teste_servidor.js` e, para o banco das contas, `node testes/teste_banco.js`).
 - `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
 - Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
-- `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` antes do commit.
+- `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` (cria também a página de privacidade) antes do commit.
 - `testes/montar.js`: monta o jogo e os testes para abrir no navegador. Precisa de `build/base.html`, que fica só neste computador.
 - `desenhos/`: modelos em PNG de tudo o que o jogo desenha, com um guia (`LEIA-ME.md`) para quem vai fazer a arte à mão. `node testes/exportar_desenhos.js` refaz os modelos.
 - `testes/gerar.js`: gera o jogo com o Godot instalado, como em `node testes/gerar.js Windows build/CriticalDraw.exe`. Os modelos de cada plataforma ficam em `export_presets.cfg`.
@@ -78,7 +80,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
 - O código da sala pode ser selecionado, e um botão ao lado copia.
 - Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
-- Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical".
+- Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical". Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a energia, o dano) e só continua no botão "Próximo".
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto".
 - Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
@@ -89,6 +91,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Salas de 2 a 8 jogadores, além das mesas.
 - Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
 - Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
+- Só pode criar conta quem confirma ter 18 anos ou mais. Convidados jogam com qualquer idade. A idade não é guardada.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
 - Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador, com lançamento na Steam.
 - Começar pelo UNO comum e adicionar as novas funções depois.
