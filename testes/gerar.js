@@ -7,7 +7,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),{spawnSync}=require
 const [,,modelo,saida]=process.argv;
 if(!modelo||!saida)throw 'uso: node testes/gerar.js Windows build/CriticalDraw.exe';
 const proj=path.join(__dirname,'..');
-const CONTATO=''; // o contato público da página de privacidade. Sem ele, as contas não podem abrir
+const CONTATO=''; // o e-mail público da página de privacidade. Vazio: a página avisa que ele vem depois
 const godot=process.env.GODOT||path.join(os.homedir(),'Godot','Godot_v4.8-stable_win64_console.exe');
 if(!fs.existsSync(godot))throw 'Godot não encontrado em '+godot;
 const copia=fs.mkdtempSync(path.join(os.tmpdir(),'criticaldraw-'));
@@ -38,10 +38,10 @@ try{
 	for(const f of fs.readdirSync(pasta))if(f!=='.gdignore'){fs.copyFileSync(path.join(pasta,f),path.join(path.dirname(saida),f));total+=fs.statSync(path.join(pasta,f)).size;}
 	if(modelo==='Navegador'){
 		const limpo=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),linguas=Object.keys(paginas).sort((a,b)=>(b==='pt')-(a==='pt')||(a<b?-1:1));
-		const contato=CONTATO.includes('@')?`<a href="mailto:${CONTATO}">${CONTATO}</a>`:CONTATO||'-';
+		const contato=CONTATO.includes('@')?`<a href="mailto:${CONTATO}">${CONTATO}</a>`:CONTATO;
 		const artigos=linguas.filter(l=>paginas[l].TITULO).map(l=>{
 			const t=paginas[l];
-			return `<article id="${l}" lang="${l}">\n<h1>${limpo(t.TITULO)}</h1>\n<p>${limpo(t.DATA)}</p>\n<p>${limpo(t.RESUMO)}</p>\n`+Object.keys(t).filter(c=>c+'_TEXTO' in t).map(c=>`<h2>${limpo(t[c])}</h2>\n<p>${limpo(t[c+'_TEXTO']).replace('{contato}',()=>contato)}</p>`).join('\n')+'\n</article>';
+			return `<article id="${l}" lang="${l}">\n<h1>${limpo(t.TITULO)}</h1>\n<p>${limpo(t.DATA)}</p>\n<p>${limpo(t.RESUMO)}</p>\n`+Object.keys(t).filter(c=>c+'_TEXTO' in t).map(c=>`<h2>${limpo(t[c])}</h2>\n<p>${limpo(t[c+'_TEXTO']).replace('{contato}',()=>contato||limpo(t.SEM_CONTATO))}</p>`).join('\n')+'\n</article>';
 		}).join('\n');
 		const elos=linguas.filter(l=>paginas[l].TITULO).map(l=>`<a href="#${l}" hreflang="${l}" lang="${l}">${limpo(paginas[l].nome)}</a>`).join('');
 		fs.writeFileSync(path.join(path.dirname(saida),'privacidade.html'),fs.readFileSync(path.join(proj,'privacidade.html'),'utf8').replace('<!--IDIOMAS-->',()=>elos).replace('<!--TEXTOS-->',()=>artigos));

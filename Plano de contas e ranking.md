@@ -102,7 +102,7 @@ Isto não é orientação jurídica. Antes de vender algo ou publicar na loja, v
 
 ## Falta decidir
 
-1. Qual contato público aparece na página de privacidade?
+1. Qual e-mail público aparece na página de privacidade? Por enquanto, sem contato: o jogo é só para amigos, e a página avisa que ele vem depois. O autor vai criar um e-mail.
 2. A pontuação simples serve?
 3. As skins vêm de conquistas, de compra ou das duas?
 

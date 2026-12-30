@@ -351,6 +351,7 @@ const TEXTOS := {
 	"PRIVACIDADE_DIREITOS_TEXTO": "Puedes preguntar qué datos tenemos, corregirlos o borrarlo todo. Para cambiar el nombre, elimina la cuenta y crea otra. Si crees que algo está mal, también puedes acudir a la autoridad de protección de datos de tu país. En Brasil, es la ANPD.",
 	"PRIVACIDADE_CONTATO": "Contacto",
 	"PRIVACIDADE_CONTATO_TEXTO": "Dudas y pedidos sobre tus datos: {contato}",
+	"PRIVACIDADE_SEM_CONTATO": "el correo de contacto aún no se ha creado y aparecerá aquí.",
 	"PRIVACIDADE_MUDANCAS": "Cambios",
 	"PRIVACIDADE_MUDANCAS_TEXTO": "Si empezamos a guardar algo nuevo, esta página cambia antes, y también la fecha de arriba.",
 }
