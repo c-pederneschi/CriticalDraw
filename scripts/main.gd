@@ -1346,6 +1346,8 @@ func _abrir_cores(carta: Carta) -> void:
 	voltar.pressed.connect(_voltar)
 	coluna.add_child(voltar)
 	camada.set_meta("primeiro", linha.get_child(tutorial.cor if tutorial != null else 0))
+	if tutorial != null:
+		tutorial.orientar(tutorial.texto_da_escolha(), camada.get_meta("primeiro"), false)
 	_focar()
 
 
@@ -1389,6 +1391,8 @@ func _oferecer_efeito(carta: Carta, cor: int) -> void:
 		if carta.tipo != Carta.Tipo.MAIS_DOIS:
 			_por_barras(botao, alvo)
 	_terminar_escolha(linha, "SEM_EFEITO" if tutorial == null else "", _jogar_com_efeito.bind(carta, cor, -1, false))
+	if tutorial != null:
+		tutorial.orientar(tutorial.texto_da_escolha(), linha.get_child(0))
 	# A parte clara da sua barra azul é o que o efeito vai gastar.
 	barras_voce.gasto = float(regras.custo(carta)) / Numeros.ENERGIA_MAXIMA
 	barras_voce.queue_redraw()
@@ -1420,7 +1424,8 @@ func _abrir_resposta() -> void:
 	var titulo := Idiomas.texto("DEVOLVIDO" if devolvido else "ATACADO", {"jogador": regras.nomes[autor], "carta": regras.pendente.carta.nome()})
 	var linha := _abrir_escolha(titulo, false)
 	var frase := Label.new()
-	frase.text = Idiomas.texto("RESPONDER_FRASE") if tutorial == null else tutorial.texto()
+	frase.text = "RESPONDER_FRASE"
+	frase.visible = tutorial == null  # no tutorial, a faixa de baixo explica
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	linha.add_sibling(frase)
 	linha.get_parent().move_child(frase, 1)
@@ -1432,6 +1437,8 @@ func _abrir_resposta() -> void:
 		visual.pressed.connect(_responder.bind(carta))
 		linha.add_child(visual)
 	_terminar_escolha(linha, "RECEBER" if tutorial == null else "", _responder.bind(null))
+	if tutorial != null:
+		tutorial.orientar(tutorial.texto(), linha.get_child(0))
 
 
 func _responder(carta: Carta) -> void:
@@ -1531,6 +1538,8 @@ func _fechar_camada() -> void:
 	if camada != null:
 		camada.queue_free()
 		camada = null
+		if tutorial != null:
+			tutorial.visible = false
 		barras_voce.gasto = 0.0
 		barras_voce.queue_redraw()
 		_permitir_selecao(true)

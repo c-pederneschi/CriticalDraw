@@ -108,6 +108,18 @@ func _ler() -> void:
 	_conferir(not get_tree().paused, "Próximo faz a cena continuar")
 
 
+## Com uma janela aberta: a faixa diz o que fazer, e a seta mostra a opção certa.
+func _conferir_orientacao(alvo: Control, nome: String) -> void:
+	await _quadros()
+	var tutorial = tela.tutorial
+	var faixa: Rect2 = tutorial.balao.get_global_rect()
+	var janela: Rect2 = tela.camada.find_children("*", "PanelContainer", true, false)[0].get_global_rect()
+	var texto: String = tutorial._texto.text
+	_conferir(tutorial.is_visible_in_tree() and tutorial.z_index > tela.camada.z_index and not tutorial.botao.visible and not texto.begins_with("TUTORIAL_"), nome + ": a janela tem explicação")
+	_conferir(tutorial._alvo == alvo, nome + ": a seta mostra a opção certa")
+	_conferir(faixa.end.y <= 712 and faixa.position.y > janela.end.y, nome + ": a faixa não cobre a janela %s %s" % [faixa, janela])
+
+
 ## Espera a mão parar e o descanso contra toque duplo passar.
 func _sua_vez() -> bool:
 	return tela.camada == null and tela.tutorial.balao.is_visible_in_tree() and not tela.tutorial.explicando and tela.tutorial.faltam == 0 and not tela._em_descanso()
@@ -140,6 +152,7 @@ func _jogar(qual: String, ajuda: String) -> void:
 			_conferir(await _lendo(tela._minha_resposta), nome + ": a Bia ataca")
 			await _quadros()
 			_conferir(_botao("RECEBER") == null and regras.respostas() == [tutorial.carta()], nome + ": só dá para bloquear")
+			await _conferir_orientacao(tela.camada.get_meta("primeiro"), nome)
 			await get_tree().create_timer(0.3).timeout
 			for visual in tela.camada.find_children("*", "Button", true, false):
 				if "carta" in visual and visual.carta == tutorial.carta():
@@ -166,9 +179,14 @@ func _jogar(qual: String, ajuda: String) -> void:
 		if qual == "classico" and licao == 2:
 			var cores: Array = tela.camada.find_children("*", "Button", true, false).filter(func(b): return b.custom_minimum_size == Vector2(164, 164) and not b.disabled)
 			_conferir(cores.size() == 1, nome + ": só o amarelo pode ser escolhido")
+			await _conferir_orientacao(cores[0], nome)
 			await _clicar(cores[0].get_global_rect().get_center())
 		elif qual == "critical" and licao in [1, 3]:
 			_conferir(_botao("SEM_EFEITO") == null, nome + ": o efeito é obrigatório")
+			await _conferir_orientacao(_botao(regras.nomes[1 if licao == 1 else 0]), nome)
+			await _apertar("VOLTAR")
+			_conferir(tela.camada == null and await _lendo(_sua_vez) and tela.tutorial._alvo == _visual(tutorial.carta()), nome + ": Voltar traz a lição de novo")
+			await _clicar_carta(tutorial.carta())
 			await get_tree().create_timer(0.3).timeout
 			await _apertar(regras.nomes[1 if licao == 1 else 0])
 			if licao == 1:
@@ -227,6 +245,12 @@ func _testar_textos() -> void:
 				var faixa: Rect2 = tela.tutorial.balao.get_global_rect()
 				_conferir(not tela.tutorial._texto.text.begins_with("TUTORIAL_") and faixa.end.y <= 712 and faixa.position.y >= tela.placa_voce.position.y + tela.placa_voce.size.y + 4, "a explicação %s %d cabe em %s: %s" % [qual, i + 1, codigo, faixa])
 				tela.tutorial.lida()
+			for chave in (["CLASSICO_ESCOLHA_3"] if qual == "classico" else ["CRITICAL_ESCOLHA_2", "CRITICAL_3", "CRITICAL_ESCOLHA_4"]):
+				var frase := Idiomas.texto("TUTORIAL_" + chave)
+				tela.tutorial.orientar(frase, tela.emblema)
+				await _quadros()
+				var faixa: Rect2 = tela.tutorial.balao.get_global_rect()
+				_conferir(not frase.begins_with("TUTORIAL_") and faixa.end.y <= 712 and faixa.size.y <= 130, "a orientação %s cabe em %s: %s" % [chave, codigo, faixa])
 			for licao in tela.tutorial.suas.size():
 				var margem: float = tela._margem()
 				tela.tutorial.mostrar(Rect2(margem, tela._centro().y - 160, 640 - 306 - margem, 250), tela.mao.visuais[0])

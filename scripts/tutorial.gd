@@ -66,6 +66,8 @@ var botao := Button.new()  # "Próximo", só nas paradas
 var explicando := false  # a cena está congelada
 var faltam := 0  # paradas marcadas nesta cena que ainda não foram lidas
 var vistas := []  # números das paradas que já foram marcadas
+var _embaixo := false  # a faixa está presa embaixo, e não ao lado da mesa
+var _de_lado := false  # a seta aponta do lado esquerdo do alvo
 var _area := Rect2()  # nas paradas, o que a seta mostra
 var _titulo := Label.new()
 var _texto := Label.new()
@@ -154,6 +156,8 @@ func texto() -> String:
 func mostrar(lugar: Rect2, alvo: Control) -> void:
 	visible = true
 	_alvo = alvo
+	_embaixo = false
+	_de_lado = false
 	_titulo.visible = true
 	botao.visible = false
 	_titulo.text = Idiomas.texto("TUTORIAL_LICAO", {"numero": licao() + 1, "total": suas.size()})
@@ -214,11 +218,30 @@ func explicar(i: int, dados: Dictionary, area: Rect2) -> void:
 	z_index = 4  # acima dos avisos
 	_alvo = null
 	_area = area
+	_de_lado = area.position.y < 60  # não cabe em cima, e do lado fica longe do dado e dos avisos
+	_abrir_faixa(texto_da_parada(i, dados), true)
+
+
+## Em uma janela de escolha: diz o que fazer e aponta para a opção certa.
+func orientar(frase: String, alvo: Control, de_lado := true) -> void:
+	visible = true
+	z_index = 6  # acima da janela
+	_alvo = alvo
+	_de_lado = de_lado
+	_abrir_faixa(frase, false)
+
+
+func texto_da_escolha() -> String:
+	return Idiomas.texto("TUTORIAL_%s_ESCOLHA_%d" % [modo.to_upper(), licao() + 1])
+
+
+func _abrir_faixa(frase: String, com_botao: bool) -> void:
+	_embaixo = true
 	_titulo.visible = false
-	botao.visible = true
-	_texto.text = texto_da_parada(i, dados)
+	botao.visible = com_botao
+	_texto.text = frase
 	var largura := minf(860.0, size.x - 48)
-	_arrumar(largura, largura - 32 - 16 - botao.custom_minimum_size.x)
+	_arrumar(largura, largura - 32 - (16 + botao.custom_minimum_size.x if com_botao else 0.0))
 	balao.position.x = (size.x - largura) / 2
 	_prender_embaixo()
 	balao.create_tween().tween_property(balao, "modulate:a", 1.0, 0.2).from(0.0)
@@ -238,7 +261,7 @@ func lida() -> void:
 
 
 func _process(_tempo: float) -> void:
-	if explicando:
+	if _embaixo:
 		_prender_embaixo()
 	if visible:
 		queue_redraw()  # a carta sobe com o mouse, e a seta vai junto
@@ -247,13 +270,13 @@ func _process(_tempo: float) -> void:
 func _draw() -> void:
 	var area := _area
 	if is_instance_valid(_alvo) and _alvo.is_inside_tree():
-		area = Rect2(_alvo.position, _alvo.size)
+		area = _alvo.get_global_rect() if _embaixo else Rect2(_alvo.position, _alvo.size)
 	elif area.size == Vector2.ZERO:
 		return
 	var altura := 7.0 * sin(Time.get_ticks_msec() / 220.0)
 	var ponta := area.position + Vector2(area.size.x / 2, -10 + altura / 2)
 	var angulo := 0.0
-	if area.position.y < 60:  # não cabe em cima: aponta do lado esquerdo, longe do dado e dos avisos
+	if _de_lado:
 		ponta = area.position + Vector2(-10 + altura / 2, area.size.y / 2)
 		angulo = -PI / 2
 	var seta := PackedVector2Array()

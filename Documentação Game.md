@@ -398,7 +398,7 @@ A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as fa
 
 ### Tutorial interativo ✅
 
-Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, na página "Modo Critical". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a energia, o dano, as compras), e o jogo só continua no botão "Próximo".
+Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, na página "Modo Critical". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a energia, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha (atacar, bloquear, recuperar escudo e escolher a cor), a faixa diz o que fazer e a seta mostra a opção certa.
 
 **Clássico, 6 lições**
 
