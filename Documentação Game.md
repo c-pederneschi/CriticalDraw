@@ -392,6 +392,41 @@ Um aparelho pode ser só a mesa, como uma TV ou um computador. Ele mostra as bar
 
 ---
 
+### Carregamento no navegador ✅
+
+A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as faces acendem conforme o jogo baixa, e o 20 só aparece quando as cartas estão prontas. Se a internet falhar, um aviso oferece tentar de novo.
+
+### Tutorial interativo ✅
+
+Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, na página "Modo Critical". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados.
+
+**Clássico, 6 lições**
+
+| Lição | A pessoa faz | O que aprende |
+| :--- | :--- | :--- |
+| 1 | Joga o 2 vermelho | Combinar a cor |
+| 2 | Joga o 8 azul sobre o 8 vermelho | Combinar o número |
+| 3 | Joga o Coringa que o jogo comprou | Compra automática e escolha da cor |
+| 4 | Responde ao +2 da Bia com outro +2 | A pilha de +2 |
+| 5 | Joga o Bloqueio | Tirar a vez |
+| 6 | Joga a última carta | Aviso de 1 carta e vitória |
+
+**Critical, 5 lições**
+
+| Lição | A pessoa faz | O que aprende |
+| :--- | :--- | :--- |
+| 1 | Joga a azul | As barras, o D20 e a energia |
+| 2 | Ataca a Bia com a vermelha | O brilho azul, gastar energia e escolher o alvo |
+| 3 | Cancela o ataque da Bia com o Bloqueio | Responder fora da vez |
+| 4 | Usa a amarela em si e tira 20 | Escudo e Sucesso |
+| 5 | Joga a última carta | Vitória |
+
+Provisório 🧪: só a carta da lição pode ser jogada, dá para sair a qualquer momento, e o jogo não oferece o tutorial sozinho. O Inverter, o +4 e os outros efeitos ficam nas páginas de ajuda.
+
+### Entrar por link ou QR Code ✅
+
+Na sala de espera, o botão "QR Code" mostra um código grande, bom para uma mesa ou TV, e copia o link. Quem aponta a câmera do celular, ou abre o link, entra direto na sala pelo navegador. Quem já tinha um lugar na partida volta para ele. Se a sala não existe mais, o jogo avisa.
+
 ### Arte desenhada à mão 💡
 
 No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em código: cartas, dados, avisos e mesa. Os menus devem continuar como estão. Os modelos e o guia ficam em `desenhos/`.

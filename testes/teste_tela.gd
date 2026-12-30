@@ -3,6 +3,7 @@ extends Node
 
 const Main := preload("res://main.tscn")
 const Carta := preload("res://scripts/carta.gd")
+const Retratos := preload("res://scripts/retratos.gd")
 
 var tela
 var certos := 0
@@ -29,6 +30,7 @@ func _ready() -> void:
 	await _testar_idiomas_na_mesa()
 	await _testar_efeitos_critical()
 	await _testar_brilho()
+	await _testar_folha_nova()
 	await _testar_dado_da_vez()
 	await _testar_sucesso_e_falha()
 	await _testar_respostas_critical()
@@ -97,6 +99,26 @@ func _teclar(tecla: Key) -> void:
 		evento.physical_keycode = tecla
 		evento.pressed = apertado
 		get_viewport().push_input(evento, true)
+
+
+## Quando a tela muda de tamanho, a folha das cartas é refeita. Nenhuma carta pode ficar branca.
+func _testar_folha_nova() -> void:
+	var retratos = tela.get_children().filter(func(no): return no is Retratos)[0]
+	if DisplayServer.get_name() == "headless":
+		return
+	await _preparar([_num(0, 1), _num(1, 2)])
+	await _esperar(0.8)
+	var antes := Retratos.folha
+	retratos.nitidez = 9.0  # como se a tela tivesse mudado
+	retratos._conferir()
+	await retratos.pronta
+	await _quadros()
+	await RenderingServer.frame_post_draw
+	_conferir(Retratos.folha != antes, "a folha das cartas foi refeita")
+	var foto := get_viewport().get_texture().get_image()
+	for no in [tela.mesa.get_child(0), tela.mao.visuais[0]]:
+		var lugar: Vector2 = get_viewport().get_final_transform() * no.get_global_transform() * Vector2(56, 40)
+		_conferir(foto.get_pixelv(Vector2i(lugar)).s > 0.3, "a carta continua desenhada com a folha nova")
 
 
 func _testar_toques() -> void:

@@ -16,7 +16,15 @@ const rodar=(...args)=>{
 	if(r.error||r.status!==0||/^(SCRIPT )?ERROR:/m.test(texto)){console.error(texto);throw r.error||'o Godot falhou, código '+r.status;}
 };
 try{
-	for(const f of ['project.godot','export_presets.cfg','icon.svg','main.tscn','scripts','idiomas'])fs.cpSync(path.join(proj,f),path.join(copia,f),{recursive:true});
+	for(const f of ['project.godot','export_presets.cfg','icon.svg','abertura.png','pagina.html','main.tscn','scripts','idiomas'])fs.cpSync(path.join(proj,f),path.join(copia,f),{recursive:true});
+	// A página aparece antes do jogo: os textos dela, em todos os idiomas, entram aqui.
+	const textos={};
+	for(const f of fs.readdirSync(path.join(proj,'idiomas')))if(f.endsWith('.gd')){
+		const achados=[...fs.readFileSync(path.join(proj,'idiomas',f),'utf8').matchAll(/"PAGINA_(\w+)": ("(?:[^"\\]|\\.)*")/g)];
+		textos[f.slice(0,-3).replace('_','-')]=Object.fromEntries(achados.map(a=>[a[1],JSON.parse(a[2])]));
+	}
+	const pagina=path.join(copia,'pagina.html');
+	fs.writeFileSync(pagina,fs.readFileSync(pagina,'utf8').replace('/*TEXTOS*/{}',()=>JSON.stringify(textos)));
 	rodar('--import');
 	const pasta=path.join(copia,'pronto'),pronto=path.join(pasta,path.basename(saida));
 	fs.mkdirSync(pasta);fs.writeFileSync(path.join(pasta,'.gdignore'),'');

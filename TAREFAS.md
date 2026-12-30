@@ -90,6 +90,21 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [ ] Testar com dois aparelhos diferentes.
 - [ ] Testar em um celular.
 
+- [x] Copiar e selecionar o código da sala.
+
+### Navegador
+
+- [x] Tela de carregamento do CriticalDraw.
+- [x] Cartas brancas depois de mudar o tamanho da tela.
+- [ ] Conferir o carregamento e as cartas em um celular de verdade.
+
+### Tutorial e convite
+
+- [x] Tutorial interativo do Clássico, na página "Como jogar".
+- [x] Tutorial interativo do Critical, na página "Modo Critical".
+- [x] Entrar na sala por link ou QR Code.
+- [ ] Ler o QR Code com um celular de verdade.
+
 ### Arte desenhada à mão
 
 - [x] Exportar em PNG tudo o que o jogo desenha, com um guia em `desenhos/`.

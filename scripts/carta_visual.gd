@@ -20,6 +20,8 @@ var com_efeito := false  # brilho azul: há energia para usar o efeito dela agor
 
 
 func _ready() -> void:
+	if not molde:
+		add_to_group("cartas")  # Retratos avisa quando a folha muda
 	if com_efeito:
 		add_child(Brilho.new())
 

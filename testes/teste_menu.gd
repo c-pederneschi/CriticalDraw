@@ -7,6 +7,7 @@ const Main := preload("res://main.tscn")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Rede := preload("res://scripts/rede.gd")
 const Desenho := preload("res://scripts/desenho.gd")
+const QR := preload("res://scripts/qr.gd")
 # Botões que levam do início até cada tela.
 const CAMINHOS := {
 	"jogadores": ["MENU_JOGAR"],
@@ -43,6 +44,7 @@ func _ready() -> void:
 	tela.pausa = 30.0
 	await _quadros()
 	var idioma := Idiomas.atual()
+	_testar_qr()
 	await _testar_inicio()
 	await _testar_voltar()
 	await _testar_multijogador()
@@ -171,6 +173,18 @@ func _escolher_quantidade(quantidade: int) -> void:
 	_conferir(tela.camada.numero_adversarios.text == str(quantidade), "as setas chegam a %d" % quantidade)
 
 
+## O gabarito veio de outro gerador de QR Code, feito por outras pessoas.
+func _testar_qr() -> void:
+	var linhas: Array = QR.criar("https://criticaldraw.onrender.com/?sala=2DR5").map(func(linha): return "".join(linha.map(func(ponto): return str(ponto))))
+	_conferir("|".join(linhas) == "11111110010010110111001111111|10000010001111011011101000001|10111010111010011011001011101|10111010011100111010001011101|10111010001001110001001011101|10000010010001111001001000001|11111110101010101010101111111|00000000111011001100100000000|11101111101101010101111000100|00110100101101000100011001001|10101010110000100000000010111|00010000000101101110100000010|00000011100011111100011101011|01001000100110100000111001001|11011111010110000100001111011|11011000001011111101001111010|00001111001101111100111001011|01001101100101101100111001101|10011011010001100000101000011|01111000001101001100000101010|10100011011010011100111110000|00000000110111001100100010111|11111110110110000001101011011|10000010110011000110100011010|10111010100110001100111110010|10111010001101101111000010111|10111010111001101111100111001|10000010111111001101101010010|11111110111001111111101010011", "o QR Code é igual ao gabarito")
+	_conferir(QR.criar("a".repeat(107)).is_empty(), "um texto grande demais não vira QR Code")
+	var rede := Rede.new()
+	rede.servidor = Rede.SERVIDOR
+	rede.codigo = "2DR5"
+	_conferir(rede.link() == "https://criticaldraw.onrender.com/?sala=2DR5", "o link leva ao site, com o código")
+	rede.free()
+
+
 func _reabrir_menu() -> void:
 	tela._abrir_menu()
 	await _quadros()
@@ -242,6 +256,26 @@ func _testar_multijogador() -> void:
 		await _quadros()
 		_conferir(tela.rede.dono and tela.camada.codigo_sala.text.length() == 4 and tela.camada.codigo_sala.is_visible_in_tree(), "o código da sala aparece")
 		_conferir(tela.rede.pessoas.size() == 4 and tela.rede.ajustes.modo == "critical", "com as configurações padrão")
+		for apertado in [true, false]:
+			var toque := InputEventMouseButton.new()
+			toque.button_index = MOUSE_BUTTON_LEFT
+			toque.pressed = apertado
+			toque.position = tela.camada.codigo_sala.get_global_rect().get_center()
+			toque.global_position = toque.position
+			get_viewport().push_input(toque, true)
+		await _quadros()
+		_conferir(tela.camada.codigo_sala.get_selected_text() == tela.rede.codigo and not tela.camada.codigo_sala.editable, "um toque seleciona o código, sem deixar mudar")
+		var guardado := DisplayServer.clipboard_get()
+		await _clicar("COPIAR")
+		_conferir(DisplayServer.clipboard_get() == tela.rede.codigo and _botao("COPIADO") != null, "o botão copia o código da sala")
+		await _clicar("CONVITE_BOTAO")
+		tela._sala_mudou()
+		_conferir(tela.camada.atual == "convite" and tela.camada.qr.texto.ends_with("?sala=" + tela.rede.codigo), "o QR Code desta sala fica aberto mesmo se alguém entrar")
+		await _clicar("CONVITE_COPIAR")
+		_conferir(DisplayServer.clipboard_get() == tela.rede.link(), "o botão copia o link da sala")
+		await _clicar("MENU_SALA_VOLTAR")
+		_conferir(tela.camada.atual == "sala", "volta do QR Code para a sala")
+		DisplayServer.clipboard_set(guardado)  # devolve o que a pessoa tinha copiado
 		await _clicar("MENU_SALA_MUDAR")
 		_conferir(tela.camada.atual == "ajustes", "o botão abre as configurações")
 		await _clicar("SALA_MENOS")
@@ -537,7 +571,7 @@ func _conferir_sala_maior(cheia: Node, codigo: String) -> void:
 ## O primeiro problema da tela, ou "" quando tudo cabe.
 func _fora_do_lugar(nome: String) -> String:
 	# Fora da ajuda, os textos não podem chegar às cartas da direita.
-	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome == "sala" else 695, 720)
+	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome in ["sala", "convite"] else 695, 720)
 	for no in tela.camada.telas[nome].find_children("*", "Control", true, false):
 		if not (no is Label or no is Button or no is PanelContainer):
 			continue
@@ -565,6 +599,6 @@ func _testar_aparelho_em_pe() -> void:
 
 func _mostrar_telas() -> void:
 	tela.camada._escolher_modo("critical")
-	for nome in ["jogadores", "multijogador", "entrar", "sala", "ajustes", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "inicio"]:
+	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "inicio"]:
 		tela.camada._mostrar(nome)
 		await _esperar(1.8)

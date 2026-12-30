@@ -38,6 +38,7 @@ var rolar_sozinho := true  # a tela desliga, para mostrar o dado antes da jogada
 var falta_rolar := false  # quem está na vez ainda não recebeu a energia, e por isso não joga
 var dado_da_vez := 0  # o dado já rolou, mas a energia ainda não entrou
 var dado_fixo := 0  # nos testes, o número que o D20 vai tirar
+var dados_marcados := []  # no tutorial, os próximos resultados do D20, em ordem
 # Só no Critical. Cada lista tem um valor por jogador.
 var vida: Array = []
 var escudo: Array = []
@@ -310,6 +311,8 @@ func rolar_vez() -> void:
 
 
 func _d20() -> int:
+	if not dados_marcados.is_empty():
+		return dados_marcados.pop_front()
 	return dado_fixo if dado_fixo > 0 else sorteio.randi_range(1, Numeros.LADOS_DO_DADO)
 
 

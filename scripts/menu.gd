@@ -4,6 +4,7 @@ extends Control
 
 signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: "classico" ou "critical"
 
+signal tutorial(modo: String)
 signal virar_mesa(valor: bool)  # este aparelho só mostra o jogo
 signal criar_sala(quantidade: int, modo: String, escolhas: Dictionary)
 signal ajustar_sala(quantidade: int, modo: String, escolhas: Dictionary)  # só quem criou
@@ -23,6 +24,7 @@ const Barras := preload("res://scripts/barras.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const Conta := preload("res://scripts/conta.gd")
 const Visao := preload("res://scripts/visao.gd")
+const QR := preload("res://scripts/qr.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
@@ -38,6 +40,7 @@ const ANTERIOR := {
 	"conexao": "multijogador",
 	"sala": "multijogador",
 	"ajustes": "sala",
+	"convite": "sala",
 	"conta": "inicio",
 	"conta_criar": "conta",
 	"conta_entrar": "conta",
@@ -64,7 +67,12 @@ var linha_apelido := HBoxContainer.new()
 var espera_apelido := Timer.new()  # manda o nome um pouco depois da última letra
 var apelido_mudou := false
 var texto_conexao: Label
-var codigo_sala: Label
+var codigo_sala := LineEdit.new()  # só para ler, mas dá para selecionar
+var botao_codigo: Button
+var qr := QR.new()  # abre o jogo direto na sala
+var codigo_convite: Label
+var botao_link: Button
+var link_sala := ""
 var lugares_sala := GridContainer.new()  # um cartão por jogador
 var resumo_sala: Label
 var botao_ajustes: Button
@@ -124,6 +132,7 @@ func _ready() -> void:
 	_criar_entrar()
 	_criar_conexao()
 	_criar_sala_de_espera()
+	_criar_convite()
 	_criar_ajustes()
 	_criar_modo()
 	_criar_adversarios()
@@ -160,7 +169,7 @@ func _mostrar(nome: String) -> void:
 	for chave in telas:
 		telas[chave].visible = chave == nome
 	botao_conta.visible = nome == "inicio"
-	enfeite.visible = not nome.begins_with("ajuda") and nome != "sala"
+	enfeite.visible = not nome.begins_with("ajuda") and not nome in ["sala", "convite"]
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
 	get_meta("primeiro").grab_focus(not teclado)
@@ -289,10 +298,30 @@ func _criar_sala_de_espera() -> void:
 	alto.add_child(legenda)
 	var placa := _criar_placa(Desenho.NOITE, Desenho.LATAO, 24, 0)
 	alto.add_child(placa)
-	codigo_sala = _criar_texto("", 56)
-	codigo_sala.add_theme_color_override("font_color", Desenho.LUZ)
+	codigo_sala.editable = false
+	codigo_sala.expand_to_text_length = true
+	# Um toque seleciona o código inteiro; arrastar seleciona um pedaço.
+	codigo_sala.focus_entered.connect(codigo_sala.select_all)
+	codigo_sala.gui_input.connect(func(evento):
+		if evento is InputEventMouseButton and not evento.pressed:
+			await get_tree().process_frame  # o próprio clique desfaz a seleção
+			if not codigo_sala.has_selection():
+				codigo_sala.select_all())
+	codigo_sala.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	codigo_sala.add_theme_font_size_override("font_size", 56)
+	codigo_sala.add_theme_color_override("font_uneditable_color", Desenho.LUZ)
+	codigo_sala.add_theme_color_override("font_selected_color", Desenho.NOITE)
+	codigo_sala.add_theme_color_override("selection_color", Desenho.LATAO)
+	for estado in ["normal", "read_only", "focus"]:
+		codigo_sala.add_theme_stylebox_override(estado, StyleBoxEmpty.new())
 	codigo_sala.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	placa.add_child(codigo_sala)
+	botao_codigo = _criar_botao(alto, "COPIAR", _copiar_codigo, Vector2(190, 70))
+	botao_codigo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	botao_codigo.add_theme_font_size_override("font_size", 24)
+	var botao_qr := _criar_botao(alto, "CONVITE_BOTAO", _mostrar.bind("convite"), Vector2(160, 70), true)
+	botao_qr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	botao_qr.add_theme_font_size_override("font_size", 24)
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 40)
 	coluna.add_child(lados)
@@ -423,7 +452,11 @@ func _guardar_apelido() -> void:
 
 ## Sala de espera. É chamada de novo sempre que alguém entra, sai, marca "Pronto" ou muda algo.
 func mostrar_sala(rede: Node) -> void:
-	codigo_sala.text = rede.codigo
+	if codigo_sala.text != rede.codigo:  # escrever de novo desfaz a seleção
+		codigo_sala.text = rede.codigo
+		codigo_convite.text = rede.codigo
+		link_sala = rede.link()
+		qr.texto = link_sala
 	for cartao in lugares_sala.get_children():
 		lugares_sala.remove_child(cartao)
 		cartao.queue_free()
@@ -464,9 +497,37 @@ func mostrar_sala(rede: Node) -> void:
 	botao_ajustes.disabled = rede.eu_pronto() or not rede.conectada
 	botao_sala.text = "MENU_CANCELAR_PRONTO" if rede.eu_pronto() else "MENU_PRONTO"
 	botao_sala.disabled = not rede.conectada
-	# Quem está mudando as configurações continua lá, mesmo se alguém entrar.
-	if atual != "ajustes" or botao_ajustes.disabled:
+	# Quem está mudando as configurações ou mostrando o QR Code continua lá, mesmo se alguém entrar.
+	if atual != "convite" and (atual != "ajustes" or botao_ajustes.disabled):
 		_mostrar_se_preciso("sala", botao_sala)
+
+
+# --- Convite: o QR Code e o link da sala ---
+
+func _criar_convite() -> void:
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 48)
+	_criar_moldura("convite").add_child(lados)
+	qr.custom_minimum_size = Vector2(520, 520)  # grande, para ler de longe em uma mesa ou TV
+	lados.add_child(qr)
+	var coluna := VBoxContainer.new()
+	coluna.alignment = BoxContainer.ALIGNMENT_CENTER
+	coluna.add_theme_constant_override("separation", 20)
+	lados.add_child(coluna)
+	coluna.add_child(_criar_texto("CONVITE_TITULO", 44))
+	coluna.add_child(_criar_frase("CONVITE_FRASE", 420))
+	codigo_convite = _criar_texto("", 72)
+	codigo_convite.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	codigo_convite.add_theme_color_override("font_color", Desenho.LUZ)
+	coluna.add_child(codigo_convite)
+	botao_link = _criar_botao(coluna, "CONVITE_COPIAR", _copiar_link, Vector2(320, 76), true)
+	telas.convite.set_meta("primeiro", _criar_botao(coluna, "MENU_SALA_VOLTAR", voltar, Vector2(320, 76)))
+
+
+func _copiar_link() -> void:
+	botao_link.text = "COPIADO" if await _copiar(link_sala) else "COPIAR_FALHOU"
+	await get_tree().create_timer(2.0).timeout
+	botao_link.text = "CONVITE_COPIAR"
 
 
 # --- Configurações da sala: só para quem criou, enquanto não marcou "Pronto" ---
@@ -881,8 +942,27 @@ func _escrever_conta(limpar := true) -> void:
 
 
 func _copiar_chave() -> void:
-	DisplayServer.clipboard_set(Conta.escrever_chave(conta.chave))
-	botao_copiar.text = "CONTA_COPIADA"
+	botao_copiar.text = "CONTA_COPIADA" if await _copiar(Conta.escrever_chave(conta.chave)) else "COPIAR_FALHOU"
+
+
+func _copiar_codigo() -> void:
+	botao_codigo.text = "COPIADO" if await _copiar(codigo_sala.text) else "COPIAR_FALHOU"
+	await get_tree().create_timer(2.0).timeout
+	botao_codigo.text = "COPIAR"
+
+
+## Copia e diz se deu certo. O navegador pode recusar: aí tenta do jeito antigo, com um campo escondido.
+func _copiar(texto: String) -> bool:
+	if not OS.has_feature("web"):
+		DisplayServer.clipboard_set(texto)
+		return true
+	JavaScriptBridge.eval("(t=>{window.copiou=0;const antigo=()=>{const c=document.createElement('textarea');c.value=t;c.style.cssText='position:fixed;opacity:0';document.body.append(c);c.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}c.remove();document.getElementById('canvas').focus();window.copiou=ok?1:-1};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{window.copiou=1},antigo);else antigo()})(%s)" % JSON.stringify(texto))
+	for i in 20:
+		await get_tree().create_timer(0.05).timeout
+		var resposta := int(JavaScriptBridge.eval("window.copiou"))
+		if resposta != 0:
+			return resposta > 0
+	return false
 
 
 ## A pessoa pode ter saído da tela enquanto esperava: só troca de tela se ela ainda está na conta.
@@ -940,7 +1020,7 @@ func _marcar_idioma() -> void:
 
 
 func _criar_ajuda() -> void:
-	var lados := _criar_painel("ajuda", "MENU_COMO_JOGAR")
+	var lados := _criar_painel("ajuda", "MENU_COMO_JOGAR", "classico")
 	var partida := _criar_lado(lados, "MENU_A_PARTIDA", 14)
 	for regra in REGRAS:
 		partida.add_child(_criar_frase(regra, 480))
@@ -954,7 +1034,7 @@ func _criar_ajuda() -> void:
 
 
 func _criar_ajuda_critical() -> void:
-	var lados := _criar_painel("ajuda_critical", "MENU_AJUDA_CRITICAL")
+	var lados := _criar_painel("ajuda_critical", "MENU_AJUDA_CRITICAL", "critical")
 	var esquerda := _criar_lado(lados, "MENU_AS_BARRAS", 14)
 	var barras := Barras.new(16.0)
 	barras.mostrar([0.8, 0.5, 0.3])
@@ -984,14 +1064,24 @@ func _criar_moldura(nome: String) -> VBoxContainer:
 	return coluna
 
 
-## Painel com título e Voltar. Devolve a linha onde entram as colunas de texto.
-func _criar_painel(nome: String, texto: String) -> HBoxContainer:
+## Depois do tutorial: a ajuda daquele modo ou, para jogar de verdade, a escolha dos adversários.
+func depois_do_tutorial(qual: String, vai_jogar: bool) -> void:
+	if vai_jogar:
+		_escolher_modo(qual)
+	else:
+		_mostrar("ajuda_critical" if qual == "critical" else "ajuda")
+
+
+## Painel com título, o tutorial daquele modo e Voltar. Devolve a linha onde entram as colunas de texto.
+func _criar_painel(nome: String, texto: String, qual: String) -> HBoxContainer:
 	var coluna := _criar_moldura(nome)
 	var alto := HBoxContainer.new()
 	coluna.add_child(alto)
 	var titulo := _criar_texto(texto, 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
+	alto.add_theme_constant_override("separation", 16)
+	_criar_botao(alto, "TUTORIAL", func(): tutorial.emit(qual), Vector2(330, 70), true)
 	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70)))
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 48)

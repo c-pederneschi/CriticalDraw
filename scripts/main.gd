@@ -19,6 +19,7 @@ const Conta := preload("res://scripts/conta.gd")
 const Visao := preload("res://scripts/visao.gd")
 const TelaCheia := preload("res://scripts/tela_cheia.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
+const Tutorial := preload("res://scripts/tutorial.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 const HUMANO := 0
@@ -47,11 +48,13 @@ var chegada := 0.0  # segundos até a carta jogada chegar à mesa; os avisos vê
 var recebeu := false  # a energia da vez acabou de entrar: a próxima espera é curta
 var cena := 0.0  # segundos até tudo ser mostrado; a próxima jogada espera
 var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
+var tutorial: Tutorial = null  # só durante o tutorial interativo
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
 
 # Só no multijogador.
 var rede := Rede.new()
 var conta := Conta.new()
+var convite := ""  # código do link que abriu o jogo, enquanto tenta recuperar o lugar antigo
 var sala := []  # quantidade, modo e escolhas da sala criada
 var aguardando := -1  # convidado que precisa jogar ou responder agora
 var relatos: Array = []  # o que aconteceu desde o último envio
@@ -87,7 +90,9 @@ func _ready() -> void:
 	theme = Theme.new()
 	theme.default_font_size = 24
 	theme.set_color("font_color", "Label", Desenho.OSSO)
-	add_child(Retratos.new())
+	var retratos := Retratos.new()
+	retratos.pronta.connect(_mostrar_jogo, CONNECT_ONE_SHOT)
+	add_child(retratos)
 	for no in [linha_adversarios, dado, mesa, registro, info, contagem, emblema, placa_voce, aviso, mao, botao_passar, botao_menu, efeitos, som, gire, tela_cheia]:
 		add_child(no)
 	for no in [mesa, linha_adversarios, placa_voce]:
@@ -112,7 +117,7 @@ func _ready() -> void:
 	_estilizar(botao_passar, "", true)
 	botao_passar.pressed.connect(func(): _agir(regras.comprar if regras.acumulado > 0 else regras.passar))
 	_estilizar(botao_menu, "DESISTIR")
-	botao_menu.pressed.connect(_perguntar_desistir)
+	botao_menu.pressed.connect(func(): _perguntar_desistir() if tutorial == null else _sair_do_tutorial())
 	_estilizar(tela_cheia, "")
 	# Com o aparelho em pé, este aviso cobre tudo.
 	gire.text = "GIRE"
@@ -147,6 +152,13 @@ func _ready() -> void:
 	relogio.start(1.0)
 	_abrir_menu()
 	_ajustar_tela()
+	_entrar_pelo_link(Rede.codigo_do_link())
+
+
+## No navegador, a tela de carregamento (pagina.html) só sai agora, com as cartas prontas.
+func _mostrar_jogo() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.jogoPronto&&window.jogoPronto()")
 
 
 func _ajustar_tela() -> void:
@@ -236,6 +248,7 @@ func nova_partida(quantidade: int, novo_modo := Regras.CLASSICO, novas_escolhas 
 
 
 func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dictionary) -> void:
+	_tirar_tutorial()
 	adversarios = quantidade
 	modo = novo_modo
 	escolhas = novas_escolhas
@@ -317,6 +330,8 @@ func _seguir() -> void:
 		recebeu = not regras.falta_rolar
 	elif comprando:
 		regras.comprar()
+	elif tutorial != null:
+		tutorial.jogar_bia()
 	else:
 		Robo.jogar(regras)
 	_seguir()
@@ -363,13 +378,65 @@ func _em_descanso() -> bool:
 	return not _online() or Time.get_ticks_msec() < livre_em
 
 
+## No tutorial, só vale a carta da lição.
+func _pode_jogar(carta: Carta) -> bool:
+	return regras.pode_jogar(carta) and (tutorial == null or carta == tutorial.carta())
+
+
 func _clicar_carta(carta: Carta) -> void:
-	if camada != null or _em_descanso() or not _minha_vez() or not regras.pode_jogar(carta):
+	if camada != null or _em_descanso() or not _minha_vez() or not _pode_jogar(carta):
 		return
 	if carta.eh_coringa():
 		_abrir_cores(carta)
 	else:
 		_oferecer_efeito(carta, -1)
+
+
+# --- Tutorial interativo ---
+
+func iniciar_tutorial(qual: String) -> void:
+	_preparar_partida(1, qual, {"ajudar_outros": false})  # as amarelas só perguntam por você
+	regras.iniciar(2)
+	tutorial = Tutorial.new()
+	add_child(tutorial)
+	tutorial.preparar(regras, qual)
+	_fechar_camada()
+	_atualizar()
+	var arte := Arte.new("dado", Vector2(220, 220))
+	arte.texto = "20"
+	arte.pintar(Desenho.CORES[regras.cor_ativa])
+	_abrir_camada("TUTORIAL", "TUTORIAL_ABERTURA_" + qual.to_upper(), [["TUTORIAL_COMECAR", _comecar_tutorial, true]], arte, Color(Desenho.NOITE, 0.6))
+
+
+func _comecar_tutorial() -> void:
+	_fechar_camada()
+	_descansar()
+	_seguir()
+
+
+func _tirar_tutorial() -> void:
+	if tutorial != null:
+		tutorial.queue_free()
+		tutorial = null
+		botao_menu.z_index = 0
+
+
+## Volta para a página de ajuda de onde o tutorial saiu, ou vai escolher uma partida de verdade.
+func _sair_do_tutorial(jogar := false) -> void:
+	var qual := modo
+	_abrir_menu()
+	camada.depois_do_tutorial(qual, jogar)
+
+
+## O balão só aparece quando a pessoa pode jogar.
+func _mostrar_licao() -> void:
+	tutorial.size = size
+	tutorial.visible = false
+	if camada != null or comprando or not _minha_vez():
+		return
+	for visual in mao.visuais:
+		if visual.carta == tutorial.carta():
+			tutorial.mostrar(Rect2(_margem(), _centro().y - 160, size.x / 2 - 306 - _margem(), 250), visual)
 
 
 # --- Multijogador ---
@@ -417,6 +484,18 @@ func _entrar_na_sala(texto: String) -> void:
 		rede.entrar(codigo)
 
 
+## Quem abriu o jogo pelo link ou pelo QR Code vai direto para a sala. Se já tinha um lugar nela, volta para ele.
+func _entrar_pelo_link(texto: String) -> void:
+	if texto == "":
+		return
+	if rede.lugar_guardado().get("codigo", "") == Rede.ler_codigo(texto):
+		convite = texto
+		_voltar_para_a_partida()
+		return
+	camada.mostrar_conexao("MENU_CONECTANDO")
+	_entrar_na_sala(texto)
+
+
 func _voltar_para_a_partida() -> void:
 	camada.mostrar_conexao("MENU_CONECTANDO")
 	sala = []
@@ -425,6 +504,7 @@ func _voltar_para_a_partida() -> void:
 
 ## Também acontece quando a conexão cai e volta no meio da partida.
 func _entrei_na_sala() -> void:
+	convite = ""
 	if not rede.dono:
 		if rede.comecou:
 			rede.pedir("ver", [])  # um pedido pode ter se perdido na queda
@@ -612,6 +692,11 @@ func _receber_visao(visao: Dictionary) -> void:
 
 
 func _perdeu_a_sala(motivo: String) -> void:
+	var codigo := convite
+	convite = ""
+	if codigo != "" and motivo == "MENU_REDE_PASSOU":  # o lugar antigo não existe mais: entra como alguém novo
+		_entrar_na_sala(codigo)
+		return
 	if regras != null:
 		_abrir_menu()
 	_avisar_rede(motivo)
@@ -745,7 +830,8 @@ func _atualizar() -> void:
 	if _sou_mesa():
 		mao.visible = false
 		placa_voce.visible = false
-	botao_passar.visible = _minha_vez() and (regras.comprada != null or regras.acumulado > 0)
+	registro.visible = regras != null and tutorial == null  # o balão usa este lugar
+	botao_passar.visible = tutorial == null and _minha_vez() and (regras.comprada != null or regras.acumulado > 0)
 	efeitos.size = size
 	efeitos.meio = _centro().y - 7
 	if regras == null:
@@ -763,6 +849,8 @@ func _atualizar() -> void:
 	if modo == Regras.CRITICAL:
 		barras_antes = range(regras.maos.size()).map(func(j): return Barras.ler(regras, j))
 	vez_mostrada = regras.vez
+	if tutorial != null:
+		_mostrar_licao()
 	_focar()
 
 
@@ -824,11 +912,11 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	contagem.size = Vector2(130, 30)
 	botao_passar.position = _centro() + Vector2(180, 38)
 	botao_passar.size = Vector2(190, 66)
-	botao_menu.text = "MENU" if _sou_mesa() else "DESISTIR"
-	botao_menu.size = Vector2(150, 66)
+	botao_menu.text = "TUTORIAL_SAIR" if tutorial != null else ("MENU" if _sou_mesa() else "DESISTIR")
+	botao_menu.size = Vector2(150 if tutorial == null else 250, 66)
 	# Com mais de 3 painéis, a linha de cima é toda deles e o botão desce.
 	var alto := 14.0 if _nesta_linha().size() <= 3 else 150.0
-	botao_menu.position = Vector2(size.x - margem - 150, size.y - 80 if _sou_mesa() else alto)
+	botao_menu.position = Vector2(size.x - margem - botao_menu.size.x, size.y - 80 if _sou_mesa() else alto)
 
 
 ## Acesa para quem está na vez; vermelha para quem está com 1 carta.
@@ -936,6 +1024,8 @@ func _texto_aviso() -> String:
 		return Idiomas.texto("VEZ_DE", {"jogador": regras.nomes[regras.vez]})
 	if comprando:
 		return Idiomas.texto("COMPRANDO")
+	if tutorial != null:  # comprar e passar estão travados
+		return Idiomas.texto("SUA_VEZ")
 	if regras.acumulado > 0:
 		return Idiomas.texto("RESPONDA", {"total": regras.acumulado})
 	if regras.comprada != null:
@@ -1009,7 +1099,7 @@ func _mostrar_mesa(origem: Vector2) -> void:
 	if cor_mostrada != regras.cor_ativa:
 		dado.pintar(Desenho.CORES[regras.cor_ativa], cor_mostrada >= 0)
 		cor_mostrada = regras.cor_ativa
-	var pode_comprar := _minha_vez() and regras.comprada == null
+	var pode_comprar := _minha_vez() and regras.comprada == null and (tutorial == null or comprando)
 	var monte := CartaVisual.new()
 	monte.configurar(null, true)
 	monte.pilha = 2
@@ -1042,7 +1132,7 @@ func _mostrar_mesa(origem: Vector2) -> void:
 
 
 func _clicar_monte() -> void:
-	if not _em_descanso():
+	if not _em_descanso() and tutorial == null:
 		_agir(regras.comprar)
 
 
@@ -1060,13 +1150,14 @@ func _mostrar_mao() -> void:
 	var cartas: Array = regras.maos[HUMANO].duplicate()
 	cartas.sort_custom(func(a, b): return a.cor * 100 + a.tipo * 20 + a.numero < b.cor * 100 + b.tipo * 20 + b.numero)
 	mao.size = size
-	mao.mostrar(cartas, func(carta): return _minha_vez() and regras.pode_jogar(carta), 0.62 if _minha_vez() else 0.3, _margem(), _lugar_do_monte(), chegada, regras.pode_ativar)
+	mao.mostrar(cartas, func(carta): return _minha_vez() and _pode_jogar(carta), 0.62 if _minha_vez() else 0.3, _margem(), _lugar_do_monte(), chegada, regras.pode_ativar)
 
 
 # --- Janelas: menu, escolha de cor e fim ---
 
 func _abrir_menu(manter_sala := false) -> void:
 	partida += 1
+	_tirar_tutorial()
 	if not manter_sala:
 		rede.sair()
 	aguardando = -1
@@ -1080,6 +1171,7 @@ func _abrir_menu(manter_sala := false) -> void:
 	camada.pode_voltar = not manter_sala and not rede.lugar_guardado().is_empty()
 	camada.z_index = 5
 	camada.jogar.connect(nova_partida)
+	camada.tutorial.connect(iniciar_tutorial)
 	camada.criar_sala.connect(_criar_sala)
 	camada.ajustar_sala.connect(_ajustar_sala)
 	camada.pronto.connect(func(): rede.pronto(not rede.eu_pronto()))
@@ -1146,6 +1238,11 @@ func _abrir_fim() -> void:
 	var botoes := [["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true], ["MENU", _abrir_menu, false]]
 	if rede.ligada:
 		botoes[0][1] = _jogar_outra
+	if tutorial != null:
+		titulo = "TUTORIAL_FIM"
+		texto = "TUTORIAL_FIM_" + modo.to_upper()
+		botoes = [["TUTORIAL_JOGAR", _sair_do_tutorial.bind(true), true], ["VOLTAR", _sair_do_tutorial, false]]
+		botao_menu.visible = false
 	_abrir_camada(titulo, texto, botoes, arte, Color(Desenho.NOITE, 0.8))
 	# O dado rola antes de parar no resultado.
 	arte.pivot_offset = arte.size / 2
@@ -1180,13 +1277,17 @@ func _abrir_cores(carta: Carta) -> void:
 		nome.size = Vector2(140, 38)
 		botao.add_child(nome)
 		linha.add_child(botao)
+		if tutorial != null and cor != tutorial.cor:
+			botao.disabled = true
+			botao.add_theme_stylebox_override("disabled", botao.get_theme_stylebox("normal"))
+			botao.modulate.a = 0.3
 	var voltar := Button.new()
 	_estilizar(voltar, "VOLTAR")
 	voltar.custom_minimum_size = Vector2(164, 66)
 	voltar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	voltar.pressed.connect(_voltar)
 	coluna.add_child(voltar)
-	camada.set_meta("primeiro", linha.get_child(0))
+	camada.set_meta("primeiro", linha.get_child(tutorial.cor if tutorial != null else 0))
 	_focar()
 
 
@@ -1229,7 +1330,7 @@ func _oferecer_efeito(carta: Carta, cor: int) -> void:
 		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, acao)
 		if carta.tipo != Carta.Tipo.MAIS_DOIS:
 			_por_barras(botao, alvo)
-	_terminar_escolha(linha, "SEM_EFEITO", _jogar_com_efeito.bind(carta, cor, -1, false))
+	_terminar_escolha(linha, "SEM_EFEITO" if tutorial == null else "", _jogar_com_efeito.bind(carta, cor, -1, false))
 	# A parte clara da sua barra azul é o que o efeito vai gastar.
 	barras_voce.gasto = float(regras.custo(carta)) / Numeros.ENERGIA_MAXIMA
 	barras_voce.queue_redraw()
@@ -1261,7 +1362,7 @@ func _abrir_resposta() -> void:
 	var titulo := Idiomas.texto("DEVOLVIDO" if devolvido else "ATACADO", {"jogador": regras.nomes[autor], "carta": regras.pendente.carta.nome()})
 	var linha := _abrir_escolha(titulo, false)
 	var frase := Label.new()
-	frase.text = Idiomas.texto("RESPONDER_FRASE")
+	frase.text = Idiomas.texto("RESPONDER_FRASE") if tutorial == null else tutorial.texto()
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	linha.add_sibling(frase)
 	linha.get_parent().move_child(frase, 1)
@@ -1272,7 +1373,7 @@ func _abrir_resposta() -> void:
 		visual.focus_mode = Control.FOCUS_ALL
 		visual.pressed.connect(_responder.bind(carta))
 		linha.add_child(visual)
-	_terminar_escolha(linha, "RECEBER", _responder.bind(null))
+	_terminar_escolha(linha, "RECEBER" if tutorial == null else "", _responder.bind(null))
 
 
 func _responder(carta: Carta) -> void:
@@ -1355,6 +1456,8 @@ func _voltar() -> void:
 	if regras == null:
 		if not camada.voltar():
 			get_tree().quit()
+	elif tutorial != null and (camada == null or not camada.has_meta("voltar")):
+		_sair_do_tutorial()
 	elif camada != null and _minha_resposta():
 		_responder(null)
 	elif camada != null and camada.has_meta("voltar"):
@@ -1419,6 +1522,10 @@ func _criar_camada(fundo: Color, embaixo: float) -> VBoxContainer:
 	camada.color = fundo
 	camada.z_index = 5  # acima da carta levantada da mão
 	add_child(camada)
+	if tutorial != null:  # o botão de sair continua à mão por cima das janelas
+		tutorial.visible = false
+		botao_menu.move_to_front()
+		botao_menu.z_index = 6
 	gire.move_to_front()
 	_por_tela_cheia()
 	camada.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

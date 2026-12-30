@@ -25,10 +25,14 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/rede.gd` e `scripts/visao.gd`: multijogador. A conexão com o servidor das salas e o que cada pessoa pode ver.
 - `servidor/servidor.js`: servidor das salas. Liga os jogadores, guarda uma cópia da partida e entrega a versão de navegador. `node servidor/servidor.js` abre em `http://127.0.0.1:8060`.
 - `scripts/retratos.gd` e `scripts/brilho.gd`: deixam as cartas leves no celular. Cada carta é pintada uma vez só, em uma folha; o brilho azul é animado pela placa de vídeo. Não volte a desenhar isso a cada quadro.
+- `pagina.html`: a página do navegador, com a tela de carregamento. Ela só sai quando `scripts/main.gd` avisa que as cartas estão prontas. Os textos são as chaves `PAGINA_` de `idiomas/`, colocadas por `testes/gerar.js`.
+- `abertura.png`: imagem que aparece enquanto o programa de Windows abre.
 - `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela, as contas ficam desligadas, como hoje na internet. O botão da conta fica cinza, com "em breve", enquanto `em_breve` for `true` em `scripts/conta.gd`.
 - `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
+- `scripts/tutorial.gd`: roteiro dos dois tutoriais interativos (cartas, dados e jogadas da Bia já combinados), o balão e a seta. Se mudar `scripts/numeros.gd`, rode `testes/teste_tutorial.tscn`: os dados do roteiro contam com os custos atuais.
+- `scripts/qr.gd`: desenha o QR Code da sala.
 - `scripts/robo.gd`: decisões dos adversários do computador.
-- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
+- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`), do tutorial (`teste_tutorial.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
 - `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
 - Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
 - `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` antes do commit.
@@ -72,6 +76,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Multijogador: a sala é identificada por um código curto, de letras e números. Nunca mostrar endereço IP.
 - Qualquer aparelho pode criar uma sala, inclusive o navegador.
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
+- O código da sala pode ser selecionado, e um botão ao lado copia.
+- Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
+- Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical".
+- Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto".
 - Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
 - Jogo em segundo plano só conta como queda depois de 1 minuto.
@@ -94,6 +102,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco será o Neon.
 - No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
+- Tutoriais: partidas curtas contra a Bia, com 6 lições no Clássico e 5 no Critical; só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece o tutorial sozinho.
 
 ### Proposto, ainda não confirmado
 

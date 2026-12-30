@@ -165,6 +165,19 @@ static func ler_codigo(texto: String) -> String:
 	return texto
 
 
+## O endereço que abre o jogo direto nesta sala: "wss://site/sala" vira "https://site/?sala=AB23".
+func link() -> String:
+	return "http" + servidor.trim_prefix("ws").trim_suffix("/sala") + "/?sala=" + codigo
+
+
+## O código que veio no endereço da página, ou "". Sai do endereço, para recarregar não entrar de novo.
+static func codigo_do_link() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var achado = JavaScriptBridge.eval("(()=>{try{const u=new URL(location.href),s=u.searchParams.get('sala')||'';if(s){u.searchParams.delete('sala');history.replaceState(null,'',u)}return s}catch(e){return ''}})()")
+	return str(achado) if achado != null else ""
+
+
 # --- Conexão ---
 
 func _agora() -> float:

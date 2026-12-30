@@ -9,6 +9,8 @@ const COLUNAS := 10
 const TOTAL := 55  # 13 de cada cor, os 2 coringas e o verso
 const CASA := CartaVisual.TAMANHO + Vector2(4, 4)  # uma sobra em volta, para uma carta não manchar a outra
 
+signal pronta  # as cartas já podem aparecer
+
 static var folha: Texture2D = null  # sem folha, a carta se desenha sozinha
 static var medida := Vector2.ONE
 
@@ -40,7 +42,6 @@ func _conferir() -> void:
 	var nova := clampf(ceilf(get_viewport().get_final_transform().get_scale().x * 1.25 * 4) / 4, 1.0, 3.0)
 	if nova == nitidez:
 		return
-	nitidez = nova
 	var janela := SubViewport.new()
 	var linhas := ceili(float(TOTAL) / COLUNAS)
 	janela.size = Vector2i(CASA * Vector2(COLUNAS, linhas) * nova)
@@ -65,15 +66,22 @@ func _conferir() -> void:
 	await RenderingServer.frame_post_draw
 	if este != pedido or not is_inside_tree():
 		janela.queue_free()
-		nitidez = 0.0 if minha == null else nitidez
 		return
+	nitidez = nova
 	folha = janela.get_texture()
 	medida = CASA * Vector2(COLUNAS, linhas)
 	for molde in janela.get_children():
 		molde.queue_free()
-	if minha != null:
-		minha.queue_free()
+	var velha := minha
 	minha = janela
+	# As cartas na tela ainda copiam da folha velha. Ela só pode sair depois que todas mudarem
+	# para a nova: sem a folha, a carta fica branca.
+	get_tree().call_group("cartas", "queue_redraw")
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(velha):
+		velha.queue_free()
+	pronta.emit()
 
 
 static func _carta(i: int) -> Carta:
