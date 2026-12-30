@@ -811,7 +811,8 @@ func _mostrar_eventos() -> void:
 			dado.create_tween().tween_property(dado, "giro", 0.0, 0.6).from(-PI * regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if jogador >= 0 and nome != "DRAW" and not resposta:
 			_sacudir(jogador, _espera_do_dado() if nome == "KO" else chegada)
-		efeitos.avisar(nome, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else chegada)
+		var titulo := "+%d" % evento[2] if nome == "+2" else nome  # em uma pilha, o total: +4, +6...
+		efeitos.avisar(titulo, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else chegada)
 	eventos.clear()
 
 

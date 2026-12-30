@@ -71,7 +71,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O jogo avisa sozinho quando alguém fica com 1 carta. Esse aviso não usa a palavra Critical, para não confundir com o dado.
 - Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
-- Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2, +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
+- Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
 - Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada espera tudo aparecer.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
 - No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua energia paga. As outras que servem ficam com o contorno dourado.

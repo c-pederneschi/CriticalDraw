@@ -331,7 +331,7 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | :--- | :--- |
 | DRAW | O jogo compra por você |
 | LAST CARD | Alguém fica com 1 carta. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
-| +2, +4, BLOCK, REVERSE | A carta é jogada. No Critical, BLOCK e REVERSE também aparecem nas respostas. |
+| +2, +4, BLOCK, REVERSE | A carta é jogada. Em uma pilha de +2, o aviso mostra o total: +4, +6, +8... No Critical, BLOCK e REVERSE também aparecem nas respostas. |
 | BREAK | Critical: um escudo é quebrado |
 | KO | Critical: alguém é eliminado |
 | SUCESSO | Critical: o dado tirou 20 |

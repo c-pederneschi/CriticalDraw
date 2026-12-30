@@ -246,6 +246,14 @@ func _testar_avisos() -> void:
 		await _esperar(0.5)
 	await _esperar(tela.Ritmo.JOGAR + tela.Ritmo.ENTRAR + tela.Ritmo.LER + tela.Ritmo.SAIR)
 	_conferir(_textos().is_empty(), "os avisos somem sozinhos")
+	var mais_dois := Carta.new(0, Carta.Tipo.MAIS_DOIS, 3)
+	await _preparar([mais_dois, _num(0, 1), _num(0, 2)])
+	tela.regras.maos[1] = [_num(1, 1), _num(1, 2)]
+	tela.regras.acumulado = 4  # já havia dois +2 na mesa
+	_clicar(_meio(mais_dois))
+	await _quadros()
+	_conferir(_textos() == ["+6"], "na pilha de +2, o aviso mostra o total: %s" % [_textos()])
+	await _esperar(0.5)
 	await _preparar([_num(1, 2), _num(2, 3)])
 	tela._seguir()
 	await _quadros()
