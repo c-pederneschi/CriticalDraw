@@ -11,6 +11,7 @@ const TAMANHO := 16
 const DEMORA := 5.0
 const MOTIVOS := ["NOME_RUIM", "NOME_USADO", "NAO_ACHEI", "MUITAS", "DESLIGADO"]
 
+var em_breve := true  # troque para false quando as contas abrirem para todos
 var servidor := ""  # endereço das salas, como em rede.gd
 var arquivo := "user://conta.cfg"
 var nome := ""  # vazio: convidado

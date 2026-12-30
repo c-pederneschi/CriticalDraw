@@ -33,6 +33,9 @@ func _ready() -> void:
 	await _testar_volta_do_dono()
 	await _testar_tempo_esgotado()
 	await _testar_partidas_inteiras()
+	await _testar_mesa()
+	await _testar_sala_cheia()
+	await _testar_mesa_que_cria()
 	await _testar_saida_do_dono()
 	print("REDE: %d certos, %d falhas" % [certos, falhas])
 	get_tree().quit(0 if falhas == 0 else 1)
@@ -238,6 +241,71 @@ func _testar_ajustes() -> void:
 	caio.camada.pronto.emit()
 	_conferir(await _ate(func(): return caio.regras != null), "a partida começa")
 	_conferir(caio.regras.modo == Regras.CRITICAL and caio.regras.maos.size() == 2 and not caio.regras.alvo_livre and caio.regras.ajudar_outros and caio.regras.ajuste_custo == 2 and juiz.regras.ajuste_custo == 2, "com as configurações escolhidas")
+
+
+## Um convidado vira a mesa: só mostra o jogo, e o lugar dele fica para outra pessoa.
+func _testar_mesa() -> void:
+	await _reunir(Regras.CRITICAL, 3)  # 4 jogadores e a mesa: o caso mais cheio
+	bia.camada.virar_mesa.emit(true)
+	_conferir(await _ate(func(): return caio.rede.mesas() == [1] and juiz.rede.pessoas.size() == 5 and juiz.rede.vagas() == 4), "a mesa ganha um lugar extra")
+	_conferir(not caio.camada.botao_mesa.disabled and not bia.camada.botao_mesa.disabled and bia.camada.sou_mesa, "cabe mais de uma mesa")
+	bia.camada.virar_mesa.emit(false)
+	_conferir(await _ate(func(): return caio.rede.mesas().is_empty() and juiz.rede.pessoas.size() == 4), "dá para voltar a jogar")
+	bia.camada.virar_mesa.emit(true)
+	await _ate(func(): return caio.rede.mesas() == [1])
+	juiz.pausa = 30.0
+	await _prontos()
+	_conferir(await _ate(func(): return bia.regras != null and caio.regras != null), "a partida começa com a mesa")
+	_conferir(bia._sou_mesa() and bia.regras.maos.map(func(m): return m.size()) == [0, 7, 7, 7, 7], "a mesa não tem cartas e vê quantas os outros têm")
+	_conferir(range(1, 5).all(func(j): return bia.regras.maos[j].all(func(c): return c == null)), "e não recebe as cartas de ninguém")
+	_conferir(bia.linha_adversarios.get_child_count() == 4 and not bia.placa_voce.visible and not bia.mao.visible, "a mesa mostra todos os jogadores")
+	_conferir(caio.linha_adversarios.get_child_count() == 3 and juiz.linha_adversarios.get_child_count() == 3, "os outros não veem a mesa como adversário")
+	_conferir(caio._nesta_linha().map(func(j): return caio.regras.nomes[j]).has("Duda"), "o computador ocupa o lugar vazio")
+	juiz.pausa = 0.02
+	await get_tree().create_timer(0.5).timeout
+	bia._abrir_menu()
+	_conferir(await _ate(func(): return not juiz.rede.pessoa(1)) and juiz.regras.vencedor < 0 and juiz.regras.mesas == [1], "a partida continua sem a mesa")
+
+
+## 8 jogadores e duas mesas, uma delas de quem criou: o maior caso dos testes.
+func _testar_sala_cheia() -> void:
+	await _reunir(Regras.CRITICAL, 7)
+	juiz.camada.virar_mesa.emit(true)
+	bia.camada.virar_mesa.emit(true)
+	_conferir(await _ate(func(): return caio.rede.mesas() == [0, 1] and caio.rede.vagas() == 8 and caio.rede.pessoas.size() == 10), "8 lugares e duas mesas")
+	juiz.pausa = 30.0
+	await _prontos()
+	_conferir(juiz._sou_mesa() and bia._sou_mesa() and not caio._sou_mesa(), "as duas mesas só mostram")
+	_conferir(juiz.linha_adversarios.get_child_count() == 8 and bia.linha_adversarios.get_child_count() == 8 and caio.linha_adversarios.get_child_count() == 7, "todos os jogadores aparecem, e as mesas não")
+	_conferir(juiz.regras.vez == 2 and juiz.regras.jogadores() == 8, "a vez começa em quem joga")
+	_conferir(bia.regras.maos.slice(1).all(func(m): return m.all(func(c): return c == null)), "nenhuma mesa recebe cartas")
+	var nomes: Array = caio.regras.nomes.duplicate()
+	nomes.sort()
+	_conferir(range(1, 10).all(func(i): return nomes.count(nomes[i]) == 1 or nomes[i] == juiz.Idiomas.texto("MESA")), "nomes diferentes: %s" % [nomes])
+	_conferir(juiz.regras.maos.map(func(m): return m.size()).reduce(func(a, b): return a + b) >= 56, "todos recebem cartas")
+	juiz.pausa = 0.02
+
+
+## A TV cria a sala: é o juiz e também a mesa.
+func _testar_mesa_que_cria() -> void:
+	await _reunir(Regras.CLASSICO, 1 + 1)
+	juiz.camada.virar_mesa.emit(true)
+	await _ate(func(): return caio.rede.mesas() == [0])
+	juiz.camada._mudar_total(-1)
+	_conferir(await _ate(func(): return caio.rede.vagas() == 2 and caio.rede.pessoas.size() == 3), "a mesa não conta no número de jogadores")
+	for tela in [bia, caio]:
+		tela.automatico = false
+	await _prontos()
+	_conferir(juiz._sou_mesa() and juiz.regras.maos[0].is_empty() and juiz.regras.vez == 1 and juiz.aguardando in [-1, 1], "quem criou só mostra, e o primeiro convidado começa")
+	_conferir(bia._minha_vez() or bia.comprando or juiz.regras.vez != 1, "o convidado joga")
+	_conferir(bia.regras.nomes[1] == juiz.Idiomas.texto("JOGADOR_NUMERO", {"total": 2}), "os nomes não contam a mesa")
+	await _arrumar([[], [_num(0, 5)], [_num(0, 7), _num(0, 8)]], 1, _num(0, 1))
+	bia._clicar_carta(bia.regras.maos[0][0])
+	_conferir(await _ate(func(): return juiz.regras.vencedor == 1 and caio.regras.vencedor == 2), "a partida termina")
+	_conferir(await _ate(func(): return juiz.camada != null and caio.camada != null), "a mesa mostra o fim")
+	for tela in [juiz, bia, caio]:
+		tela._jogar_outra()
+	_conferir(await _ate(func(): return juiz.regras != null and juiz.regras.vencedor < 0 and juiz._sou_mesa() and caio.regras != null and caio.regras.vencedor < 0), "outra partida, com a mesma mesa")
 
 
 func _testar_segredo_e_jogada() -> void:

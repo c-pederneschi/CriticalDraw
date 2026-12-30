@@ -217,7 +217,7 @@ func _testar_destaques() -> void:
 	var vistos := []
 	mesa.destaque.connect(func(nome, jogador, _total): vistos.append([nome, jogador]))
 	mesa.jogar(bloqueio)
-	_conferir(vistos == [["CRITICAL", 0], ["BLOCK", 1]], "1 carta na mão avisa CRITICAL")
+	_conferir(vistos == [["LAST CARD", 0], ["BLOCK", 1]], "1 carta na mão avisa LAST CARD")
 	mesa.jogar(ultima)
 	_conferir(mesa.vencedor == 0 and vistos.size() == 2, "a carta da vitória não repete avisos")
 
@@ -496,6 +496,43 @@ func _testar_dado_da_vez() -> void:
 		r.ajuste_custo = caso[0]
 		_conferir(r.custo(_num(VERMELHO, 9)) == caso[1] and r.custo(Carta.new(AZUL, Carta.Tipo.MAIS_DOIS)) == caso[2], "ajuste %d: custa %d e %d" % caso)
 	r.ajuste_custo = 0
+	# A mesa ocupa um lugar, mas não joga: ninguém passa a vez para ela nem a ataca.
+	for modo in [Regras.CLASSICO, Regras.CRITICAL]:
+		for lugar in 3:
+			var terminou := 0
+			for i in 40:
+				var p := Regras.new()
+				p.modo = modo
+				p.mesas = [lugar]
+				p.iniciar(3, i)
+				var limite := 3000
+				var fora: bool = p.maos[lugar].is_empty()
+				while p.vencedor < 0 and limite > 0:
+					fora = fora and p.vez != lugar and p.maos[lugar].is_empty()
+					Robo.jogar(p)
+					limite -= 1
+				terminou += int(fora and p.vencedor >= 0 and p.vencedor != lugar)
+			_conferir(terminou == 40, "%s com a mesa no lugar %d" % [modo, lugar])
+	r = Regras.new()
+	r.modo = Regras.CRITICAL
+	r.mesas = [2]
+	r.iniciar(4, 1)
+	_conferir(r.jogadores() == 3 and r.vivos() == [0, 1, 3] and not r.alvos(_num(VERMELHO, 1)).has(2) and not r.alvos(_num(VERDE, 1)).has(2), "a mesa não pode ser alvo")
+	# 8 jogadores e duas mesas: a partida sempre acaba, e nenhuma carta some.
+	for modo in [Regras.CLASSICO, Regras.CRITICAL]:
+		var boas := 0
+		for i in 30:
+			var p := Regras.new()
+			p.modo = modo
+			p.mesas = [0, 5]
+			p.iniciar(10, i)
+			var limite := 6000
+			while p.vencedor < 0 and limite > 0:
+				Robo.jogar(p)
+				limite -= 1
+			var cartas: int = p.monte.size() + p.descarte.size() + p.maos.reduce(func(soma, m): return soma + m.size(), 0)
+			boas += int(p.vencedor >= 0 and not p.mesas.has(p.vencedor) and cartas == 108)
+		_conferir(boas == 30, "%s com 8 jogadores e duas mesas: %d" % [modo, boas])
 	var classico := _mesa(2, [_num(VERMELHO, 1), _num(AZUL, 1)])
 	classico.rolar_sozinho = false
 	classico.jogar(classico.maos[0][0])

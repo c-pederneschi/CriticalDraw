@@ -249,6 +249,8 @@ Partidas de 2 jogadores que terminam por eliminação. O resto termina com algu�
 | 40 | 25% | 38% |
 | 60 | 9% | 15% |
 
+Em 150 partidas simuladas do Critical, cada pessoa joga cerca de 12 vezes com 4 jogadores e 9 com 8. A partida inteira passa de 47 para 71 jogadas, e a espera pela sua vez mais que dobra.
+
 Com 4 jogadores, eliminar todos é raro: 23% a 37% com 20 de vida, e 2% a 5% com 40.
 
 São estimativas: 8 mil partidas por caso, com jogadores simples do computador. Verdes e amarelas também usaram D20 + número, todos começaram com energia para 1 efeito e sem escudo, e os efeitos novos das cartas de ação ficaram de fora. A energia ganha a cada vez também não entrou.
@@ -328,7 +330,7 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | Aviso | Quando aparece |
 | :--- | :--- |
 | DRAW | O jogo compra por você |
-| CRITICAL | Alguém fica com 1 carta |
+| LAST CARD | Alguém fica com 1 carta. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
 | +2, +4, BLOCK, REVERSE | A carta é jogada. No Critical, BLOCK e REVERSE também aparecem nas respostas. |
 | BREAK | Critical: um escudo é quebrado |
 | KO | Critical: alguém é eliminado |
@@ -351,7 +353,8 @@ Protótipo em teste. Funciona nos dois modos.
 
 - ✅ **Criar sala:** qualquer aparelho pode criar, inclusive o navegador.
 - ✅ **Configurações da sala:** a sala abre direto, com o padrão. Só quem criou vê o botão de mudar, e ele trava quando essa pessoa marca "Pronto". Todos veem as configurações.
-- **Conta opcional:** criar, entrar, sair e excluir, com uma chave única. Quem não quer joga como convidado. Está em teste só no computador do autor; os detalhes estão em `Plano de contas e ranking.md`.
+- **Conta opcional:** criar, entrar, sair e excluir, com uma chave única. Quem não quer joga como convidado. Por enquanto, o botão fica cinza no menu, com "Contas: em breve"; os detalhes estão em `Plano de contas e ranking.md`.
+- ✅ **Tamanho da sala:** de 2 a 8 jogadores, mudado nas configurações. Contra o computador, continua de 1 a 3 adversários.
 - **Padrão da sala:** Critical, 4 lugares, "Alvo livre" e "Ajudar outros" ligados.
 - **Mudança nas configurações:** desmarca o "Pronto" de todos, para ninguém começar sem saber. Não dá para ter menos lugares do que pessoas.
 - ✅ **Código da sala:** 4 letras e números, como AB23. Ninguém precisa saber endereços.
@@ -374,22 +377,24 @@ Protótipo em teste. Funciona nos dois modos.
 
 **Falta:** testar com dois aparelhos e com um celular.
 
-### Tela "mesa" no multijogador 💡
+### Tela "mesa" no multijogador ✅
 
-Ideia do autor, em avaliação. Uma instância do jogo vira a "mesa" na tela principal e mostra as barras, a ordem e as cartas jogadas. Cada celular mostra só a mão do seu jogador.
+Um aparelho pode ser só a mesa, como uma TV ou um computador. Ele mostra as barras, a ordem e as cartas jogadas, e cada pessoa joga no próprio aparelho.
 
-**Avaliação:** é possível. A conexão do protótipo serve de base, mas a tela "mesa" ainda não foi feita.
+- ✅ **Como ligar:** na sala de espera, marcar "Só assistir (mesa)". Vale para qualquer pessoa, inclusive quem criou a sala.
+- ✅ **Mais de uma mesa:** cabem até 4 por sala, em lugares extras. Elas não contam nos 2 a 8 jogadores.
+- **Pronto:** a mesa também marca. Depois disso, não dá para mudar. Mesa e 1 pessoa já bastam para começar. Só com mesas, a partida não começa.
+- **Voltar a jogar:** é só desmarcar, se ainda houver um lugar livre.
+- **Cartas em segredo:** a tela da mesa mostra só quantas cartas cada um tem.
+- **Se a mesa sair:** a partida continua. Se foi ela que criou a sala, a sala fecha.
 
-- **Conexão:** a mesa e os celulares usam o mesmo servidor das salas.
-- **Cartas em segredo:** a mesa guarda tudo e manda a cada celular só a mão dele.
-- **Versão de navegador:** também pode ser a mesa.
-- **Sem tela grande:** convém ter também um modo em que cada celular mostra a mão e uma mesa pequena.
-- **Risco:** celular que bloqueia a tela no meio da partida. Os 5 minutos para voltar ajudam.
-- **Montagem:** as versões com rede não podem sair do Pagespool. Será preciso usar o Godot instalado no computador.
-
-Ordem sugerida: testar o protótipo com dois aparelhos no Wi-Fi, depois um celular, depois a tela "mesa".
+**Falta:** testar com uma TV e celulares de verdade.
 
 ---
+
+### Arte desenhada à mão 💡
+
+No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em código: cartas, dados, avisos e mesa. Os menus devem continuar como estão. Os modelos e o guia ficam em `desenhos/`.
 
 ## 7. O que falta decidir ❓
 
@@ -402,10 +407,9 @@ Ordem sugerida: testar o protótipo com dois aparelhos no Wi-Fi, depois um celul
 
 **Partida**
 
-5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4?
+5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou mais?
 6. Os heróis entram no jogo? Quais?
-7. O multijogador terá uma tela "mesa"? Ver a seção 6.
-8. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
+7. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
 
 ---
 

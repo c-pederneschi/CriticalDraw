@@ -206,8 +206,8 @@ func _testar_avisos() -> void:
 		[Carta.Tipo.BLOQUEIO, 2, ["BLOCK"]],
 		[Carta.Tipo.INVERTER, 2, ["REVERSE"]],
 		[Carta.Tipo.MAIS_QUATRO, 2, ["+4"]],
-		[Carta.Tipo.NUMERO, 1, ["CRITICAL"]],
-		[Carta.Tipo.MAIS_DOIS, 1, ["CRITICAL", "+2"]],
+		[Carta.Tipo.NUMERO, 1, ["LAST CARD"]],
+		[Carta.Tipo.MAIS_DOIS, 1, ["LAST CARD", "+2"]],
 	]:
 		var carta := Carta.new(4 if caso[0] == Carta.Tipo.MAIS_QUATRO else 0, caso[0], 3)
 		var cartas := [carta]
@@ -234,7 +234,7 @@ func _testar_avisos() -> void:
 	tela.regras.jogar(tela.regras.maos[1][0])
 	tela._seguir()
 	await _quadros()
-	_conferir(_textos() == ["CRITICAL"] and tela.efeitos.avisos[0].detalhe == "Bia está com 1 carta!", "avisa quando o adversário fica com 1 carta")
+	_conferir(_textos() == ["LAST CARD"] and tela.efeitos.avisos[0].detalhe == "Bia está com 1 carta!", "avisa quando o adversário fica com 1 carta")
 	await _preparar([_num(0, 1)])
 	_clicar(_meio(tela.mao.visuais[0].carta))
 	await _esperar(tela.Ritmo.FIM + 0.4)
@@ -594,6 +594,26 @@ func _testar_fim_critical() -> void:
 
 ## Em cada idioma, as janelas do Critical cabem na tela sem cobrir a mão.
 func _testar_idiomas_critical() -> void:
+	# 8 jogadores com os nomes mais largos: tudo cabe, e nada cobre nada.
+	for total in [4, 5, 7]:
+		await _preparar_critical(_vinte_cartas(), total)
+		tela.regras.nomes = range(total + 1).map(func(_i): return "WWWWWWWWWWWW")
+		tela.regras.energia[0] = 40
+		tela.tela_cheia.jeito = "ensina"
+		tela._atualizar()
+		await _quadros()
+		var paineis: Array = tela.linha_adversarios.get_children()
+		_conferir(paineis.size() == total and paineis.all(func(p): return Rect2(0, 0, tela.size.x, 148).encloses(p.get_global_rect())), "%d painéis cabem em cima: %s" % [total, paineis[-1].get_global_rect()])
+		for no in paineis + tela.mao.get_children() + [tela.info, tela.placa_voce, tela.tela_cheia]:
+			_conferir(not no.get_global_rect().intersects(tela.botao_menu.get_global_rect()), "%d painéis: o Desistir não cobre nada" % total)
+		_conferir([1, total].all(func(j): return absf(tela._assento(j).x - paineis[j - 1].get_rect().get_center().x) < 2), "%d painéis: os avisos apontam para o painel certo" % total)
+		for carta in [_num(0, 7), _num(2, 3)]:
+			tela.regras.maos[0].append(carta)
+			tela._oferecer_efeito(carta, 0)
+			await _conferir_janela("%d alvos" % total)
+			_conferir(_botoes().all(func(b): return b.size.x <= 260), "%d alvos: os botões cabem" % total)
+			tela._voltar()
+		tela.tela_cheia.jeito = ""
 	for codigo in tela.Idiomas.lista:
 		TranslationServer.set_locale(codigo)
 		var cartas := _vinte_cartas()

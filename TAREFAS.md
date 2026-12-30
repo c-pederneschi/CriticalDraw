@@ -35,7 +35,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Animações mais lentas e em ordem: carta, aviso ou dado, e depois as barras.
 - [x] Um número ao lado de cada jogador mostra compras, dano, cura, escudo e energia.
 - [x] Sucesso no 20 (dado dourado) e Falha no 1 (dado rachado).
-- [x] Conta opcional com chave única: criar, entrar, sair e excluir, só neste computador.
+- [x] Conta opcional com chave única: criar, entrar, sair e excluir, só neste computador. Na tela inicial, o botão fica cinza, com "em breve".
 - [x] Barra "Custo de mana" antes da partida, sozinho e na sala, de -3 a +3.
 - [x] Um D20 no começo da vez recupera a energia, com o dado ao lado do jogador.
 - [x] Brilho azul nas cartas que dá para jogar com efeito.
@@ -81,5 +81,17 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Publicar no Render: `https://criticaldraw.onrender.com`.
 - [x] Pôr o endereço do Render na versão de Windows.
 - [x] Botão de tela cheia no navegador.
+- [x] Opção "Só assistir (mesa)" na sala de espera.
+- [x] Salas de até 8 jogadores.
+- [x] Mais de uma mesa por sala, até 4.
+- [x] Arrastar as cartas sem travar na versão de navegador.
+- [ ] Conferir o arrastar em um celular de verdade.
+- [ ] Testar a mesa com uma TV e celulares.
 - [ ] Testar com dois aparelhos diferentes.
 - [ ] Testar em um celular.
+
+### Arte desenhada à mão
+
+- [x] Exportar em PNG tudo o que o jogo desenha, com um guia em `desenhos/`.
+- [ ] Desenhar as imagens novas.
+- [ ] Fazer o jogo usar as imagens de `desenhos/prontos/`.

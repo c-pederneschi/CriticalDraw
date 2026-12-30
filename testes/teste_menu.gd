@@ -353,6 +353,9 @@ func _testar_conta() -> void:
 	if not Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("servidor=")):
 		return
 	var conta = tela.conta
+	_conferir(_botao("CONTA").disabled and _botao("CONTA").text == Idiomas.texto("CONTA_EM_BREVE"), "por enquanto, a conta fica cinza")
+	conta.em_breve = false
+	await _reabrir_menu()
 	var nome := "T%d" % (randi() % 100000000)
 	_conferir(_botao("CONTA").text == Idiomas.texto("CONTA_CONVIDADO"), "sem conta, é convidado")
 	await _clicar("CONTA")
@@ -406,6 +409,7 @@ func _testar_conta() -> void:
 	_conferir(conta.ligada(), "sem servidor, a conta continua no aparelho")
 	conta.servidor = certo
 	conta.sair()
+	conta.em_breve = true
 	await _reabrir_menu()
 
 
@@ -492,12 +496,14 @@ func _testar_tamanhos() -> void:
 	cheia.conectada = true
 	cheia.dono = true
 	cheia.pessoas = [{"nome": "WWWWWWWWWWWW", "pronto": false, "falta": -1}, {"nome": "MMMMMMMMMMMM", "pronto": true, "falta": -1}, {"nome": "", "pronto": false, "falta": 200}, null]
+	cheia.pessoas.append({"nome": "WWWWWWWWWWWW", "pronto": false, "falta": 200, "mesa": true})
 	cheia.ajustes = {"modo": "critical", "alvo_livre": false, "ajudar_outros": false}
 	tela.camada.mostrar_conexao("MENU_REDE_SEM_SERVIDOR")
 	tela.camada._escolher_modo("critical")  # com as opções, é a tela mais cheia
 	for codigo in Idiomas.lista:
 		TranslationServer.set_locale(codigo)
 		tela.camada.mostrar_sala(cheia)
+		await _conferir_sala_maior(cheia, codigo)
 		for nome in tela.camada.telas:
 			tela.camada._mostrar(nome)
 			await _quadros()
@@ -508,6 +514,24 @@ func _testar_tamanhos() -> void:
 	tela.conta.chave = ""
 	tela.camada._mostrar("inicio")
 	await _quadros()
+
+
+## De 5 a 12 cartões na sala de espera, com os nomes mais largos.
+func _conferir_sala_maior(cheia: Node, codigo: String) -> void:
+	var poucas: Array = cheia.pessoas
+	for lugares in [[8, 0], [8, 1], [8, 4]]:
+		cheia.pessoas = []
+		for i in lugares[0]:
+			cheia.pessoas.append({"nome": "WWWWWWWWWWWW", "pronto": i % 2 == 0, "falta": 200 if i == 3 else -1} if i < 7 else null)
+		for i in lugares[1]:
+			cheia.pessoas.append({"nome": "WWWWWWWWWWWW", "pronto": false, "falta": 200, "mesa": true})
+		tela.camada.mostrar_sala(cheia)
+		tela.camada._mostrar("sala")
+		await _quadros()
+		var coube: bool = await _ate(func() -> bool: return _fora_do_lugar("sala") == "")
+		_conferir(coube, "sala com %s em %s: %s" % [lugares, codigo, _fora_do_lugar("sala")])
+	cheia.pessoas = poucas
+	tela.camada.mostrar_sala(cheia)
 
 
 ## O primeiro problema da tela, ou "" quando tudo cabe.

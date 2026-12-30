@@ -87,6 +87,32 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir(await nome(a,'ana maria',1)==='ana maria 2','apelido repetido ganha um número');
 		conferir((await nome(a,'x'.repeat(5000),1)).length===12&&await nome(a,{},1)==='','apelido grande ou inválido não atrapalha');
 	}
+	{ // mesa
+		const {codigo,c:[j,a,b]}=await sala(3,3);const mesa=async(x,valor)=>{x.f({t:'mesa',valor});await dormir(70);return j.u('sala').pessoas;};
+		let p=await mesa(a,true);conferir(p.length===4&&p[1].mesa&&p[3]===null,'a mesa libera o lugar de jogar');
+		p=await mesa(b,true);conferir(p.length===5&&p[2].mesa,'cabe mais de uma mesa');p=await mesa(b,false);conferir(p.length===4&&!p[2].mesa,'e dá para desfazer');
+		const d=await novo();d.f({t:'entrar',codigo,versao:1});conferir((await d.espera('dentro')).lugar===3,'outra pessoa ocupa o lugar');
+		p=await mesa(a,false);conferir(p[1].mesa,'sem lugar livre, continua mesa');
+		const e=await novo();e.f({t:'entrar',codigo,versao:1});conferir((await e.espera('recusa')).motivo==='CHEIA','com a mesa, a sala enche no mesmo número');
+		a.w.close();conferir(await ate(()=>j.u('sala').pessoas.length===3)&&await ate(()=>b.u('dentro').lugar===1),'a mesa sai e o lugar extra some');
+		j.f({t:'ajustar',vagas:4,ajustes:{}});await dormir(70);
+		p=await mesa(j,true);conferir(p.length===5&&p[0].mesa,'quem criou pode ser a mesa');
+		j.f({t:'ajustar',vagas:2,ajustes:{a:1}});await dormir(70);p=j.u('sala').pessoas;conferir(p.length===3&&p.every(x=>x),'mudar o total não conta a mesa');
+		await prontos([j,b]);d.f({t:'pronto',valor:true});await ate(()=>j.u('sala').comecou);
+		p=await mesa(j,false);conferir(p[0].mesa,'na partida, a mesa não muda');
+		d.f({t:'sair'});await dormir(70);conferir(j.u('sala').pessoas.length===3,'na partida, ninguém muda de lugar');
+		j.f({t:'fim'});await dormir(70);conferir(j.u('sala').pessoas.length===3&&j.u('sala').pessoas[0].mesa,'depois da partida, a mesa continua');
+	}
+	{ // sala grande
+		const {codigo,c}=await sala(8,8);const j=c[0];conferir(j.u('sala').pessoas.length===8&&j.u('sala').pessoas.every(x=>x),'cabem 8 jogadores');
+		const n=await novo();n.f({t:'entrar',codigo,versao:1});conferir((await n.espera('recusa')).motivo==='CHEIA','o nono não entra');
+		for(let i=0;i<5;i++){c[i].f({t:'mesa',valor:true});await dormir(40);}
+		let p=j.u('sala').pessoas;conferir(p.filter(x=>x&&x.mesa).length===4&&p.length===12,'até 4 mesas, além dos 8 lugares');
+		await prontos(c);conferir(j.u('sala').comecou,'começa com 4 mesas');
+		const m=await novo();m.f({t:'criar',vagas:9,versao:1});await dormir(60);conferir(!m.u('dentro'),'9 lugares não vale');
+		const {c:[x,y]}=await sala(2,2);for(const z of [x,y]){z.f({t:'mesa',valor:true});await dormir(40);z.f({t:'pronto',valor:true});}
+		await dormir(80);conferir(!x.u('sala').comecou,'só com mesas, não começa');
+	}
 	{ // configurações
 		const {c:[j,a,b]}=await sala(4,3);const aj=async(x,vagas,ajustes)=>{x.f({t:'ajustar',vagas,ajustes});await dormir(70);return j.u('sala');};
 		b.f({t:'pronto',valor:true});await j.espera('sala',x=>x.pessoas[2].pronto);

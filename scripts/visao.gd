@@ -5,8 +5,8 @@ extends RefCounted
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
-const COMPUTADOR := ["", "Bia", "Caio", "Duda"]
-const RESERVAS := ["", "Nina", "Léo", "Rita"]  # se uma pessoa já usa o nome do computador
+const COMPUTADOR := ["", "Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida"]
+const RESERVAS := ["", "Nina", "Léo", "Rita", "Gil", "Eva", "Davi", "Sol", "Ugo", "Malu", "Raul", "Dora"]  # se uma pessoa já usa o nome do computador
 
 
 ## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
@@ -33,9 +33,10 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"quantas": virar.call(regras.maos.map(func(mao): return mao.size())),
 		"monte": regras.monte.size(),
 		"descarte": regras.descarte.size(),
-		"mesa": regras.descarte.slice(-2).map(guardar),
+		"topo": regras.descarte.slice(-2).map(guardar),
 		"cor_ativa": regras.cor_ativa,
 		"vez": visto.call(regras.vez),
+		"mesas": regras.mesas.map(visto),
 		"sentido": regras.sentido,
 		"falta_rolar": regras.falta_rolar,
 		"comprada": regras.comprada.id if regras.comprada != null and regras.vez == eu else -1,
@@ -58,14 +59,14 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 
 ## Monta a partida do convidado. "cartas" lembra as cartas já vistas, para a tela animar as mesmas.
 static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apelidos: Array) -> void:
-	for chave in ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]:
+	for chave in ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]:
 		regras.set(chave, visao[chave])
-	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos)
+	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos, visao.mesas)
 	regras.maos = [visao.mao.map(abrir.bind(cartas))]
 	for quantas in visao.quantas.slice(1):
 		regras.maos.append(_escondidas(quantas))
 	regras.monte = _escondidas(visao.monte)
-	regras.descarte = _escondidas(visao.descarte - visao.mesa.size()) + visao.mesa.map(abrir.bind(cartas))
+	regras.descarte = _escondidas(visao.descarte - visao.topo.size()) + visao.topo.map(abrir.bind(cartas))
 	regras.comprada = cartas.get(visao.comprada)
 	regras.pendente = visao.pendente
 	if not regras.pendente.is_empty():
@@ -73,7 +74,7 @@ static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apeli
 
 
 ## A partida inteira, para o servidor guardar. Só o juiz recebe de volta.
-const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido", "dado_da_vez"]
+const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido", "dado_da_vez"]
 
 static func salvar(regras: Regras) -> Dictionary:
 	var tudo := {
@@ -105,15 +106,28 @@ static func restaurar(tudo: Dictionary, regras: Regras) -> void:
 
 
 ## Nomes na ordem de quem está no lugar "eu". Sem apelido, a pessoa é "Jogador 1".
-static func nomes(pessoas: Array, eu: int, apelidos: Array) -> Array:
+## "mesas" também são contadas a partir de "eu".
+static func nomes(pessoas: Array, eu: int, apelidos: Array, mesas := []) -> Array:
+	var lugares_das_mesas := mesas.map(func(m): return (m + eu) % pessoas.size())
 	return range(pessoas.size()).map(func(i):
 		var lugar: int = (i + eu) % pessoas.size()
+		if mesas.has(i):
+			return apelido_da_mesa(apelidos[lugar] if lugar < apelidos.size() else "")
 		if i == 0:
 			return Idiomas.texto("VOCE")
 		if pessoas[lugar]:
-			return apelido(apelidos[lugar] if lugar < apelidos.size() else "", lugar)
+			return apelido(apelidos[lugar] if lugar < apelidos.size() else "", numero(lugar, lugares_das_mesas))
 		var ocupado := apelidos.any(func(a): return a.to_lower() == COMPUTADOR[lugar].to_lower())
 		return RESERVAS[lugar] if ocupado else COMPUTADOR[lugar])
+
+
+## As mesas não contam: o primeiro que joga é sempre o jogador 0.
+static func numero(lugar: int, mesas: Array) -> int:
+	return lugar - mesas.filter(func(m): return m < lugar).size()
+
+
+static func apelido_da_mesa(nome: String) -> String:
+	return nome if nome != "" else Idiomas.texto("MESA")
 
 
 static func apelido(nome: String, lugar: int) -> String:

@@ -144,9 +144,10 @@ site.on('upgrade',(pedido,tomada)=>{
 setInterval(()=>{for(const c of [...conexoes])if(Date.now()-c.visto>SILENCIO)c.fechar();},1000).unref();
 
 // --- Salas ---
-// Cada lugar é null (vazio) ou {ficha, nome, con, pronto, ate, relogio}. O lugar 0 é de quem criou.
+// Cada lugar é null (vazio) ou {ficha, nome, con, pronto, ate, relogio, mesa}. O lugar 0 é de quem criou.
+// "mesa" é o aparelho que só mostra o jogo. O lugar dele é extra: não conta nas "vagas".
 // A ficha é o segredo que prova que é a mesma pessoa voltando.
-const MAIOR_NOME=12;
+const MAIOR_NOME=12,MAX_VAGAS=8,MAX_MESAS=4;
 // Tira o que não se vê e as chaves, que o jogo usa nas frases. Nome repetido ganha um número.
 function limparNome(sala,lugar,nome){
 	if(typeof nome!=='string')return '';
@@ -159,11 +160,11 @@ function limparNome(sala,lugar,nome){
 }
 function contar(sala){
 	const agora=Date.now();
-	const pessoas=sala.lugares.map(l=>l&&{nome:l.nome,pronto:l.pronto,falta:l.con?-1:Math.max(0,Math.ceil((l.ate-agora)/1000))});
+	const pessoas=sala.lugares.map(l=>l&&{nome:l.nome,mesa:l.mesa,pronto:l.pronto,falta:l.con?-1:Math.max(0,Math.ceil((l.ate-agora)/1000))});
 	for(const l of sala.lugares)if(l&&l.con)l.con.falar({t:'sala',comecou:sala.comecou,ajustes:sala.ajustes,pessoas});
 }
 function sentar(con,sala,lugar,ficha,nome){
-	sala.lugares[lugar]={ficha,nome:limparNome(sala,lugar,nome),con,pronto:false,ate:0,relogio:null};
+	sala.lugares[lugar]={ficha,nome:limparNome(sala,lugar,nome),con,pronto:false,ate:0,relogio:null,mesa:false};
 	con.sala=sala;con.lugar=lugar;
 	con.falar({t:'dentro',codigo:sala.codigo,lugar,ficha,comecou:sala.comecou});
 	contar(sala);
@@ -175,6 +176,7 @@ function liberar(sala,lugar){
 	if(l.con)l.con.sala=null;
 	sala.lugares[lugar]=null;
 	if(lugar===0)return fecharSala(sala);
+	arrumar(sala);
 	contar(sala);
 	conferirProntos(sala);
 }
@@ -185,10 +187,10 @@ function fecharSala(sala){
 		if(l.con){l.con.sala=null;l.con.falar({t:'fechou'});}
 	}
 }
-// Começa quando todos marcaram "Pronto". Sozinho não vale.
+// Começa quando todos marcaram "Pronto". Sozinho não vale, nem só com mesas.
 function conferirProntos(sala){
 	const gente=sala.lugares.filter(l=>l);
-	if(sala.comecou||gente.length<2||!gente.every(l=>l.con&&l.pronto))return;
+	if(sala.comecou||gente.length<2||gente.every(l=>l.mesa)||!gente.every(l=>l.con&&l.pronto))return;
 	sala.comecou=true;
 	contar(sala);
 	sala.lugares[0]?.con?.falar({t:'comecar'}); // se caiu agora, começa quando voltar
@@ -208,18 +210,31 @@ const lerAjustes=a=>a&&typeof a==='object'&&!Array.isArray(a)&&JSON.stringify(a)
 // Quem criou muda a sala enquanto não marcou "Pronto". Os outros precisam marcar de novo, já sabendo da mudança.
 function ajustar(sala,m){
 	const gente=sala.lugares.filter(l=>l),ajustes=lerAjustes(m.ajustes);
-	if(!ajustes||!Number.isInteger(m.vagas)||m.vagas<2||m.vagas>4)return;
-	const vagas=Math.max(m.vagas,gente.length);
-	if(vagas===sala.lugares.length&&JSON.stringify(ajustes)===JSON.stringify(sala.ajustes))return contar(sala);
+	if(!ajustes||!Number.isInteger(m.vagas)||m.vagas<2||m.vagas>MAX_VAGAS)return;
+	const vagas=Math.max(m.vagas,gente.filter(l=>!l.mesa).length);
+	if(vagas===sala.vagas&&JSON.stringify(ajustes)===JSON.stringify(sala.ajustes))return contar(sala);
 	// Com menos lugares, as pessoas chegam para a frente: ninguém sai da sala.
-	if(vagas<sala.lugares.length)sala.lugares=gente;
-	while(sala.lugares.length<vagas)sala.lugares.push(null);
-	sala.ajustes=ajustes;
+	if(vagas<sala.vagas)sala.lugares=gente;
+	sala.vagas=vagas;sala.ajustes=ajustes;
+	for(const l of gente)l.pronto=false;
+	arrumar(sala);
+	contar(sala);
+}
+// Na sala de espera, sobram lugares vazios ou faltam quando alguém vira mesa, deixa de ser ou sai.
+// Na partida nada muda de lugar.
+function arrumar(sala){
+	if(sala.comecou)return;
+	const total=sala.vagas+sala.lugares.filter(l=>l&&l.mesa).length;
+	while(sala.lugares.length<total)sala.lugares.push(null);
+	while(sala.lugares.length>total&&sala.lugares.includes(null))sala.lugares.splice(sala.lugares.lastIndexOf(null),1);
 	sala.lugares.forEach((l,i)=>{
-		if(!l)return;
-		l.pronto=false;
-		if(l.con&&l.con.lugar!==i){l.con.lugar=i;l.con.falar({t:'dentro',codigo:sala.codigo,lugar:i,ficha:l.ficha,comecou:false});}
+		if(l&&l.con&&l.con.lugar!==i){l.con.lugar=i;l.con.falar({t:'dentro',codigo:sala.codigo,lugar:i,ficha:l.ficha,comecou:false});}
 	});
+}
+function virarMesa(sala,lugar,valor){
+	const eu=sala.lugares[lugar],jogando=sala.lugares.filter(l=>l&&!l.mesa).length;
+	// Para voltar a jogar, precisa haver um lugar livre.
+	if(eu.mesa!==valor&&(valor?sala.lugares.filter(l=>l&&l.mesa).length<MAX_MESAS:jogando<sala.vagas)){eu.mesa=valor;arrumar(sala);}
 	contar(sala);
 }
 const recusar=(con,motivo)=>con.falar({t:'recusa',motivo});
@@ -227,11 +242,11 @@ function atender(con,m){
 	const sala=con.sala;
 	if(m.t==='oi')return con.falar({t:'oi'});
 	if(m.t==='criar'){
-		if(sala||!Number.isInteger(m.vagas)||m.vagas<2||m.vagas>4)return;
+		if(sala||!Number.isInteger(m.vagas)||m.vagas<2||m.vagas>MAX_VAGAS)return;
 		if(salas.size>=MAX_SALAS||[...salas.values()].filter(s=>s.ip===con.ip).length>=SALAS_POR_IP)return recusar(con,'LOTADO');
 		let codigo;
 		do codigo=Array.from({length:4},()=>LETRAS[crypto.randomInt(LETRAS.length)]).join('');while(salas.has(codigo));
-		const nova={codigo,ip:con.ip,versao:m.versao,comecou:false,ajustes:lerAjustes(m.ajustes)||{},lugares:Array(m.vagas).fill(null),guardada:null};
+		const nova={codigo,ip:con.ip,versao:m.versao,comecou:false,vagas:m.vagas,ajustes:lerAjustes(m.ajustes)||{},lugares:Array(m.vagas).fill(null),guardada:null};
 		salas.set(codigo,nova);
 		return sentar(con,nova,0,crypto.randomBytes(16).toString('hex'),m.nome);
 	}
@@ -264,6 +279,7 @@ function atender(con,m){
 	if(m.t==='sair')return liberar(sala,con.lugar);
 	if(m.t==='ajustar'&&con.lugar===0&&!sala.comecou&&!sala.lugares[0].pronto)return ajustar(sala,m);
 	if(m.t==='nome'&&!sala.comecou){sala.lugares[con.lugar].nome=limparNome(sala,con.lugar,m.valor);return contar(sala);}
+	if(m.t==='mesa'&&!sala.comecou&&!sala.lugares[con.lugar].pronto)return virarMesa(sala,con.lugar,m.valor===true);
 	if(m.t==='pronto'&&!sala.comecou){sala.lugares[con.lugar].pronto=m.valor===true;contar(sala);return conferirProntos(sala);}
 	// Fim da partida: todos voltam a marcar "Pronto", e quem estava fora perde o lugar.
 	if(m.t==='fim'&&con.lugar===0&&sala.comecou){
@@ -273,6 +289,7 @@ function atender(con,m){
 			l.pronto=false;
 			if(!l.con&&i){clearTimeout(l.relogio);sala.lugares[i]=null;}
 		});
+		arrumar(sala);
 		contar(sala);
 	}
 }

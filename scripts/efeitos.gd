@@ -6,6 +6,7 @@ const Ritmo := preload("res://scripts/ritmo.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const LINHA := 112.0  # distância entre avisos que aparecem juntos
 
+var meio := 285.0  # altura dos avisos no meio da mesa
 var avisos: Array = []
 var esperando: Array = []
 
@@ -241,7 +242,7 @@ func _lancar() -> void:
 		faixa.dado = esperando[i][3]
 		faixa.espera = esperando[i][4]
 		faixa.cor_final = esperando[i][5]
-		faixa.position = Vector2(size.x / 2, 285 + (i - (esperando.size() - 1) / 2.0) * LINHA)
+		faixa.position = Vector2(size.x / 2, meio + (i - (esperando.size() - 1) / 2.0) * LINHA)
 		if faixa.dado == Numeros.SUCESSO:
 			faixa.virou.connect(_faiscas.bind(faixa.position, Desenho.LUZ))
 		elif faixa.dado == Numeros.FALHA:

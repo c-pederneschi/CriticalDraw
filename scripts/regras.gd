@@ -5,7 +5,7 @@ extends RefCounted
 signal aconteceu(texto: String)
 ## O mesmo que "aconteceu", ainda sem idioma. No multijogador, cada um lê no seu.
 signal contou(chave: String, jogador: int, dados: Dictionary)
-## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e CRITICAL.
+## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e LAST CARD.
 ## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
 ## No Critical também há BREAK (escudo quebrado) e KO (jogador eliminado).
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
@@ -22,7 +22,7 @@ const CLASSICO := "classico"
 const CRITICAL := "critical"  # tem vida, escudo, energia e efeitos especiais
 
 var modo := CLASSICO
-var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda"]
+var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida"]
 var maos: Array = []
 var monte: Array = []
 var descarte: Array = []
@@ -32,6 +32,7 @@ var sentido := 1
 var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
+var mesas := []  # no multijogador, os lugares dos aparelhos que só mostram o jogo: sem cartas e sem vez
 var sorteio := RandomNumberGenerator.new()
 var rolar_sozinho := true  # a tela desliga, para mostrar o dado antes da jogada
 var falta_rolar := false  # quem está na vez ainda não recebeu a energia, e por isso não joga
@@ -77,7 +78,8 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	maos = []
 	for jogador in jogadores:
 		maos.append([])
-		_dar_cartas(jogador, CARTAS_INICIAIS)
+		if not mesas.has(jogador):
+			_dar_cartas(jogador, CARTAS_INICIAIS)
 	# A primeira carta da mesa é sempre um número.
 	var indice := monte.size() - 1
 	while monte[indice].tipo != Carta.Tipo.NUMERO:
@@ -85,6 +87,8 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	descarte = [monte.pop_at(indice)]
 	cor_ativa = topo().cor
 	vez = 0
+	while mesas.has(vez):
+		vez += 1
 	sentido = 1
 	comprada = null
 	acumulado = 0
@@ -107,7 +111,7 @@ func topo() -> Carta:
 	return descarte.back()
 
 
-## Pula quem foi eliminado.
+## Pula quem foi eliminado e as mesas.
 func proximo(passos := 1) -> int:
 	var jogador := vez
 	while passos > 0:
@@ -118,7 +122,12 @@ func proximo(passos := 1) -> int:
 
 
 func vivo(jogador: int) -> bool:
-	return modo != CRITICAL or vida[jogador] > 0
+	return not mesas.has(jogador) and (modo != CRITICAL or vida[jogador] > 0)
+
+
+## Quantos começaram a partida, sem contar as mesas.
+func jogadores() -> int:
+	return maos.size() - mesas.size()
 
 
 func vivos() -> Array:
@@ -178,7 +187,7 @@ func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
 		return true
 	if avisar and maos[jogador].size() == 1:
 		_contar("ULTIMA_CARTA", jogador)
-		destaque.emit("CRITICAL", jogador, 0)
+		destaque.emit("LAST CARD", jogador, 0)
 	return false
 
 

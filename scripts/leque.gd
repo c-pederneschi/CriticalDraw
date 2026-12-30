@@ -257,8 +257,10 @@ func _arrumar(antes = null, atraso := 0.0) -> void:
 		visual.rotation = de[1]
 		visual.scale = de[2]
 		visual.z_index = 1 if i == foco else 0
-		visual.sombra = minf(sombras[i], 0.25) if i == foco else sombras[i]
-		visual.queue_redraw()
+		var sombra: float = minf(sombras[i], 0.25) if i == foco else sombras[i]
+		if visual.sombra != sombra:  # desenhar de novo só o que mudou deixa o arrastar leve
+			visual.sombra = sombra
+			visual.queue_redraw()
 		visual.modulate.a = 1.0
 		var tempo := 0.16 if antes == null else Ritmo.ARRUMAR
 		var espera := 0.0

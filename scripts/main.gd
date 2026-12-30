@@ -5,6 +5,7 @@ const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Robo := preload("res://scripts/robo.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
+const Retratos := preload("res://scripts/retratos.gd")
 const Desenho := preload("res://scripts/desenho.gd")
 const Arte := preload("res://scripts/arte.gd")
 const Leque := preload("res://scripts/leque.gd")
@@ -21,7 +22,7 @@ const Ritmo := preload("res://scripts/ritmo.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 const HUMANO := 0
-const LARGURA_PAINEL := 250.0
+const LARGURA_PAINEL := 250.0  # com muita gente, os painéis ficam mais estreitos
 const ESPACO_PAINEL := 16.0
 const DESCANSO := 250  # milésimos sem aceitar outro toque depois de uma jogada
 
@@ -86,6 +87,7 @@ func _ready() -> void:
 	theme = Theme.new()
 	theme.default_font_size = 24
 	theme.set_color("font_color", "Label", Desenho.OSSO)
+	add_child(Retratos.new())
 	for no in [linha_adversarios, dado, mesa, registro, info, contagem, emblema, placa_voce, aviso, mao, botao_passar, botao_menu, efeitos, som, gire, tela_cheia]:
 		add_child(no)
 	for no in [mesa, linha_adversarios, placa_voce]:
@@ -165,6 +167,8 @@ func _por_tela_cheia() -> void:
 		cabe = not camada.cobre(lugar.grow(8))
 	elif camada != null:
 		cabe = false
+	elif regras != null and _sou_mesa():
+		lugar.position = botao_menu.position - Vector2(lugar.size.x + 12, 0)
 	elif regras != null:
 		lugar.position.y = botao_menu.get_rect().end.y + 12
 	tela_cheia.move_to_front()  # os cliques seguem esta ordem, e não o z_index
@@ -183,7 +187,13 @@ func _draw() -> void:
 
 
 func _centro() -> Vector2:
-	return Vector2(size.x / 2, 292)
+	# A mesa não tem mão embaixo: tudo desce para o meio.
+	return Vector2(size.x / 2, size.y / 2 + 50 if _sou_mesa() else 292.0)
+
+
+## Este aparelho só mostra o jogo.
+func _sou_mesa() -> bool:
+	return regras != null and regras.mesas.has(HUMANO)
 
 
 ## Celulares compridos têm câmera e cantos redondos nas pontas.
@@ -220,7 +230,7 @@ func _focar() -> void:
 
 func nova_partida(quantidade: int, novo_modo := Regras.CLASSICO, novas_escolhas := {}) -> void:
 	_preparar_partida(quantidade, novo_modo, novas_escolhas)
-	regras.iniciar(quantidade + 1)
+	regras.iniciar(adversarios + 1)
 	_fechar_camada()
 	_seguir()
 
@@ -239,8 +249,10 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 	regras.destaque.connect(func(nome, jogador, total): eventos.append([nome, jogador, total]))
 	regras.rolou.connect(func(d20, bonus, tipo, jogador): eventos.append([tipo, jogador, bonus, d20]))
 	if rede.ligada:
+		adversarios = rede.pessoas.size() - 1  # as mesas também ocupam lugares
+		regras.mesas = rede.mesas()
 		presentes = _ver_presentes()
-		regras.nomes = Visao.nomes(presentes, 0, rede.apelidos())
+		regras.nomes = Visao.nomes(presentes, 0, rede.apelidos(), regras.mesas)
 		regras.contou.connect(func(chave, jogador, dados): relatos.append([chave, jogador, dados]))
 		regras.destaque.connect(func(nome, jogador, total): noticias.append([nome, jogador, total]))
 		regras.rolou.connect(func(d20, bonus, tipo, jogador): noticias.append([tipo, jogador, bonus, d20]))
@@ -392,7 +404,7 @@ func _ajustar_sala(quantidade: int, novo_modo: String, novas_escolhas: Dictionar
 
 ## O número de lugares que vale é o do servidor.
 func _comecar_da_sala() -> void:
-	sala[0] = rede.pessoas.size() - 1
+	sala[0] = rede.vagas() - 1
 	nova_partida.callv(sala)
 
 
@@ -473,7 +485,7 @@ func _sala_mudou() -> void:
 		return
 	var antes := presentes
 	presentes = _ver_presentes()
-	regras.nomes = Visao.nomes(presentes, rede.lugar, rede.apelidos())
+	regras.nomes = Visao.nomes(presentes, rede.lugar, rede.apelidos(), regras.mesas)
 	for lugar in presentes.size():
 		var foi: int = antes[lugar] if lugar < antes.size() else presentes[lugar]
 		if foi == presentes[lugar]:
@@ -485,7 +497,7 @@ func _sala_mudou() -> void:
 			historico.append(_frase("VOLTOU", jogador))
 			if rede.dono and rede.conectada and lugar > 0:
 				_enviar_visao(lugar)
-		elif presentes[lugar] == 0:
+		elif presentes[lugar] == 0 and not regras.mesas.has(jogador):
 			historico.append(Idiomas.texto("COMPUTADOR_ASSUME", {"jogador": regras.nomes[jogador]}))
 	if aguardando >= 0 and not rede.pessoa(aguardando):
 		_seguir()  # acabou o tempo de quem todos esperavam: joga o computador
@@ -634,7 +646,7 @@ func _mostrar_eventos() -> void:
 			"DRAW":
 				detalhe = Idiomas.texto("NENHUMA_SERVE")
 				cor = Desenho.LATAO
-			"CRITICAL":
+			"LAST CARD":
 				detalhe = _frase("ULTIMA_CARTA", jogador)
 				cor = Desenho.LUZ
 				efeitos.tremer(self, _espera_do_dado() if nome == "KO" else chegada)
@@ -661,7 +673,7 @@ func _mostrar_eventos() -> void:
 
 
 func _sacudir(jogador: int, espera: float) -> void:
-	efeitos.sacudir(placa_voce if jogador == HUMANO else linha_adversarios.get_child(jogador - 1), espera)
+	efeitos.sacudir(placa_voce if jogador == HUMANO else linha_adversarios.get_child(_nesta_linha().find(jogador)), espera)
 
 
 ## Segundos até o dado mostrar o resultado, ou 0 quando nenhum está rolando. O resultado só aparece depois.
@@ -730,8 +742,12 @@ func _atualizar() -> void:
 			filho.queue_free()
 	for no in [dado, mao, aviso, registro, info, contagem, emblema, placa_voce, botao_menu]:
 		no.visible = regras != null
+	if _sou_mesa():
+		mao.visible = false
+		placa_voce.visible = false
 	botao_passar.visible = _minha_vez() and (regras.comprada != null or regras.acumulado > 0)
 	efeitos.size = size
+	efeitos.meio = _centro().y - 7
 	if regras == null:
 		efeitos.limpar()
 		return
@@ -757,7 +773,7 @@ func _escrever_aviso() -> void:
 
 func _centrar_aviso() -> void:
 	aviso.size = aviso.get_combined_minimum_size()
-	aviso.position = Vector2((size.x - aviso.size.x) / 2, 410)
+	aviso.position = Vector2((size.x - aviso.size.x) / 2, _centro().y + 118)
 	aviso.pivot_offset = aviso.size / 2
 
 
@@ -781,7 +797,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	else:
 		escrita.kill()
 		registro.text = texto
-	registro.position = Vector2(margem, 148)
+	registro.position = Vector2(margem, _centro().y - 144)
 	registro.size = Vector2(size.x / 2 - 306 - margem, 236)
 	registro.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	registro.clip_text = true
@@ -800,7 +816,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	emblema.position = _centro() + Vector2(180, -92)
 	emblema.queue_redraw()
 	info.text = Carta.nome_da_cor(regras.cor_ativa).capitalize()
-	if regras.maos.size() > 2:
+	if regras.jogadores() > 2:
 		info.text += "\n" + Idiomas.texto("SENTIDO_DIREITA" if regras.sentido == 1 else "SENTIDO_ESQUERDA")
 	info.position = _centro() + Vector2(180, -36)
 	contagem.text = Idiomas.contar("CARTAS", regras.monte.size())
@@ -808,8 +824,11 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	contagem.size = Vector2(130, 30)
 	botao_passar.position = _centro() + Vector2(180, 38)
 	botao_passar.size = Vector2(190, 66)
+	botao_menu.text = "MENU" if _sou_mesa() else "DESISTIR"
 	botao_menu.size = Vector2(150, 66)
-	botao_menu.position = Vector2(size.x - margem - 150, 14)
+	# Com mais de 3 painéis, a linha de cima é toda deles e o botão desce.
+	var alto := 14.0 if _nesta_linha().size() <= 3 else 150.0
+	botao_menu.position = Vector2(size.x - margem - 150, size.y - 80 if _sou_mesa() else alto)
 
 
 ## Acesa para quem está na vez; vermelha para quem está com 1 carta.
@@ -823,7 +842,22 @@ func _borda(quantidade: int, da_vez: bool) -> Color:
 func _assento(jogador: int) -> Vector2:
 	if jogador == HUMANO:
 		return Vector2(size.x / 2, size.y - 90)
-	return Vector2(size.x / 2 + (jogador - (adversarios + 1) / 2.0) * (LARGURA_PAINEL + ESPACO_PAINEL), 76)
+	var linha := _nesta_linha()
+	return Vector2(size.x / 2 + (linha.find(jogador) - (linha.size() - 1) / 2.0) * (_largura_painel() + _espaco_painel()), 76)
+
+
+func _largura_painel() -> float:
+	var quantos := maxi(_nesta_linha().size(), 1)
+	return minf(LARGURA_PAINEL, floorf((size.x - _margem() * 2 - _espaco_painel() * (quantos - 1)) / quantos))
+
+
+func _espaco_painel() -> float:
+	return ESPACO_PAINEL if _nesta_linha().size() <= 4 else 10.0
+
+
+## Quem aparece na linha de cima: todos, menos você e as mesas.
+func _nesta_linha() -> Array:
+	return range(1, adversarios + 1).filter(func(j): return regras == null or not regras.mesas.has(j))
 
 
 ## Os adversários recebem cartas viradas saindo do monte. As suas são animadas em leque.gd.
@@ -912,30 +946,39 @@ func _texto_aviso() -> String:
 func _mostrar_adversarios(mudou_vez: bool) -> void:
 	linha_adversarios.position = Vector2(0, 14)
 	linha_adversarios.size = Vector2(size.x, 0)
-	for jogador in range(1, regras.maos.size()):
+	linha_adversarios.add_theme_constant_override("separation", int(_espaco_painel()))
+	var largura := _largura_painel()
+	var estreito := _nesta_linha().size() > 4
+	var dentro := largura - (20 if estreito else 28)
+	for jogador in _nesta_linha():
 		var quantidade: int = regras.maos[jogador].size()
 		var da_vez: bool = regras.vez == jogador and regras.vencedor < 0
 		var painel := PanelContainer.new()
 		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		painel.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 14, _borda(quantidade, da_vez), 4 if da_vez or quantidade == 1 else 3, 14, 8))
-		painel.custom_minimum_size.x = LARGURA_PAINEL
-		painel.pivot_offset = Vector2(LARGURA_PAINEL / 2, 55)
+		painel.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 14, _borda(quantidade, da_vez), 4 if da_vez or quantidade == 1 else 3, 10 if estreito else 14, 8))
+		painel.custom_minimum_size.x = largura
+		painel.pivot_offset = Vector2(largura / 2, 55)
 		var coluna := VBoxContainer.new()
 		coluna.add_theme_constant_override("separation", 2)
 		var nome := Label.new()
-		nome.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[jogador]})
+		nome.text = regras.nomes[jogador] if estreito else Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[jogador]})
+		nome.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_caber(nome, 24, LARGURA_PAINEL - 28)
+		_caber(nome, 24, dentro)
 		if da_vez:
 			nome.add_theme_color_override("font_color", Desenho.LUZ)
 		var cartas := HBoxContainer.new()
 		cartas.alignment = BoxContainer.ALIGNMENT_CENTER
-		cartas.add_theme_constant_override("separation", -10)
-		for i in mini(quantidade, 14):
+		cartas.add_theme_constant_override("separation", 8 if estreito else -10)
+		# No painel estreito, uma carta e o número. No largo, todas as cartas.
+		for i in mini(quantidade, 1 if estreito else 14):
 			var verso := Panel.new()
 			verso.custom_minimum_size = Vector2(25, 36)
 			verso.add_theme_stylebox_override("panel", Desenho.placa(Desenho.AMEIXA, 5, Desenho.LATAO, 2))
 			cartas.add_child(verso)
+		if estreito and quantidade > 0:
+			cartas.add_child(_criar_titulo(str(quantidade), 26))
 		coluna.add_child(nome)
 		coluna.add_child(cartas)
 		var critical := modo == Regras.CRITICAL
@@ -945,7 +988,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 		coluna.add_child(baixo)
 		if not regras.vivo(jogador):
 			nome.text = Idiomas.texto("MAO_FORA", {"jogador": regras.nomes[jogador]})
-			_caber(nome, 24, LARGURA_PAINEL - 28)
+			_caber(nome, 24, dentro)
 			cartas.custom_minimum_size.y = 36
 		painel.add_child(coluna)
 		linha_adversarios.add_child(painel)
@@ -961,7 +1004,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 
 func _mostrar_mesa(origem: Vector2) -> void:
 	dado.position = _centro() - dado.size / 2
-	dado.sentido = regras.sentido if regras.maos.size() > 2 else 0
+	dado.sentido = regras.sentido if regras.jogadores() > 2 else 0
 	dado.queue_redraw()
 	if cor_mostrada != regras.cor_ativa:
 		dado.pintar(Desenho.CORES[regras.cor_ativa], cor_mostrada >= 0)
@@ -1042,6 +1085,7 @@ func _abrir_menu(manter_sala := false) -> void:
 	camada.pronto.connect(func(): rede.pronto(not rede.eu_pronto()))
 	camada.apelido.text = rede.nome
 	camada.renomear.connect(rede.renomear)
+	camada.virar_mesa.connect(rede.virar_mesa)
 	camada.voltar_partida.connect(_voltar_para_a_partida)
 	camada.entrar_na_sala.connect(_entrar_na_sala)
 	camada.sair_da_sala.connect(rede.sair)
@@ -1061,7 +1105,7 @@ func _perguntar_desistir() -> void:
 	coluna.add_child(titulo)
 	var frase := _criar_titulo("DESISTIR_FRASE", 24)
 	if rede.ligada:
-		frase.text = "DESISTIR_FRASE_DONO" if rede.dono else "DESISTIR_FRASE_SALA"
+		frase.text = "DESISTIR_FRASE_DONO" if rede.dono else ("DESISTIR_FRASE_MESA" if _sou_mesa() else "DESISTIR_FRASE_SALA")
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(frase)
 	var linha := _criar_linha(coluna)
@@ -1077,14 +1121,17 @@ func _perguntar_desistir() -> void:
 
 ## Vitória é um 20 no dado; derrota é um 1.
 func _abrir_fim() -> void:
-	var venceu := regras.vencedor == HUMANO
+	var venceu := regras.vencedor == HUMANO or _sou_mesa()  # a mesa comemora com quem ganhou
 	var arte := Arte.new("dado", Vector2(300, 300))
 	arte.texto = "20" if venceu else "1"
 	arte.pintar(Desenho.CORES[regras.cor_ativa] if venceu else Desenho.AMEIXA)
 	var sobraram: int = regras.maos[HUMANO].size()
 	var titulo := ""
 	var texto := ""
-	if not regras.vivo(HUMANO) and rede.ligada:
+	if _sou_mesa():
+		titulo = _frase("VENCEU", regras.vencedor)
+		texto = Idiomas.texto("MESA_FIM")
+	elif not regras.vivo(HUMANO) and rede.ligada:
 		titulo = _frase("VENCEU", regras.vencedor)
 		texto = _frase("ELIMINADO", HUMANO)
 	elif not regras.vivo(HUMANO):
@@ -1167,14 +1214,19 @@ func _oferecer_efeito(carta: Carta, cor: int) -> void:
 	elif carta.tipo == Carta.Tipo.NUMERO:
 		chave = {Carta.Cor.VERMELHO: "USAR_DANO", Carta.Cor.VERDE: "USAR_VIDA", Carta.Cor.AMARELO: "USAR_ESCUDO"}[carta.cor]
 	var linha := _abrir_escolha(chave)
-	for alvo in alvos:
+	# Com muitos alvos, os botões ficam em duas linhas.
+	var linhas := [linha]
+	if alvos.size() > 4:
+		linhas.append(_criar_linha(linha.get_parent()))
+	for i in alvos.size():
+		var alvo: int = alvos[i]
 		var texto: String = regras.nomes[alvo]
 		if carta.tipo == Carta.Tipo.MAIS_DOIS:
 			texto = Idiomas.texto("COMPRAR_TOTAL", {"total": regras.acumulado + 2})
 		var acao := _jogar_com_efeito.bind(carta, cor, alvo, false)
 		if carta.tipo == Carta.Tipo.MAIS_QUATRO:
 			acao = _abrir_quem_compra.bind(carta, cor, alvo)
-		var botao := _criar_escolha(linha, texto, acao)
+		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, acao)
 		if carta.tipo != Carta.Tipo.MAIS_DOIS:
 			_por_barras(botao, alvo)
 	_terminar_escolha(linha, "SEM_EFEITO", _jogar_com_efeito.bind(carta, cor, -1, false))

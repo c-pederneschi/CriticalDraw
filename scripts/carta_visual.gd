@@ -3,60 +3,20 @@ extends Button
 
 const Carta := preload("res://scripts/carta.gd")
 const Desenho := preload("res://scripts/desenho.gd")
-const Ritmo := preload("res://scripts/ritmo.gd")
+const Brilho := preload("res://scripts/brilho.gd")
+const Retratos := preload("res://scripts/retratos.gd")
 const TAMANHO := Vector2(112, 160)
 const CORTE := 14
+# O contorno da carta, um pouco para dentro da borda lisa.
+const CONTORNO := [Vector2(14, 1), Vector2(98, 1), Vector2(111, 14), Vector2(111, 146), Vector2(98, 159), Vector2(14, 159), Vector2(1, 146), Vector2(1, 14)]
 
 var carta: Carta
 var virada := false
 var sombra := 0.0  # 0 é acesa; perto de 1 é quase apagada
 var pilha := 0  # cartas que aparecem embaixo desta
 var destaque := false  # contorno aceso: esta carta pode ser usada
+var molde := false  # é o modelo que Retratos pinta na folha
 var com_efeito := false  # brilho azul: há energia para usar o efeito dela agora
-
-
-## O brilho azul: pulsa devagar, com duas luzes correndo em volta. Só ele é redesenhado, e não a carta.
-class Brilho extends Control:
-	const PEDACOS := 72
-	var caminho := PackedVector2Array()
-	var andado := PackedFloat32Array()  # de 0 a 1, quanto da volta já passou em cada ponto
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		show_behind_parent = true
-		var a := Rect2(Vector2.ZERO, TAMANHO).grow(6)
-		var c := CORTE + 3.0
-		var cantos := [Vector2(a.position.x + c, a.position.y), Vector2(a.end.x - c, a.position.y), Vector2(a.end.x, a.position.y + c), Vector2(a.end.x, a.end.y - c),
-			Vector2(a.end.x - c, a.end.y), Vector2(a.position.x + c, a.end.y), Vector2(a.position.x, a.end.y - c), Vector2(a.position.x, a.position.y + c)]
-		var curva := Curve2D.new()
-		for canto in cantos + [cantos[0]]:
-			curva.add_point(canto)
-		for i in PEDACOS + 1:
-			andado.append(float(i) / PEDACOS)
-			caminho.append(curva.sample_baked(curva.get_baked_length() * i / PEDACOS))
-
-	func _process(_tempo: float) -> void:
-		if is_visible_in_tree():
-			queue_redraw()
-
-	## O relógio é o mesmo para todas as cartas, para a luz não pular quando a mão muda.
-	func _draw() -> void:
-		var agora := Time.get_ticks_msec() / 1000.0
-		var pulso := 0.5 + 0.5 * sin(agora * TAU / Ritmo.PULSO)
-		var area := Rect2(Vector2.ZERO, TAMANHO)
-		for i in 5:  # mais forte perto da carta
-			var forca := (0.17 + i * 0.07) * lerpf(0.65, 1.15, pulso)
-			draw_style_box(Desenho.placa(Color(Desenho.MANA, forca), CORTE + 8 - i), area.grow(lerpf(15, 20, pulso) - i * 2.8))
-		draw_style_box(Desenho.placa(Desenho.MANA, CORTE + 1), area.grow(5))
-		var largas := PackedColorArray()
-		var finas := PackedColorArray()
-		for ponto in andado:
-			var atras := fposmod(agora / Ritmo.VOLTA - ponto, 0.5) * 2  # 0 é a ponta da luz; depois vem a cauda
-			var luz := pow(1.0 - atras, 4)
-			largas.append(Color(Desenho.MANA.lightened(0.4), luz * 0.55))
-			finas.append(Color(Color.WHITE, luz))
-		draw_polyline_colors(caminho, largas, 13)
-		draw_polyline_colors(caminho, finas, 4.5, true)
 
 
 func _ready() -> void:
@@ -78,6 +38,10 @@ func configurar(nova_carta: Carta, esta_virada := false, nova_sombra := 0.0) -> 
 
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, TAMANHO)
+	if molde:
+		draw_rect(area.grow(2), Desenho.LATAO if virada else Desenho.OSSO)
+		_pintar(area)
+		return
 	for i in range(pilha, 0, -1):
 		_placa(Rect2(Vector2(-4, 4) * i, TAMANHO), Desenho.NOITE, CORTE)
 		_placa(Rect2(Vector2(-4, 4) * i, TAMANHO).grow(-2), Desenho.LATAO.darkened(0.35), CORTE - 1)
@@ -89,12 +53,41 @@ func _draw() -> void:
 	elif destaque and not com_efeito:
 		_placa(area.grow(3), Desenho.LUZ, CORTE + 1)
 	_placa(area, Desenho.LATAO if virada else Desenho.OSSO, CORTE)
+	if Retratos.folha != null:
+		_copiar()
+	else:
+		_pintar(area)
+	if sombra > 0:
+		_placa(area, Color(Desenho.NOITE, sombra), CORTE)
+
+
+func _pintar(area: Rect2) -> void:
 	if virada:
 		_verso(area.grow(-4))
 	else:
 		_frente(area.grow(-5))
-	if sombra > 0:
-		_placa(area, Color(Desenho.NOITE, sombra), CORTE)
+
+
+## Copia a carta pronta da folha, em um desenho só.
+func _copiar() -> void:
+	var qual := _lugar_na_folha()
+	var canto := Vector2(qual % Retratos.COLUNAS, qual / Retratos.COLUNAS) * Retratos.CASA + Vector2(2, 2)
+	var pedacos := PackedVector2Array()
+	for ponto in CONTORNO:
+		pedacos.append((canto + ponto) / Retratos.medida)
+	draw_colored_polygon(PackedVector2Array(CONTORNO), Color.WHITE, pedacos, Retratos.folha)
+
+
+func _lugar_na_folha() -> int:
+	if virada:
+		return 54
+	match carta.tipo:
+		Carta.Tipo.CORINGA: return 52
+		Carta.Tipo.MAIS_QUATRO: return 53
+		Carta.Tipo.MAIS_DOIS: return carta.cor * 13 + 10
+		Carta.Tipo.BLOQUEIO: return carta.cor * 13 + 11
+		Carta.Tipo.INVERTER: return carta.cor * 13 + 12
+	return carta.cor * 13 + carta.numero
 
 
 func _verso(area: Rect2) -> void:

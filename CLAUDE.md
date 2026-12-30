@@ -24,7 +24,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
 - `scripts/rede.gd` e `scripts/visao.gd`: multijogador. A conexão com o servidor das salas e o que cada pessoa pode ver.
 - `servidor/servidor.js`: servidor das salas. Liga os jogadores, guarda uma cópia da partida e entrega a versão de navegador. `node servidor/servidor.js` abre em `http://127.0.0.1:8060`.
-- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela, as contas ficam desligadas, como hoje na internet.
+- `scripts/retratos.gd` e `scripts/brilho.gd`: deixam as cartas leves no celular. Cada carta é pintada uma vez só, em uma folha; o brilho azul é animado pela placa de vídeo. Não volte a desenhar isso a cada quadro.
+- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela, as contas ficam desligadas, como hoje na internet. O botão da conta fica cinza, com "em breve", enquanto `em_breve` for `true` em `scripts/conta.gd`.
 - `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
 - `scripts/robo.gd`: decisões dos adversários do computador.
 - `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, e `node testes/teste_servidor.js`).
@@ -32,6 +33,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
 - `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` antes do commit.
 - `testes/montar.js`: monta o jogo e os testes para abrir no navegador. Precisa de `build/base.html`, que fica só neste computador.
+- `desenhos/`: modelos em PNG de tudo o que o jogo desenha, com um guia (`LEIA-ME.md`) para quem vai fazer a arte à mão. `node testes/exportar_desenhos.js` refaz os modelos.
 - `testes/gerar.js`: gera o jogo com o Godot instalado, como em `node testes/gerar.js Windows build/CriticalDraw.exe`. Os modelos de cada plataforma ficam em `export_presets.cfg`.
 
 ## Regras do jogo
@@ -60,10 +62,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - +2 com energia pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez. O custo cresce com o tamanho da pilha.
 - No Critical, o dado só rola depois da resposta. Quem leva a pilha com o +2 joga outra carta em seguida.
 - As cartas de quem é eliminado vão para o fundo do descarte. Se você for eliminado, a partida acaba para você.
-- O jogo avisa sozinho quando alguém fica com 1 carta.
+- O jogo avisa sozinho quando alguém fica com 1 carta. Esse aviso não usa a palavra Critical, para não confundir com o dado.
 - Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
-- Avisos flutuantes no meio da tela: Draw (compra automática), Critical (alguém com 1 carta), +2, +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
+- Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2, +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
 - Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada espera tudo aparecer.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
 - No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua energia paga. As outras que servem ficam com o contorno dourado.
@@ -75,6 +77,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Jogo em segundo plano só conta como queda depois de 1 minuto.
 - Na partida, o botão de sair se chama "Desistir" e pede confirmação.
 - Na sala de espera, cada pessoa pode escrever o próprio apelido.
+- Na sala de espera, qualquer pessoa pode marcar "Só assistir (mesa)", inclusive quem criou a sala. Esse aparelho vira uma mesa: só mostra o jogo, sem cartas e sem vez. Pode haver mais de uma.
+- Salas de 2 a 8 jogadores, além das mesas.
 - Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
 - Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
@@ -83,24 +87,27 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Provisório
 
+- A palavra do aviso de 1 carta: Last Card.
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
+- Mesa: até 4 por sala, em lugares extras, fora dos 2 a 8 jogadores; também marca "Pronto"; mesa e 1 pessoa já bastam para começar; não dá para mudar depois de "Pronto"; só com mesas a partida não começa; se quem criou a sala é uma mesa e sai, a sala fecha.
+- Contra o computador, continuam de 1 a 3 adversários.
 - Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco será o Neon.
 - No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
 
 ### Proposto, ainda não confirmado
 
-- 2 a 4 jogadores, partidas de 10 a 20 minutos, mão inicial de 7 cartas (limite 10).
+- Partidas de 10 a 20 minutos, mão inicial de 7 cartas (limite 10).
 - Uma carta por turno, combinando cor ou valor com o topo do descarte. Quem não joga compra 1.
 - No máximo 1 Reação por jogada.
 - Heróis: Guerreiro, Mago, Ladino, Clérigo.
+- No futuro, trocar os desenhos feitos em código por imagens desenhadas à mão: cartas, dados, avisos e mesa. Os menus devem continuar como estão.
 
 ### Em aberto
 
 - Custo em energia de cada efeito: balancear com calma, testando.
-- Multijogador com uma instância do jogo servindo de "mesa" na tela principal. Em avaliação.
 - Se os jogadores não gostarem da pilha de +2: talvez criar uma opção de ligar e desligar em que um +4 fecha a pilha.
-- Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou 4.
+- Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou mais.
 
 ## Como trabalhar
 
@@ -108,6 +115,6 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Quando o autor decidir uma regra, atualize este arquivo e o `Documentação Game.md` na mesma alteração.
 - Efeito de carta: uma frase direta, de até cerca de 12 palavras.
 - Prefira a regra mais simples que possa ser testada em papel.
-- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Critical, Block, Reverse, Break e KO dos avisos não são traduzidas. Sucesso e Falha são.
+- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break e KO dos avisos não são traduzidas. Sucesso e Falha são.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.

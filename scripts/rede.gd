@@ -16,7 +16,7 @@ signal caiu(motivo: String)  # não dá mais para continuar na sala
 ## Endereço do servidor publicado na internet. Vale para o programa; nos testes, use servidor=ws://127.0.0.1:8060/sala.
 ## A página do navegador usa o servidor de onde ela veio.
 const SERVIDOR := "wss://criticaldraw.onrender.com/sala"
-const VERSAO := 6  # mude quando as mensagens mudarem: versões diferentes não jogam juntas
+const VERSAO := 7  # mude quando as mensagens mudarem: versões diferentes não jogam juntas
 const LETRAS := "23456789ABCDEFGHJKMNPQRSTVWXYZ"  # as mesmas do servidor
 const VOLTAR_ATE := 300.0  # segundos para voltar, igual à ESPERA do servidor
 const TENTATIVA_ATE := 10.0  # no Windows, o Godot não avisa quando não há servidor
@@ -37,7 +37,7 @@ var comecou := false
 var codigo := ""
 var lugar := 0
 var ajustes := {}  # configurações da sala, que todos veem: modo, alvo_livre, ajudar_outros e ajuste_custo
-var pessoas: Array = []  # um por lugar: null (vazio) ou {"nome", "pronto", "falta"}. Falta -1: está conectada
+var pessoas: Array = []  # um por lugar: null (vazio) ou {"nome", "pronto", "falta", "mesa"}. Falta -1: está conectada
 
 var _tomada: WebSocketPeer = null
 var _pedido := {}  # o que dizer quando a conexão abrir
@@ -100,6 +100,21 @@ func apelidos() -> Array:
 
 func eu_pronto() -> bool:
 	return lugar < pessoas.size() and pessoas[lugar] != null and pessoas[lugar].pronto
+
+
+## Este aparelho só mostra o jogo, sem jogar. Só na sala de espera, antes do "Pronto".
+func virar_mesa(valor: bool) -> void:
+	_falar({"t": "mesa", "valor": valor})
+
+
+## Os lugares das mesas.
+func mesas() -> Array:
+	return range(pessoas.size()).filter(func(i): return pessoas[i] != null and pessoas[i].get("mesa", false))
+
+
+## Quantos jogam, com o computador e sem as mesas.
+func vagas() -> int:
+	return pessoas.size() - mesas().size()
 
 
 ## A partida acabou: todos podem marcar "Pronto" para outra.

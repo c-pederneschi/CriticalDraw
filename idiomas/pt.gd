@@ -75,7 +75,7 @@ const TEXTOS := {
 	"ELIMINADO": "{jogador} saiu da partida",
 	"ELIMINADO_VOCE": "Você saiu da partida",
 	"MAO_FORA": "{jogador}: fora",
-	# Avisos no meio da tela. As palavras DRAW, CRITICAL, BLOCK, REVERSE, BREAK e KO são iguais em todos os idiomas
+	# Avisos no meio da tela. As palavras DRAW, LAST CARD, BLOCK, REVERSE, BREAK e KO são iguais em todos os idiomas
 	"NENHUMA_SERVE": "Nenhuma carta serve",
 	"SENTIDO_MUDOU": "O sentido mudou",
 	"CARTAS_PARA": "{total} cartas para {jogador}",
@@ -200,6 +200,12 @@ const TEXTOS := {
 	"MENU_AJUDAR_LIGADO": "Ajudar outros: ligado",
 	"MENU_AJUDAR_DESLIGADO": "Ajudar outros: desligado",
 	"MENU_AJUDAR_FRASE": "Ligado, verdes e amarelas servem em outros.",
+	"MESA": "Mesa",
+	"MESA_OPCAO": "Só assistir (mesa)",
+	"MESA_REGRA": "Este aparelho mostra o jogo. Cada um joga no seu.",
+	"MESA_FIM": "Fim da partida.",
+	"DESISTIR_FRASE_MESA": "A partida continua sem a mesa. Não dá para voltar.",
+	"CONTA_EM_BREVE": "Contas: em breve",
 	"CONTA_CONVIDADO": "Entrar ou criar conta",
 	"CONTA_TITULO": "Sua conta",
 	"CONTA_FRASE": "É opcional. Sem conta, você joga tudo como convidado.",

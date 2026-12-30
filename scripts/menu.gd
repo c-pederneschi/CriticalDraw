@@ -4,6 +4,7 @@ extends Control
 
 signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: "classico" ou "critical"
 
+signal virar_mesa(valor: bool)  # este aparelho só mostra o jogo
 signal criar_sala(quantidade: int, modo: String, escolhas: Dictionary)
 signal ajustar_sala(quantidade: int, modo: String, escolhas: Dictionary)  # só quem criou
 signal pronto  # marca ou desmarca
@@ -25,7 +26,9 @@ const Visao := preload("res://scripts/visao.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
-const MAXIMO_ADVERSARIOS := 3
+const MAXIMO_ADVERSARIOS := 3  # contra o computador
+const MAXIMO_SALA := 8  # o mesmo do servidor
+const MAXIMO_MESAS := 4
 const SALA_PADRAO := {"modo": "critical", "alvo_livre": true, "ajudar_outros": true, "ajuste_custo": 0}  # com 4 lugares
 # Para onde o Voltar leva em cada tela. O início não tem para onde voltar.
 const ANTERIOR := {
@@ -62,10 +65,13 @@ var espera_apelido := Timer.new()  # manda o nome um pouco depois da última let
 var apelido_mudou := false
 var texto_conexao: Label
 var codigo_sala: Label
-var lugares_sala := VBoxContainer.new()  # um cartão por jogador
+var lugares_sala := GridContainer.new()  # um cartão por jogador
 var resumo_sala: Label
 var botao_ajustes: Button
 var botao_sala: Button
+var botao_mesa: Button
+var sou_mesa := false
+var regra_sala: Label
 # Configurações da sala, vindas do servidor.
 var ajustes := SALA_PADRAO.duplicate()
 var total_sala := 4
@@ -291,7 +297,6 @@ func _criar_sala_de_espera() -> void:
 	lados.add_theme_constant_override("separation", 40)
 	coluna.add_child(lados)
 	lugares_sala.custom_minimum_size = Vector2(640, 4 * 76 + 3 * 12)  # não muda de altura com menos lugares
-	lugares_sala.add_theme_constant_override("separation", 12)
 	lados.add_child(lugares_sala)
 	var direita := VBoxContainer.new()
 	direita.add_theme_constant_override("separation", 12)
@@ -326,13 +331,30 @@ func _criar_sala_de_espera() -> void:
 	var baixo := HBoxContainer.new()
 	baixo.add_theme_constant_override("separation", 20)
 	coluna.add_child(baixo)
-	var regra := _criar_frase("MENU_SALA_REGRA", 500)
-	regra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	regra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	baixo.add_child(regra)
-	_criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	botao_sala = _criar_botao(baixo, "MENU_PRONTO", _marcar_pronto, Vector2(320, 80), true)
+	botao_mesa = _criar_botao(baixo, "MESA_OPCAO", func(): virar_mesa.emit(not sou_mesa), Vector2(290, 70))
+	botao_mesa.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	botao_mesa.add_theme_font_size_override("font_size", 24)
+	botao_mesa.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for estado in ["normal", "hover", "pressed", "disabled"]:
+		botao_mesa.get_theme_stylebox(estado).content_margin_left = 62  # o espaço da caixa
+	botao_mesa.draw.connect(_marcar_caixa)
+	regra_sala = _criar_frase("MENU_SALA_REGRA", 280)
+	regra_sala.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	regra_sala.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	baixo.add_child(regra_sala)
+	_criar_botao(baixo, "VOLTAR", voltar, Vector2(160, 70)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	botao_sala = _criar_botao(baixo, "MENU_PRONTO", _marcar_pronto, Vector2(240, 80), true)
 	telas.sala.set_meta("primeiro", botao_sala)
+
+
+## A caixa do botão da mesa: vazia, ou cheia com um "certo".
+func _marcar_caixa() -> void:
+	var caixa := Rect2(18, botao_mesa.size.y / 2 - 17, 30, 30)
+	var cor := Color("a3a3a3") if botao_mesa.disabled else Desenho.OSSO
+	botao_mesa.draw_rect(caixa, Desenho.NOITE)
+	botao_mesa.draw_rect(caixa, cor, false, 3)
+	if sou_mesa:
+		botao_mesa.draw_polyline(PackedVector2Array([caixa.position + Vector2(6, 15), caixa.position + Vector2(13, 22), caixa.position + Vector2(25, 7)]), Desenho.LUZ if not botao_mesa.disabled else cor, 5)
 
 
 func _criar_placa(fundo: Color, borda: Color, lados: int, alto: int) -> PanelContainer:
@@ -344,30 +366,43 @@ func _criar_placa(fundo: Color, borda: Color, lados: int, alto: int) -> PanelCon
 	return placa
 
 
-## O cartão de um lugar: dado com o número, nome e situação.
-func _criar_lugar(lugar: int, nome: String, estado: String, tom: Color, meu: bool, vazio: bool) -> void:
+## O cartão de um lugar: dado com o número, nome e situação. A mesa tem número -1.
+func _criar_lugar(nome: String, estado: String, tom: Color, meu: bool, vazio: bool, numero: int, altura: int) -> void:
 	var cartao := _criar_placa(Desenho.PEDRA_ESCURA if vazio else Desenho.NOITE, Desenho.LATAO if meu else Desenho.PEDRA_CLARA, 18, 6)
-	cartao.custom_minimum_size.y = 76
+	cartao.custom_minimum_size.y = altura
+	cartao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lugares_sala.add_child(cartao)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 16)
 	cartao.add_child(linha)
-	var figura := Arte.new("dado", Vector2(56, 56))
-	figura.texto = str(lugar + 1)
+	var figura := Arte.new("dado", Vector2(altura - 20, altura - 20))
+	figura.texto = str(numero + 1) if numero >= 0 else ""
 	figura.letra = 2.1
-	figura.pintar(Desenho.CORES[4] if vazio else Desenho.CORES[lugar])
+	figura.pintar(Desenho.AMEIXA if numero < 0 else (Desenho.CORES[4] if vazio else Desenho.CORES[numero % 4].darkened(0.0 if numero < 4 else 0.35)))
 	figura.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	linha.add_child(figura)
-	var letreiro := _criar_texto(nome, 26)
+	# Em duas colunas, a situação fica embaixo do nome.
+	var apertado := lugares_sala.columns > 1
+	var textos: BoxContainer = linha
+	if apertado:
+		cartao.get_theme_stylebox("panel").set_content_margin_all(4)
+		cartao.get_theme_stylebox("panel").content_margin_left = 14
+		textos = VBoxContainer.new()
+		textos.add_theme_constant_override("separation", -4)
+		textos.alignment = BoxContainer.ALIGNMENT_CENTER
+		textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(textos)
+	var letreiro := _criar_texto(nome, 20 if apertado else 26)
+	letreiro.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	letreiro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if vazio:
 		letreiro.add_theme_color_override("font_color", Desenho.ESTANHO)
 	else:
 		letreiro.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # é o nome de uma pessoa
-	linha.add_child(letreiro)
-	var situacao := _criar_texto(estado, 22)
+	textos.add_child(letreiro)
+	var situacao := _criar_texto(estado, 16 if apertado else 22)
 	situacao.add_theme_color_override("font_color", tom)
-	linha.add_child(situacao)
+	textos.add_child(situacao)
 
 
 func _marcar_pronto() -> void:
@@ -393,11 +428,18 @@ func mostrar_sala(rede: Node) -> void:
 		lugares_sala.remove_child(cartao)
 		cartao.queue_free()
 	var apelidos: Array = rede.apelidos()
+	var mesas: Array = rede.mesas()
+	# Até 8 jogadores e 4 mesas: com mais de 5 cartões, eles ficam em duas colunas.
+	var altura := 58 if rede.pessoas.size() > 4 else 76
+	lugares_sala.columns = 2 if rede.pessoas.size() > 5 else 1
+	lugares_sala.add_theme_constant_override("h_separation", 12)
+	lugares_sala.add_theme_constant_override("v_separation", 12 if altura > 58 else (9 if lugares_sala.columns == 1 else 6))
 	for lugar in rede.pessoas.size():
+		var numero := -1 if mesas.has(lugar) else Visao.numero(lugar, mesas)
 		if not rede.pessoa(lugar):
-			_criar_lugar(lugar, "MENU_SALA_VAZIO", "MENU_SALA_COMPUTADOR", Desenho.ESTANHO, false, true)
+			_criar_lugar("MENU_SALA_VAZIO", "MENU_SALA_COMPUTADOR", Desenho.ESTANHO, false, true, numero, altura)
 			continue
-		var nome := Visao.apelido(apelidos[lugar], lugar)
+		var nome := Visao.apelido_da_mesa(apelidos[lugar]) if mesas.has(lugar) else Visao.apelido(apelidos[lugar], numero)
 		if lugar == rede.lugar:
 			nome = Idiomas.texto("MENU_SALA_VOCE", {"jogador": nome})
 		var estado := ["MENU_SALA_FALTA", Desenho.LUZ]
@@ -405,11 +447,18 @@ func mostrar_sala(rede: Node) -> void:
 			estado = ["MENU_SALA_CAIU", Desenho.CORES[0].lightened(0.35)]
 		elif rede.pessoas[lugar].pronto:
 			estado = ["MENU_SALA_PRONTO", Desenho.CORES[2].lightened(0.4)]
-		_criar_lugar(lugar, nome, estado[0], estado[1], lugar == rede.lugar, false)
+		if mesas.has(lugar):
+			estado[0] = "%s · %s" % [Idiomas.texto("MESA"), Idiomas.texto(estado[0])]
+		_criar_lugar(nome, estado[0], estado[1], lugar == rede.lugar, false, numero, altura)
 	ajustes = SALA_PADRAO.merged(rede.ajustes, true)
 	ajustes.ajuste_custo = int(ajustes.ajuste_custo)  # pela rede, chega com vírgula
-	total_sala = rede.pessoas.size()
-	gente_sala = rede.pessoas.filter(func(p): return p != null).size()
+	total_sala = rede.vagas()
+	gente_sala = rede.pessoas.filter(func(p): return p != null and not p.get("mesa", false)).size()
+	sou_mesa = mesas.has(rede.lugar)
+	# Para voltar a jogar é preciso um lugar livre.
+	botao_mesa.disabled = rede.eu_pronto() or not rede.conectada or (gente_sala >= total_sala if sou_mesa else mesas.size() >= MAXIMO_MESAS)
+	botao_mesa.queue_redraw()
+	regra_sala.text = "MESA_REGRA" if sou_mesa else "MENU_SALA_REGRA"
 	_escrever_ajustes()
 	botao_ajustes.visible = rede.dono
 	botao_ajustes.disabled = rede.eu_pronto() or not rede.conectada
@@ -464,7 +513,7 @@ func _virar_ajuste(qual: String) -> void:
 
 ## Não dá para ter menos lugares do que pessoas na sala.
 func _mudar_total(quanto: int) -> void:
-	total_sala = clampi(total_sala + quanto, maxi(2, gente_sala), MAXIMO_ADVERSARIOS + 1)
+	total_sala = clampi(total_sala + quanto, maxi(2, gente_sala), MAXIMO_SALA)
 	_mandar_ajustes()
 
 
@@ -490,7 +539,7 @@ func _escrever_ajustes() -> void:
 	regua_custo_sala.mostrar(ajustes.ajuste_custo)
 	numero_sala.text = jogadores
 	menos_sala.disabled = total_sala <= maxi(2, gente_sala)
-	mais_sala.disabled = total_sala > MAXIMO_ADVERSARIOS
+	mais_sala.disabled = total_sala >= MAXIMO_SALA
 	opcoes_critical_sala.visible = critical
 	for qual in botoes_modo_sala:
 		_pintar_botao(botoes_modo_sala[qual], qual == ajustes.modo)
@@ -816,6 +865,9 @@ func _escrever_conta(limpar := true) -> void:
 	if conta == null or botao_copiar == null:
 		return
 	botao_conta.text = conta.nome if conta.ligada() else Idiomas.texto("CONTA_CONVIDADO")
+	if conta.em_breve:
+		botao_conta.text = Idiomas.texto("CONTA_EM_BREVE")
+	botao_conta.disabled = conta.em_breve
 	nomes_conta.conta_dentro.text = Idiomas.texto("CONTA_OLA", {"nome": conta.nome})
 	nomes_conta.conta_excluir.text = Idiomas.texto("CONTA_EXCLUIR_TITULO", {"nome": conta.nome})
 	for letreiro in textos_chave:
