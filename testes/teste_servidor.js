@@ -34,6 +34,21 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		const marca=p.headers.get('etag');fs.utimesSync(path.join(PASTA,'index.html'),new Date(),new Date(Date.now()+60000));
 		conferir((await fetch(site+'/',{headers:{'if-none-match':'W/'+marca}})).status===304,'publicar de novo sem mudar não baixa outra vez');
 	}
+	{ // versão do jogo
+		const ver=async()=>(await fetch('http://127.0.0.1:'+PORTA+'/versao')).text(),pagina=path.join(PASTA,'index.html'),antes=fs.readFileSync(pagina);
+		conferir(await ver()==='','página sem versão: não confere nada');
+		const publicar=(v,n)=>{fs.writeFileSync(pagina,'<meta name="versao" content="'+v+'">');fs.utimesSync(pagina,new Date(),new Date(Date.now()+n));};
+		publicar('0.2.0',120000);conferir(await ver()==='0.2.0','diz a versão publicada');
+		const j=await novo();j.f({t:'criar',vagas:2,versao:1,jogo:'0.1.0'});
+		conferir((await j.espera('atualize'))?.versao==='0.2.0'&&!j.u('dentro'),'página antiga é avisada, sem criar a sala');
+		j.f({t:'criar',vagas:2,versao:1,jogo:'0.2.0'});const {codigo}=await j.espera('dentro');
+		conferir(codigo,'página certa cria a sala');
+		const a=await novo();a.f({t:'entrar',codigo,versao:1,jogo:'0.1.0'});
+		conferir(await a.espera('atualize')&&!a.u('dentro'),'página antiga é avisada ao entrar');
+		a.f({t:'entrar',codigo,versao:1});conferir(await a.espera('dentro'),'sem dizer a versão, como no Windows, entra normalmente');
+		publicar('0.3.0',240000);conferir(await ver()==='0.3.0','percebe uma publicação nova');
+		j.f({t:'sair'});a.w.close();j.w.close();fs.writeFileSync(pagina,antes);
+	}
 	{ // contas
 		const pedir=async(acao,corpo,extra={})=>{const p=await fetch('http://127.0.0.1:'+PORTA+'/conta/'+acao,{method:'POST',headers:{'content-type':'application/json'},body:typeof corpo==='string'?corpo:JSON.stringify(acao==='criar'?{maior:true,...corpo}:corpo),...extra});return {codigo:p.status,...await p.json()};};
 		const arquivo=path.join(PASTA,'..',path.basename(PASTA)+'.json'),guardado=()=>fs.readFileSync(arquivo,'utf8');

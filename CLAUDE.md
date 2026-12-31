@@ -98,6 +98,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Só pode criar conta quem confirma ter 18 anos ou mais. Convidados jogam com qualquer idade. A idade não é guardada.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
 - O menu, a tela de carregamento e a página de privacidade mostram "JakeDev™ 2026" e a versão do jogo.
+- Navegador: ao abrir a página e ao criar ou entrar em uma sala, o jogo confere a versão com o servidor. Se for outra, a página se atualiza sozinha e continua na sala pedida. Nunca no meio de uma partida.
 - Numeração da versão em três partes: a primeira fica em 0 até o lançamento na Steam, que será a 1.0.0; a do meio sobe com novidades; a última, com ajustes e correções.
 - Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador, com lançamento na Steam.
 - Começar pelo UNO comum e adicionar as novas funções depois.

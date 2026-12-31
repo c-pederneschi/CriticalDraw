@@ -444,6 +444,8 @@ O canto de baixo do menu, a tela de carregamento do navegador e a página de pri
 
 A lista de todas as versões está em `VERSOES.md`.
 
+No navegador, o jogo confere a versão com o servidor ao abrir e ao criar ou entrar em uma sala. Se a página estiver antiga, ela se atualiza sozinha; quem ia entrar em uma sala continua direto para ela. Isso nunca acontece no meio de uma partida. O programa de Windows ainda não se atualiza sozinho.
+
 ### Arte desenhada à mão 💡
 
 No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em código: cartas, dados, avisos e mesa. Os menus devem continuar como estão. Os modelos e o guia ficam em `desenhos/`.

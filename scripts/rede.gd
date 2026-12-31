@@ -53,11 +53,28 @@ var _guardado_em := 0.0
 
 
 func criar(total: int, novos_ajustes: Dictionary) -> void:
-	_comecar({"t": "criar", "versao": VERSAO, "vagas": total, "ajustes": novos_ajustes})
+	_comecar({"t": "criar", "versao": VERSAO, "vagas": total, "ajustes": novos_ajustes}.merged(_jogo()))
 
 
 func entrar(novo_codigo: String) -> void:
-	_comecar({"t": "entrar", "versao": VERSAO, "codigo": novo_codigo})
+	_comecar({"t": "entrar", "versao": VERSAO, "codigo": novo_codigo}.merged(_jogo()))
+
+
+## No navegador, o servidor confere a versão do jogo antes de abrir a sala. Quem volta para uma partida
+## não passa por isso, para não recarregar no meio dela. O programa de Windows não tem como se atualizar.
+func _jogo() -> Dictionary:
+	return {"jogo": ProjectSettings.get_setting("application/config/version")} if OS.has_feature("web") else {}
+
+
+## A página está velha: recarrega e, se ia entrar em uma sala, continua de lá. Só tenta uma vez por versão;
+## se não adiantar, segue com a que tem.
+func _atualizar(versao: String) -> void:
+	var recarregou = JavaScriptBridge.eval("!!(window.atualizarJogo&&window.atualizarJogo(%s,%s))" % [JSON.stringify(versao), JSON.stringify(_pedido.get("codigo", ""))]) if OS.has_feature("web") else false
+	if recarregou:
+		_soltar()
+		return
+	_pedido.erase("jogo")
+	_falar(_pedido.merged({"nome": nome}))
 
 
 ## Volta para a sala em que esta pessoa estava quando o jogo fechou.
@@ -327,6 +344,8 @@ func _receber(pacote: PackedByteArray, eh_texto: bool) -> void:
 			mudou.emit()
 		"comecar":
 			comecar.emit()
+		"atualize":
+			_atualizar(str(m.versao))
 		"recusa":
 			_desistir("MENU_REDE_" + str(m.motivo))
 		"fechou":

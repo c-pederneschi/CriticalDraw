@@ -54,11 +54,21 @@ function preparar(arquivo,info){
 	}
 	return prontos.get(chave);
 }
+// A versão do jogo que está publicada, escrita na própria página por testes/gerar.js: é a que alguém recebe ao recarregar.
+let paginaLida=-1,versaoDoJogo='';
+function lerVersao(){
+	try{
+		const pagina=path.join(pasta,'index.html'),{mtimeMs}=fs.statSync(pagina);
+		if(mtimeMs!==paginaLida){versaoDoJogo=(fs.readFileSync(pagina,'utf8').match(/<meta name="versao" content="([\d.]+)">/)||[])[1]||'';paginaLida=mtimeMs;}
+	}catch{versaoDoJogo='';}
+	return versaoDoJogo;
+}
 const site=http.createServer((pedido,resposta)=>{
 	let nome;
 	try{nome=decodeURIComponent(new URL(pedido.url,'http://x').pathname);}catch{nome='\0';}
 	if(nome.includes('\0')){resposta.writeHead(400);return resposta.end();}
 	if(nome.startsWith('/conta/'))return atenderConta(pedido,resposta,nome.slice(7),lerIp(pedido,pedido.socket));
+	if(nome==='/versao'){resposta.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return resposta.end(lerVersao());}
 	const arquivo=path.join(pasta,nome==='/'?'index.html':nome);
 	fs.stat(arquivo,async(erro,info)=>{
 		if(erro||!info.isFile()||!arquivo.startsWith(pasta+path.sep)){resposta.writeHead(404);return resposta.end();}
@@ -251,6 +261,8 @@ const recusar=(con,motivo)=>con.falar({t:'recusa',motivo});
 function atender(con,m){
 	const sala=con.sala;
 	if(m.t==='oi')return con.falar({t:'oi'});
+	// Só a página do navegador diz a versão do jogo ao criar ou entrar. Se for outra, ela se atualiza antes.
+	if((m.t==='criar'||m.t==='entrar')&&typeof m.jogo==='string'&&lerVersao()&&m.jogo!==lerVersao())return con.falar({t:'atualize',versao:lerVersao()});
 	if(m.t==='criar'){
 		if(sala||!Number.isInteger(m.vagas)||m.vagas<2||m.vagas>MAX_VAGAS)return;
 		if(salas.size>=MAX_SALAS||[...salas.values()].filter(s=>s.ip===con.ip).length>=SALAS_POR_IP)return recusar(con,'LOTADO');

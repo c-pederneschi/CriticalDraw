@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="versao" content="/*VERSAO*/">
 <title>$GODOT_PROJECT_NAME</title>
 <!-- A página do jogo no navegador. O D20 vai de 1 a 20 enquanto o jogo carrega,
 e só sai quando o jogo avisa, por jogoPronto(), que as cartas estão prontas.
@@ -110,7 +111,37 @@ $GODOT_HEAD_INCLUDE
 	let acabou = false;
 	document.documentElement.lang = codigo;
 	barra.setAttribute('aria-label', texto.CARREGANDO || '');
-	document.getElementById('sobre').textContent = texto.SOBRE || '';
+	const sobre = document.getElementById('sobre');
+	sobre.textContent = texto.SOBRE || '';
+
+	// Recarrega a página quando o servidor já tem outra versão. Uma vez só por versão, para nunca ficar em círculo.
+	const versao = document.querySelector('meta[name=versao]').content;
+	window.atualizarJogo = function (nova, sala) {
+		try {
+			if (!nova || nova === versao || sessionStorage.getItem('criticaldraw_versao') === nova) return false;
+			sessionStorage.setItem('criticaldraw_versao', nova);
+			sessionStorage.setItem('criticaldraw_atualizou', '1');
+			if (sala) {
+				const endereco = new URL(location.href);
+				endereco.searchParams.set('sala', sala);
+				history.replaceState(null, '', endereco);
+			}
+		} catch (e) {
+			return false;
+		}
+		location.reload();
+		return true;
+	};
+	try {
+		if (sessionStorage.getItem('criticaldraw_atualizou')) {
+			sessionStorage.removeItem('criticaldraw_atualizou');
+			sobre.textContent = texto.ATUALIZOU + '  ·  ' + sobre.textContent;
+		}
+	} catch (e) { /* sem armazenamento, só não mostra o aviso */ }
+	// Ao abrir: o navegador pode ter guardado uma página antiga.
+	fetch('versao', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((nova) => {
+		if (/^[\d.]+$/.test(nova) && !acabou) window.atualizarJogo(nova, '');
+	}).catch(() => {});
 
 	// O número no dado, com as mesmas letras talhadas do jogo.
 	function escrever(numero) {

@@ -30,7 +30,7 @@ try{
 		if(sobre)textos[l].SOBRE=JSON.parse(sobre[1]).replace('{versao}',VERSAO); // a marca e a versão
 	}
 	const pagina=path.join(copia,'pagina.html');
-	fs.writeFileSync(pagina,fs.readFileSync(pagina,'utf8').replace('/*TEXTOS*/{}',()=>JSON.stringify(textos)));
+	fs.writeFileSync(pagina,fs.readFileSync(pagina,'utf8').replace('/*TEXTOS*/{}',()=>JSON.stringify(textos)).replace('/*VERSAO*/',VERSAO));
 	rodar('--import');
 	const pasta=path.join(copia,'pronto'),pronto=path.join(pasta,path.basename(saida));
 	fs.mkdirSync(pasta);fs.writeFileSync(path.join(pasta,'.gdignore'),'');

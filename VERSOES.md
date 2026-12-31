@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.14.1 | 31/12/2026 | Regra de numeração definida e lista de versões | |
+| 0.15.0 | 31/12/2026 | A página do navegador confere a versão com o servidor e se atualiza sozinha | |
+| 0.14.1 | 31/12/2026 | Regra de numeração definida e lista de versões | `6a14643` |
 | 0.14.0 | 31/12/2026 | Marca JakeDev™ e versão no menu, no carregamento e na privacidade; servidor ligado ao banco das contas (enviada junto com a 0.14.1) | |
 | 0.13.1 | 31/12/2026 | Todos os textos nos arquivos de idioma | `9285ade` |
 | 0.13.0 | 31/12/2026 | Código e QR Code na mesma página, e troca de câmera | `0f43722` |

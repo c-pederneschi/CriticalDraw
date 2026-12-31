@@ -362,6 +362,7 @@ const TEXTOS := {
 
 	# Tela de carregamento do navegador (pagina.html). Aparecem antes de o jogo abrir
 	"PAGINA_CARREGANDO": "Cargando CriticalDraw",
+	"PAGINA_ATUALIZOU": "Juego actualizado",
 	"PAGINA_ERRO": "El juego no se abrió. Revisa tu internet e inténtalo de nuevo.",
 	"PAGINA_SEM_SUPORTE": "Este navegador no puede abrir el juego. Actualízalo o usa otro, como Chrome.",
 	"PAGINA_TENTAR": "Intentar de nuevo",
