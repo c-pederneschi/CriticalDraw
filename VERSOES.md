@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.16.0 | 31/12/2026 | Barras novas, nomes sorteados com [BOT] e salas sem mínimo de pessoas, até só com bots | |
+| 0.17.0 | 31/12/2026 | Botão "Histórico" com a lista completa de cartas e efeitos | |
+| 0.16.0 | 31/12/2026 | Barras novas, nomes sorteados com [BOT] e salas sem mínimo de pessoas, até só com bots | `f81fce7` |
 | 0.15.0 | 31/12/2026 | A página do navegador confere a versão com o servidor e se atualiza sozinha | `3e9ecee` |
 | 0.14.1 | 31/12/2026 | Regra de numeração definida e lista de versões | `6a14643` |
 | 0.14.0 | 31/12/2026 | Marca JakeDev™ e versão no menu, no carregamento e na privacidade; servidor ligado ao banco das contas (enviada junto com a 0.14.1) | |

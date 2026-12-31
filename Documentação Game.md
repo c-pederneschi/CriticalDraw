@@ -316,6 +316,16 @@ Tem também a barra "Custo de mana", sem número, com uma seta de cada lado. Vai
 
 O menu também tem Como jogar, Configurações (idioma e som) e Sair.
 
+### Histórico da partida ✅
+
+Em todos os modos, o botão "Histórico" abre a lista completa do que aconteceu, por cima da mesa. Ele também aparece na janela do fim.
+
+- Cada carta jogada tem um número e a cor dela. Os efeitos ficam embaixo da carta que os causou.
+- A lista abre nas últimas jogadas. Para ler o começo, é só rolar com o dedo, o mouse ou o teclado.
+- A partida continua enquanto a lista está aberta, e as linhas novas entram no fim.
+- No multijogador, quem cai recupera o que perdeu, até 250 linhas. Se quem criou a sala fechar o jogo e voltar, vêm as últimas 100.
+- No tutorial, o botão não aparece.
+
 ### A mão ✅ 🎮
 
 As cartas abrem em leque.

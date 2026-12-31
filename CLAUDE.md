@@ -21,6 +21,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
 - `scripts/ritmo.gd`: velocidade das animações. Mude aqui para deixar o jogo mais calmo ou mais rápido.
 - `scripts/barras.gd`: as barras de vida, energia e escudo.
+- `scripts/historico.gd`: a lista inteira do que aconteceu na partida, aberta pelo botão "Histórico".
 - `scripts/leque.gd`: a mão em leque, com mouse, dedo e teclado.
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
 - `scripts/rede.gd` e `scripts/visao.gd`: multijogador. A conexão com o servidor das salas e o que cada pessoa pode ver.
@@ -76,6 +77,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
 - Quando alguém responde com Block ou Reverse, um aviso próprio mostra as duas cartas, quem respondeu a quem e o que aconteceu com o efeito: cancelado, ou para quem ele volta. O dado e a próxima jogada esperam esse aviso.
 - Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada espera tudo aparecer.
+- Histórico: em todos os modos, um botão na partida abre a lista completa das cartas jogadas e dos efeitos. Dá para rolar e ler tudo, durante a partida e depois do fim.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
 - No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua energia paga. As outras que servem ficam com o contorno dourado.
 - Multijogador: a sala é identificada por um código curto, de letras e números. Nunca mostrar endereço IP.
@@ -106,6 +108,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Provisório
 
+- Histórico: cada carta jogada tem um número e a cor dela, com os efeitos embaixo; a partida continua enquanto a lista está aberta; na tela, ficam as 3 últimas linhas; não aparece no tutorial. Quem cai recupera o que perdeu, até 250 linhas; se quem criou a sala fechar o jogo e voltar, vêm as últimas 100.
 - A palavra do aviso de 1 carta: Last Card.
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
 - Mesa: até 4 por sala, em lugares extras, fora dos 2 a 8 jogadores; também marca "Pronto"; não dá para mudar depois de "Pronto"; se quem criou a sala é uma mesa e sai, a sala fecha.

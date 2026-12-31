@@ -7,6 +7,7 @@ const Retratos := preload("res://scripts/retratos.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Barras := preload("res://scripts/barras.gd")
+const Robo := preload("res://scripts/robo.gd")
 
 var tela
 var certos := 0
@@ -42,6 +43,7 @@ func _ready() -> void:
 	await _testar_idiomas_critical()
 	await _testar_barras()
 	_testar_nomes()
+	await _testar_historico()
 	await _testar_partida_inteira()
 	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
@@ -425,6 +427,62 @@ func _testar_barras() -> void:
 	for barras in [tela.barras_voce, tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]]:
 		_conferir(barras.altura_vida >= 17 and barras.altura_energia >= 12 and barras.size.y >= barras.altura_vida + barras.altura_energia, "as barras são mais grossas e cabem")
 	tela._abrir_menu()
+
+
+## O botão abre a lista inteira, e a partida não pode ser mexida por baixo dela.
+func _testar_historico() -> void:
+	for modo in ["classico", "critical"]:
+		tela.pausa = 30.0
+		tela.nova_partida(3, modo)
+		var cartas := [0]
+		if modo == "critical":  # os nomes mais largos
+			tela.regras.nomes = ["Você", "[BOT] WWWWWWWWWWWW", "[BOT] MMMMMMMMMMMM", "[BOT] Caio"]
+		tela.regras.contou.connect(func(_chave, _jogador, dados): cartas[0] += 1 if dados.has("carta") else 0)
+		for i in 60:
+			if tela.regras.vencedor >= 0:
+				break
+			if tela.regras.falta_rolar:
+				tela.regras.rolar_vez()
+			else:
+				Robo.jogar(tela.regras)
+		tela.eventos.clear()
+		tela._atualizar()
+		await _quadros()
+		_conferir(tela.registro.get_line_count() * tela.registro.get_line_height() <= tela.registro.size.y + 2, modo + ": o resumo cabe embaixo do botão")
+		_conferir(not tela.registro.get_global_rect().intersects(tela.placa_voce.get_global_rect()), modo + ": e não encosta na sua placa: %s, mínimo %s, %d linhas de %d" % [tela.registro.get_global_rect(), tela.registro.get_minimum_size(), tela.registro.get_line_count(), tela.registro.get_line_height()])
+		var coube := true
+		for i in range(3, tela.historico.size() + 1):  # em qualquer momento da partida, também quando o texto encolhe
+			tela._escrever_registro(i)
+			await get_tree().process_frame
+			coube = coube and tela.registro.size.y <= tela.ALTO_DO_REGISTRO
+		_conferir(coube, modo + ": nenhum resumo estica até a sua placa")
+		_clicar(tela.botao_historico.get_global_rect().get_center())
+		await _quadros()
+		var linhas: Array = tela.revisao.lista.get_children().map(func(l): return l.get_child(1).text)
+		_conferir(tela.revisao.visible and linhas == tela.historico and linhas.size() > 20, modo + ": a lista mostra tudo, na ordem (%d)" % linhas.size())
+		_conferir(tela.revisao.jogadas == cartas[0] and cartas[0] > 15, modo + ": cada carta jogada tem um número")
+		var fim: int = tela.revisao.rolagem.scroll_vertical
+		_conferir(fim > 0, "abre no fim da lista")
+		_teclar(KEY_UP)
+		_conferir(tela.revisao.rolagem.scroll_vertical < fim, "a seta sobe a lista")
+		tela._registrar_texto("nova")
+		tela._atualizar()
+		await _quadros()
+		_conferir(tela.revisao.rolagem.scroll_vertical < fim and tela.revisao.linhas == linhas.size() + 1, "uma linha nova não tira quem está lendo do lugar")
+		_teclar(KEY_ESCAPE)
+		_conferir(not tela.revisao.visible and tela.camada == null, "Esc fecha só a lista")
+	tela._abrir_historico()
+	tela._abrir_fim()
+	await _quadros()
+	_conferir(tela.revisao.visible and tela.revisao.get_index() > tela.camada.get_index(), "a lista aberta continua por cima do fim")
+	_clicar(tela.revisao.fechar.get_global_rect().get_center())
+	await _quadros()
+	_conferir(not tela.revisao.visible and tela.camada != null, "o botão fecha a lista")
+	_clicar(_botoes()[-1].get_global_rect().get_center())
+	await _quadros()
+	_conferir(tela.revisao.visible, "dá para rever a partida depois do fim")
+	tela._abrir_menu()
+	_conferir(not tela.revisao.visible and tela.revisao.linhas == 0 and not tela.botao_historico.visible, "no menu, a lista some")
 
 
 func _testar_nomes() -> void:

@@ -32,6 +32,7 @@ func _ready() -> void:
 	await _testar_saida_de_convidado()
 	await _testar_quedas()
 	await _testar_volta_do_dono()
+	await _testar_historico()
 	await _testar_tempo_esgotado()
 	await _testar_partidas_inteiras()
 	await _testar_mesa()
@@ -486,15 +487,44 @@ func _testar_volta_do_dono() -> void:
 	await _ate(func(): return caio._minha_resposta())
 	var antes: Dictionary = juiz.Visao.salvar(juiz.regras)
 	await get_tree().create_timer(0.1).timeout
+	var lidas: Array = juiz.historico.duplicate()
 	juiz = await _reabrir(juiz)
 	_conferir(await _ate(func(): return caio.presentes == [2, 1, 1]) and not caio.rede.pode_jogar(), "sem o juiz, todos esperam")
 	juiz.camada.voltar_partida.emit()
 	_conferir(await _ate(func(): return juiz.regras != null), "quem criou a sala também volta")
 	_conferir(juiz.Visao.salvar(juiz.regras) == antes, "com a partida inteira igual, até a resposta pendente")
+	_conferir(lidas.size() > 0 and juiz.historico == lidas and juiz.cores_do_historico.size() == lidas.size(), "o histórico volta junto: %s" % [juiz.historico])
 	_conferir(await _ate(func(): return caio._minha_resposta() and caio.rede.pode_jogar() and caio.camada != null), "a janela de resposta continua")
 	caio.livre_em = 0
 	caio._responder(caio.regras.respostas()[0])
 	_conferir(await _ate(func(): return juiz.regras.vida[1] < 40), "e a partida segue")
+
+
+## Quem perde um pedaço da partida pede o que faltou e fica com a lista inteira, sem repetir nada.
+func _testar_historico() -> void:
+	await _reunir(Regras.CLASSICO)
+	juiz.pausa = 30.0
+	await _prontos()
+	for i in 5:
+		juiz.regras._contar("PASSOU", i % 3)
+	juiz._enviar_visoes()
+	_conferir(await _ate(func(): return bia.historico.size() == juiz.historico.size() and caio.historico.size() == juiz.historico.size()), "todos têm a mesma lista")
+	var inteira: Array = bia.historico.duplicate()
+	for falta in [inteira.size(), 2]:
+		bia.recebidos -= falta
+		bia.historico.resize(bia.recebidos)
+		bia.cores_do_historico.resize(bia.recebidos)
+		juiz._enviar_visao(1)
+		_conferir(await _ate(func(): return bia.historico == inteira) and bia.recebidos == inteira.size(), "recupera as %d linhas que faltavam" % falta)
+	for i in 400:
+		juiz.regras._contar("JOGOU", i % 3, {"carta": juiz.regras.topo()})
+	juiz._enviar_visoes()
+	bia.recebidos = 0
+	bia.historico.clear()
+	bia.cores_do_historico.clear()
+	juiz._enviar_visao(1)
+	_conferir(await _ate(func(): return bia.historico.size() == juiz.LANCES_ENVIADOS) and bia.rede.conectada and juiz.rede.conectada, "em uma partida enorme, vêm as últimas, sem cair")
+	juiz.pausa = 0.02
 
 
 func _testar_tempo_esgotado() -> void:

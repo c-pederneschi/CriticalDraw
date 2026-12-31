@@ -47,13 +47,10 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"escudo": virar.call(regras.escudo),
 		"energia": virar.call(regras.energia),
 		"pendente": pendente,
-		"relatos": relatos.map(func(r):
-			var dados: Dictionary = r[2].duplicate()
-			if dados.has("carta"):
-				dados.carta = guardar(dados.carta)
-			if dados.has("alvo"):
-				dados.alvo = visto.call(dados.alvo)
-			return [r[0], visto.call(r[1]), dados]),
+		"relatos": guardar_lances(relatos).map(func(r):
+			if r[2].has("alvo"):
+				r[2].alvo = visto.call(r[2].alvo)
+			return [r[0], visto.call(r[1]), r[2]]),
 		"eventos": eventos.map(func(e):
 			var evento: Array = [e[0], visto.call(e[1])] + e.slice(2)
 			if e[-1] is Dictionary:  # uma resposta: diz também quem atacou e com quais cartas
@@ -163,6 +160,22 @@ static func apelido(nome: String, lugar: int) -> String:
 
 static func guardar(carta: Carta) -> Array:
 	return [carta.id, carta.cor, carta.tipo, carta.numero]
+
+
+## Linhas do histórico, em chaves: [chave, jogador, dados].
+static func guardar_lances(lances: Array) -> Array:
+	return lances.map(func(l):
+		var dados: Dictionary = l[2].duplicate()
+		if dados.has("carta"):
+			dados.carta = guardar(dados.carta)
+		return [l[0], l[1], dados])
+
+
+static func abrir_lances(lances: Array, cartas: Dictionary) -> Array:
+	for lance in lances:
+		if lance[2].has("carta"):
+			lance[2].carta = abrir(lance[2].carta, cartas)
+	return lances
 
 
 static func abrir(dados: Array, cartas: Dictionary) -> Carta:

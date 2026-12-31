@@ -13,6 +13,7 @@ const Efeitos := preload("res://scripts/efeitos.gd")
 const Menu := preload("res://scripts/menu.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
+const Historico := preload("res://scripts/historico.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const Rede := preload("res://scripts/rede.gd")
 const Conta := preload("res://scripts/conta.gd")
@@ -23,6 +24,9 @@ const Tutorial := preload("res://scripts/tutorial.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 const HUMANO := 0
+const ALTO_DO_REGISTRO := 170.0  # 6 linhas
+const LANCES_GUARDADOS := 100  # do histórico, no servidor, a cada jogada
+const LANCES_ENVIADOS := 250  # a quem perdeu uma parte: cabe em uma mensagem
 const LARGURA_PAINEL := 250.0  # com muita gente, os painéis ficam mais estreitos
 const ESPACO_PAINEL := 16.0
 const DESCANSO := 250  # milésimos sem aceitar outro toque depois de uma jogada
@@ -35,6 +39,8 @@ var escolhas := {}  # opções do Critical escolhidas no menu: ajudar_outros, al
 var pausa := Ritmo.PAUSA  # entre as jogadas do computador; nos testes, menor
 var automatico := false  # nos testes, o computador também joga por você
 var historico: Array = []
+var cores_do_historico: Array = []  # a cor da carta jogada naquela linha, ou -1
+var historico_mostrado := 0  # as últimas linhas esperam o dado parar
 var eventos: Array = []  # avisos grandes que ainda vão aparecer
 var ultima_mostrada: Carta = null
 var vez_mostrada := -1
@@ -60,7 +66,10 @@ var convite := ""  # código do link que abriu o jogo, enquanto tenta recuperar 
 var conhecidos := []  # apelidos vistos desde que o jogo abriu: os computadores podem usar
 var sala := []  # quantidade, modo e escolhas da sala criada
 var aguardando := -1  # convidado que precisa jogar ou responder agora
-var relatos: Array = []  # o que aconteceu desde o último envio
+var lances: Array = []  # quem criou: tudo o que aconteceu, em chaves, para cada um ler no seu idioma
+var lances_antes := 0  # quantos ficaram de fora quando a partida foi restaurada
+var enviados := 0  # quantos "lances" os convidados já receberam
+var recebidos := 0  # convidado: quantos já chegaram
 var noticias: Array = []  # avisos grandes desde o último envio
 var cartas_vistas := {}  # convidado: as cartas que já apareceram
 var presentes: Array = []  # por lugar: 0 é o computador, 1 está jogando e 2 caiu
@@ -72,6 +81,8 @@ var mao := Leque.new()
 var linha_adversarios := HBoxContainer.new()
 var aviso := Label.new()
 var registro := Label.new()
+var botao_historico := Button.new()
+var revisao := Historico.new()  # a lista inteira
 var info := Label.new()
 var contagem := Label.new()
 var emblema := Arte.new("emblema", Vector2(52, 52))
@@ -96,7 +107,7 @@ func _ready() -> void:
 	var retratos := Retratos.new()
 	retratos.pronta.connect(_mostrar_jogo, CONNECT_ONE_SHOT)
 	add_child(retratos)
-	for no in [linha_adversarios, dado, mesa, registro, info, contagem, emblema, placa_voce, aviso, mao, botao_passar, botao_menu, efeitos, som, gire, tela_cheia]:
+	for no in [linha_adversarios, dado, mesa, registro, info, contagem, emblema, placa_voce, aviso, mao, botao_historico, botao_passar, botao_menu, efeitos, som, revisao, gire, tela_cheia]:
 		add_child(no)
 	for no in [mesa, linha_adversarios, placa_voce]:
 		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -108,6 +119,8 @@ func _ready() -> void:
 	contagem.add_theme_font_size_override("font_size", 22)
 	registro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	registro.add_theme_font_size_override("font_size", 20)
+	registro.add_theme_constant_override("line_spacing", 0)
+	registro.clip_text = true
 	registro.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 0)
@@ -121,6 +134,10 @@ func _ready() -> void:
 	botao_passar.pressed.connect(func(): _agir(regras.comprar if regras.acumulado > 0 else regras.passar))
 	_estilizar(botao_menu, "DESISTIR")
 	botao_menu.pressed.connect(func(): _perguntar_desistir() if tutorial == null else _sair_do_tutorial())
+	_estilizar(botao_historico, "HISTORICO")
+	botao_historico.pressed.connect(_abrir_historico)
+	_estilizar(revisao.fechar, "HISTORICO_FECHAR", true)
+	revisao.visibility_changed.connect(_por_tela_cheia)
 	_estilizar(tela_cheia, "")
 	# Com o aparelho em pé, este aviso cobre tudo.
 	gire.text = "GIRE"
@@ -180,7 +197,7 @@ func _por_tela_cheia() -> void:
 	var cabe := true
 	if camada is Menu:
 		cabe = not camada.cobre(lugar.grow(8))
-	elif camada != null:
+	elif camada != null or revisao.visible:
 		cabe = false
 	elif regras != null and _sou_mesa():
 		lugar.position = botao_menu.position - Vector2(lugar.size.x + 12, 0)
@@ -229,6 +246,9 @@ func _input(evento: InputEvent) -> void:
 ## Deixa o teclado pronto na primeira opção útil: botão da janela, carta que serve ou monte.
 ## A seleção só aparece para quem está usando o teclado.
 func _focar() -> void:
+	if revisao.visible:
+		revisao.fechar.grab_focus(not teclado)
+		return
 	if camada != null:
 		camada.get_meta("primeiro").grab_focus(not teclado)
 		return
@@ -262,14 +282,14 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 	regras.ajudar_outros = escolhas.get("ajudar_outros", true)
 	regras.alvo_livre = escolhas.get("alvo_livre", true)
 	regras.ajuste_custo = clampi(escolhas.get("ajuste_custo", 0), -Numeros.AJUSTE_MAXIMO, Numeros.AJUSTE_MAXIMO)
-	regras.aconteceu.connect(func(texto): historico.append(texto))
+	regras.contou.connect(_registrar)
 	regras.destaque.connect(func(nome, jogador, total): eventos.append(_anotar(nome, jogador, total)))
 	regras.rolou.connect(func(d20, bonus, tipo, jogador): eventos.append([tipo, jogador, bonus, d20]))
 	if rede.ligada:
 		adversarios = rede.pessoas.size() - 1  # as mesas também ocupam lugares
 		regras.mesas = rede.mesas()
 		presentes = _ver_presentes()
-		regras.contou.connect(func(chave, jogador, dados): relatos.append([chave, jogador, dados]))
+		regras.contou.connect(func(chave, jogador, dados): lances.append([chave, jogador, dados]))
 		regras.destaque.connect(func(nome, jogador, total): noticias.append(_anotar(nome, jogador, total)))
 		regras.rolou.connect(func(d20, bonus, tipo, jogador): noticias.append([tipo, jogador, bonus, d20]))
 
@@ -303,6 +323,9 @@ func _limpar_partida() -> void:
 	dado_rolou = false
 	recebeu = false
 	historico.clear()
+	cores_do_historico.clear()
+	historico_mostrado = 0
+	revisao.limpar()
 	eventos.clear()
 	efeitos.limpar()
 	ultima_mostrada = null
@@ -312,7 +335,10 @@ func _limpar_partida() -> void:
 	comprando = false
 	livre_em = 0
 	aguardando = -1
-	relatos.clear()
+	lances.clear()
+	lances_antes = 0
+	enviados = 0
+	recebidos = 0
 	noticias.clear()
 	cartas_vistas = {}
 	esperando = false
@@ -412,12 +438,42 @@ func _pode_jogar(carta: Carta) -> bool:
 
 
 func _clicar_carta(carta: Carta) -> void:
-	if camada != null or _em_descanso() or not _minha_vez() or not _pode_jogar(carta) or (tutorial != null and tutorial.faltam > 0):
+	if camada != null or revisao.visible or _em_descanso() or not _minha_vez() or not _pode_jogar(carta) or (tutorial != null and tutorial.faltam > 0):
 		return
 	if carta.eh_coringa():
 		_abrir_cores(carta)
 	else:
 		_oferecer_efeito(carta, -1)
+
+
+# --- Histórico ---
+
+## Uma linha nova. As cartas jogadas guardam a cor, para se destacarem na lista.
+func _registrar(chave: String, jogador: int, dados: Dictionary) -> void:
+	historico.append(regras.narrar(chave, jogador, dados))
+	cores_do_historico.append(dados.get("cor", dados.carta.cor) if dados.has("carta") else -1)
+
+
+func _registrar_texto(texto: String) -> void:
+	historico.append(texto)
+	cores_do_historico.append(-1)
+
+
+func _escrever_registro(quantas: int) -> void:
+	historico_mostrado = mini(quantas, historico.size())
+	# As últimas linhas que couberem entre o botão e a sua placa.
+	for quantas_cabem in [3, 2, 1]:
+		registro.text = "\n".join(historico.slice(0, historico_mostrado).slice(-quantas_cabem))
+		if registro.get_line_count() * registro.get_line_height() <= ALTO_DO_REGISTRO:
+			break
+	registro.size.y = ALTO_DO_REGISTRO  # um texto maior, de antes, pode ter esticado
+	revisao.atualizar(historico, cores_do_historico, historico_mostrado)
+
+
+func _abrir_historico() -> void:
+	revisao.abrir()
+	gire.move_to_front()
+	_focar()
 
 
 # --- Tutorial interativo ---
@@ -608,7 +664,7 @@ func _entrei_na_sala() -> void:
 func _guardar_partida() -> void:
 	if rede.ligada and rede.dono:
 		var viva := regras != null and regras.vencedor < 0
-		rede.guardar({"sala": sala, "partida": partida, "estado": Visao.salvar(regras) if viva else {}})
+		rede.guardar({"sala": sala, "partida": partida, "estado": Visao.salvar(regras) if viva else {}, "lances": Visao.guardar_lances(lances.slice(-LANCES_GUARDADOS)), "total_de_lances": lances_antes + lances.size()})
 
 
 ## O juiz fechou o jogo e voltou: continua de onde parou.
@@ -625,6 +681,11 @@ func _restaurar_partida(guardado: Dictionary) -> void:
 	partida = guardado.partida
 	Visao.restaurar(guardado.estado, regras)
 	_dar_nomes()
+	lances = Visao.abrir_lances(guardado.lances, {})
+	lances_antes = guardado.total_de_lances - lances.size()
+	enviados = lances.size()
+	for lance in lances:
+		_registrar.callv(lance)
 	_fechar_camada()
 	_seguir()
 
@@ -657,13 +718,13 @@ func _sala_mudou() -> void:
 			continue
 		var jogador := posmod(lugar - rede.lugar, presentes.size())
 		if presentes[lugar] == 2:
-			historico.append(_frase("CAIU", jogador))
+			_registrar_texto(_frase("CAIU", jogador))
 		elif foi == 2 and presentes[lugar] == 1:
-			historico.append(_frase("VOLTOU", jogador))
+			_registrar_texto(_frase("VOLTOU", jogador))
 			if rede.dono and rede.conectada and lugar > 0:
 				_enviar_visao(lugar)
 		elif presentes[lugar] == 0 and not regras.mesas.has(jogador):
-			historico.append(Idiomas.texto("COMPUTADOR_ASSUME", {"jogador": regras.nomes[jogador]}))
+			_registrar_texto(Idiomas.texto("COMPUTADOR_ASSUME", {"jogador": regras.nomes[jogador]}))
 	if aguardando >= 0 and not rede.pessoa(aguardando):
 		_seguir()  # acabou o tempo de quem todos esperavam: joga o computador
 	else:
@@ -697,12 +758,15 @@ func _enviar_visoes() -> void:
 	for lugar in range(1, adversarios + 1):
 		if rede.pessoa(lugar):
 			_enviar_visao(lugar)
-	relatos.clear()
+	enviados = lances.size()
 	noticias.clear()
 
 
-func _enviar_visao(lugar: int) -> void:
-	var visao := Visao.tirar(regras, lugar, presentes, relatos, noticias)
+## "completar" responde a quem perdeu uma parte do histórico, por ter caído.
+func _enviar_visao(lugar: int, desde := enviados, completar := false) -> void:
+	var visao := Visao.tirar(regras, lugar, presentes, lances.slice(desde), noticias)
+	visao.inicio = lances_antes + desde
+	visao.completa = completar
 	visao.partida = partida
 	rede.mostrar(lugar, visao)
 
@@ -710,6 +774,10 @@ func _enviar_visao(lugar: int) -> void:
 ## O juiz confere o pedido do convidado. Se não valer, manda de novo a situação atual.
 func _atender(lugar: int, metodo: String, dados: Array) -> void:
 	if regras == null:
+		return
+	if metodo == "historico" and dados.size() == 1 and dados[0] is int:
+		var desde := clampi(dados[0] - lances_antes, maxi(lances.size() - LANCES_ENVIADOS, 0), lances.size())
+		_enviar_visao(lugar, desde, true)
 		return
 	var acao := _ler_pedido(lugar, metodo, dados)
 	if lugar == aguardando and acao.is_valid() and acao.call():
@@ -753,10 +821,12 @@ func _receber_visao(visao: Dictionary) -> void:
 	modo = visao.modo
 	esperando = false
 	Visao.aplicar(visao, regras, cartas_vistas, rede.apelidos())
-	for relato in visao.relatos:
-		if relato[2].has("carta"):
-			relato[2].carta = Visao.abrir(relato[2].carta, cartas_vistas)
-		historico.append(regras.narrar(relato[0], relato[1], relato[2]))
+	if visao.inicio > recebidos and not visao.completa:
+		rede.pedir("historico", [recebidos])  # faltou um pedaço: a resposta traz tudo
+	else:
+		for lance in Visao.abrir_lances(visao.relatos.slice(maxi(recebidos - visao.inicio, 0)), cartas_vistas):
+			_registrar.callv(lance)
+		recebidos = maxi(recebidos, visao.inicio + visao.relatos.size())
 	for evento in visao.eventos:
 		if evento[-1] is Dictionary:
 			for qual in ["carta", "resposta"]:
@@ -948,6 +1018,7 @@ func _atualizar() -> void:
 		mao.visible = false
 		placa_voce.visible = false
 	registro.visible = regras != null and tutorial == null  # o balão usa este lugar
+	botao_historico.visible = registro.visible
 	botao_passar.visible = tutorial == null and _minha_vez() and (regras.comprada != null or regras.acumulado > 0)
 	efeitos.size = size
 	efeitos.meio = _centro().y - 7
@@ -995,21 +1066,21 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	_centrar_aviso()
 	if mudou_vez and minha:
 		_pulsar(aviso)
+	botao_historico.position = Vector2(margem, _centro().y - 144)
+	botao_historico.size = Vector2(170, 58)
+	registro.position = botao_historico.position + Vector2(0, 66)
+	registro.size = Vector2(size.x / 2 - 306 - margem, ALTO_DO_REGISTRO)
 	if escrita != null:
 		escrita.kill()
 	escrita = create_tween()
 	var espera := _espera_do_dado()
-	var texto := "\n".join(historico.slice(-4))
 	if espera > 0:
 		escrita.tween_interval(espera)
-		escrita.tween_callback(registro.set_text.bind(texto))
+		escrita.tween_callback(_escrever_registro.bind(historico.size()))
 	else:
 		escrita.kill()
-		registro.text = texto
-	registro.position = Vector2(margem, _centro().y - 144)
-	registro.size = Vector2(size.x / 2 - 306 - margem, 236)
+		_escrever_registro(historico.size())
 	registro.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	registro.clip_text = true
 	var quantidade: int = regras.maos[HUMANO].size()
 	nome_voce.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[HUMANO]})
 	placa_voce.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 16, 8))
@@ -1286,6 +1357,7 @@ func _abrir_menu(manter_sala := false) -> void:
 	aguardando = -1
 	presentes = []
 	regras = null
+	revisao.limpar()
 	_atualizar()
 	_fechar_camada()
 	_permitir_selecao(false)
@@ -1359,7 +1431,7 @@ func _abrir_fim() -> void:
 		texto = Idiomas.contar("SOBRARAM", sobraram)
 		if venceu:
 			texto = Idiomas.texto("VITORIA" if sobraram == 0 else "VITORIA_ELIMINOU")
-	var botoes := [["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true], ["MENU", _abrir_menu, false]]
+	var botoes := [["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true], ["MENU", _abrir_menu, false], ["HISTORICO", _abrir_historico, false]]
 	if rede.ligada:
 		botoes[0][1] = _jogar_outra
 	if tutorial != null:
@@ -1584,7 +1656,9 @@ func _notification(o_que: int) -> void:
 
 ## Botão Voltar do Android e da escolha de cor.
 func _voltar() -> void:
-	if regras == null:
+	if revisao.visible:
+		revisao.esconder()
+	elif regras == null:
 		if not camada.voltar():
 			get_tree().quit()
 	elif tutorial != null and (camada == null or not camada.has_meta("voltar")):
@@ -1614,7 +1688,7 @@ func _fechar_camada() -> void:
 
 ## Com uma janela aberta, o teclado não alcança o que está atrás dela.
 func _permitir_selecao(pode: bool) -> void:
-	for no in [mesa, mao, botao_passar, botao_menu]:
+	for no in [mesa, mao, botao_historico, botao_passar, botao_menu]:
 		no.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if pode else Control.FOCUS_BEHAVIOR_DISABLED
 
 
@@ -1659,6 +1733,7 @@ func _criar_camada(fundo: Color, embaixo: float) -> VBoxContainer:
 		tutorial.visible = false
 		botao_menu.move_to_front()
 		botao_menu.z_index = 6
+	revisao.move_to_front()  # aberta, continua por cima da janela nova
 	gire.move_to_front()
 	_por_tela_cheia()
 	camada.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -432,7 +432,7 @@ func responder(carta: Carta) -> bool:
 	# Entra embaixo da carta da mesa, para não mudar o que combina com ela.
 	descarte.insert(descarte.size() - 1, carta)
 	var bloqueou := carta.tipo == Carta.Tipo.BLOQUEIO
-	_contar("BLOQUEOU" if bloqueou else "DEVOLVEU", jogador)
+	_contar("BLOQUEOU" if bloqueou else "DEVOLVEU", jogador, {"carta": carta})
 	destaque.emit("BLOCK" if bloqueou else "REVERSE", jogador, 1)
 	if _ficou_sem_cartas(jogador):
 		pendente = {}
