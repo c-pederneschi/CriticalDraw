@@ -24,10 +24,12 @@ Os nomes de pessoas, a chave da conta e o código da sala são inventados.
 | `04-escolha-do-modo.png` | Critical ou Clássico | Jogar > Um jogador |
 | `05-adversarios-classico.png` | Adversários, no Clássico | Jogar > Um jogador > Clássico |
 | `06-adversarios-critical.png` | Adversários e opções do Critical | Jogar > Um jogador > Critical |
+| `108-adversarios-arena.png` | Adversários e opções da Arena | Jogar > Um jogador > Arena |
 | `07-configuracoes.png` | Configurações | Configurações |
 | `08-ajuda-como-jogar.png` | Como jogar | Como jogar |
 | `09-ajuda-modo-critical.png` | Modo Critical | Como jogar > Modo Critical |
 | `19-ajuda-mana-roxa-e-combo.png` | Mana roxa e combo, a terceira página da ajuda | Como jogar > Modo Critical > Mana roxa e combo |
+| `109-ajuda-modo-arena.png` | Modo Arena, a quarta página da ajuda | Como jogar > Modo Critical > Mana roxa e combo > Modo Arena |
 
 ## Conta
 
@@ -167,6 +169,9 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `100-tutorial-critical-combo.png` | Lição do combo | Tutoriais > Critical > Combo |
 | `101-tutorial-critical-fazer-combo.png` | Pergunta do combo | Jogar a carta vermelha |
 | `99-tutorial-critical-fim.png` | Fim do último tutorial do Critical | Terminar o tutorial do combo |
+| `110-tutoriais-arena.png` | Lista de tutoriais, aba Arena | Tutoriais > Arena |
+| `111-tutorial-arena-mao-nova.png` | Aviso da mão nova, com a explicação | Tutoriais > Arena > Sem cartas |
+| `112-tutorial-arena-escolher-alvo.png` | Escolha do alvo entre dois adversários | Tutoriais > Arena > Eliminar todos |
 
 ## O que não está aqui
 

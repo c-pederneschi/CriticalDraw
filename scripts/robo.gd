@@ -29,8 +29,13 @@ static func jogar(regras: Regras) -> void:
 	regras.jogar(melhor, _cor_favorita(regras.maos[regras.vez]), alvo)
 
 
+## Com poucas cartas, a pessoa está perto de vencer. Na Arena, não: ela só compraria outras.
+static func _quase_vence(regras: Regras, jogador: int) -> bool:
+	return regras.modo != Regras.ARENA and regras.maos[jogador].size() <= 2
+
+
 static func _nota(carta: Carta, regras: Regras) -> int:
-	var perigo: bool = regras.maos[regras.proximo()].size() <= 2
+	var perigo: bool = _quase_vence(regras, regras.proximo())
 	var alvo := _escolher_alvo(carta, regras)
 	if carta.eh_coringa():
 		# Guarda os coringas, a não ser que o próximo esteja quase vencendo.
@@ -42,9 +47,9 @@ static func _nota(carta: Carta, regras: Regras) -> int:
 		nota += 12
 		if regras.pares(carta).any(func(c): return _escolher_alvo(c, regras) >= 0):
 			nota += 12  # dá para fazer um combo
-	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.energia[regras.vez] < mini(regras.preco(Numeros.CUSTO) * 2, Numeros.ENERGIA_MAXIMA):
+	if regras.tem_vida() and carta.cor == Carta.Cor.AZUL and regras.energia[regras.vez] < mini(regras.preco(Numeros.CUSTO) * 2, Numeros.ENERGIA_MAXIMA):
 		nota += 10
-	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.roxa(regras.vez) > 0:
+	if regras.tem_vida() and carta.cor == Carta.Cor.AZUL and regras.roxa(regras.vez) > 0:
 		nota -= 8  # com energia roxa, a azul não dá nada e ainda pode dar Falha
 	return nota
 
@@ -70,7 +75,7 @@ static func _escolher_alvo(carta: Carta, regras: Regras) -> int:
 	# assim os adversários não se juntam contra a mesma pessoa.
 	var inimigos := regras.alvos(carta)
 	for jogador in inimigos:
-		if regras.maos[jogador].size() <= 2:
+		if _quase_vence(regras, jogador):
 			return jogador
 	if inimigos.size() > 1:
 		inimigos.erase(regras.ultimo_ferido)
@@ -82,7 +87,7 @@ static func _responder(regras: Regras) -> void:
 	var eu: int = regras.pendente.respondendo
 	var carta: Carta = regras.pendente.carta
 	var ruim: bool = carta.cor == Carta.Cor.VERMELHO or (carta.eh_coringa() and regras.escudo[eu] >= 10)
-	if opcoes.is_empty() or not (ruim or regras.maos[eu].size() == 1):
+	if opcoes.is_empty() or not (ruim or (regras.maos[eu].size() == 1 and regras.modo != Regras.ARENA)):
 		regras.nao_responder()
 		return
 	# Prefere devolver o efeito a só cancelar.

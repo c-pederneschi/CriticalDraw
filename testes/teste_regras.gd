@@ -42,7 +42,9 @@ func _ready() -> void:
 	_testar_respostas()
 	_testar_eliminacao()
 	_testar_alvos_do_computador()
+	_testar_arena()
 	_testar_partidas_critical()
+	_testar_partidas_arena()
 	print("RESULTADO: %d certos, %d falhas" % [certos, falhas])
 
 
@@ -855,6 +857,89 @@ func _testar_alvos_do_computador() -> void:
 			antes = r.ultimo_ferido
 			feridos[antes] = true
 	_conferir(seguidos == 0 and feridos.size() == 4, "o computador varia o alvo")
+
+
+func _mesa_arena(jogadores: int, cartas: Array) -> Regras:
+	var r := _mesa_critical(jogadores, cartas)
+	r.modo = Regras.ARENA
+	return r
+
+
+func _testar_arena() -> void:
+	var ataque := _num(VERMELHO, 7)
+	var r := _mesa_arena(2, [])
+	var avisos := []
+	r.destaque.connect(func(nome, jogador, total): avisos.append([nome, jogador, total]))
+	r.maos[0] = [ataque]
+	r.jogar(ataque, -1, 1)
+	_conferir(r.vencedor < 0 and r.maos[0].size() == 7 and avisos == [["+7", 0, 7]], "Arena: ficar sem cartas dá 7 novas e não vence")
+	_conferir(r.vida[1] == 40 - 17 and r.vez == 1, "Arena: o efeito da última carta acontece")
+	# +2: quem joga compra, sem pilha, e o próximo joga normalmente.
+	var dois := Carta.new(VERMELHO, Carta.Tipo.MAIS_DOIS)
+	r = _mesa_arena(3, [dois])
+	r.maos[1].append(Carta.new(VERDE, Carta.Tipo.MAIS_DOIS))
+	_conferir(not r.tem_efeito(dois), "Arena: o +2 não tem efeito especial")
+	r.jogar(dois)
+	_conferir(r.maos[0].size() == 4 and r.maos[1].size() == 3 and r.acumulado == 0 and r.vez == 1, "Arena: quem joga o +2 compra 2")
+	var quatro := Carta.new(4, Carta.Tipo.MAIS_QUATRO)
+	r = _mesa_arena(3, [quatro])
+	r.escudo = [0, 9, 30]
+	r.jogar(quatro, AZUL)
+	_conferir(r.maos[0].size() == 6 and r.escudo == [0, 9, 30] and r.energia[0] == 40 and r.vez == 1 and r.cor_ativa == AZUL, "Arena: sem mana, o +4 só muda a cor e faz comprar 4")
+	r = _mesa_arena(3, [quatro])
+	r.escudo = [0, 9, 30]
+	r.jogar(quatro, AZUL, 2)
+	_conferir(r.maos[0].size() == 6 and r.maos[1].size() == 2 and r.escudo == [0, 9, 0] and r.energia[0] == 20 and r.vez == 1, "Arena: com mana, o +4 quebra o escudo escolhido, e quem joga compra")
+	for carta in [dois, quatro]:
+		r = _mesa_arena(2, [])
+		r.maos[0] = [carta]
+		r.jogar(carta, AZUL)
+		_conferir(r.vencedor < 0 and r.maos[0].size() == (2 if carta == dois else 4), "Arena: a última carta de comprar dá só as cartas dela")
+	# A resposta também pode ser a última carta.
+	r = _mesa_arena(2, [ataque])
+	var bloqueio := Carta.new(VERDE, Carta.Tipo.BLOQUEIO)
+	r.maos[1] = [bloqueio]
+	r.jogar(ataque, -1, 1)
+	r.responder(bloqueio)
+	_conferir(r.vencedor < 0 and r.maos[1].size() == 7 and r.vida[1] == 40 and r.vez == 1, "Arena: responder com a última carta dá 7 novas")
+	# O combo também: a segunda sai da mão e ainda faz efeito.
+	r = _mesa_arena(2, [])
+	var par := [_num(VERMELHO, 3), _num(AMARELO, 3)]
+	r.maos[0] = par.duplicate()
+	r.energia[0] = 55
+	r.jogar(par[0], -1, 1, false, par[1], 0)
+	_conferir(r.vida[1] == 27 and r.escudo[0] == 13 and r.maos[0].size() == 7 and r.vencedor < 0, "Arena: o combo com as duas últimas cartas")
+	r = _mesa_arena(2, [ataque])
+	r.vida[1] = 5
+	r.jogar(ataque, -1, 1)
+	_conferir(r.vencedor == 0, "Arena: eliminar todos vence")
+
+
+func _testar_partidas_arena() -> void:
+	for jogadores in [2, 4, 8]:
+		var terminou := 0
+		var intactas := 0
+		var jogadas := 0
+		var partidas := 40 if jogadores < 8 else 15
+		for i in partidas:
+			var r := Regras.new()
+			r.modo = Regras.ARENA
+			r.iniciar(jogadores, i)
+			var limite := 6000
+			var intacta := true
+			while r.vencedor < 0 and limite > 0:
+				Robo.jogar(r)
+				limite -= 1
+				var total: int = r.monte.size() + r.descarte.size()
+				for mao in r.maos:
+					total += mao.size()
+				intacta = intacta and total == 108 and r.acumulado == 0 and (r.vencedor >= 0 or r.vivo(r.vez))
+			jogadas += 6000 - limite
+			terminou += int(r.vencedor >= 0 and r.vivos() == [r.vencedor])
+			intactas += int(intacta)
+		print("Arena com %d: média de %d jogadas" % [jogadores, jogadas / partidas])
+		_conferir(terminou == partidas, "Arena com %d: sempre sobra um só" % jogadores)
+		_conferir(intactas == partidas, "Arena com %d: nenhuma carta some" % jogadores)
 
 
 func _testar_partidas_critical() -> void:

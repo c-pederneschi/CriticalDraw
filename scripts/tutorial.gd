@@ -23,7 +23,7 @@ const INVERTER := Carta.Tipo.INVERTER
 #   cores: a cor que cada Coringa deve escolher.   no_monte: a carta sua que o jogo compra.   comeca: quem joga primeiro.
 #   capa: qual das suas aparece na lista do menu (a primeira, se não disser).
 #   respostas: lições em que a carta responde a um ataque.   combo: esta carta e a seguinte são uma lição só.
-#   dados: todos os resultados do D20, na ordem em que rolam.   vida, escudo e energia: [você, Bia].
+#   dados: todos os resultados do D20, na ordem em que rolam.   vida, escudo e energia: [você, Bia], e o Caio quando ele joga.
 # Cada parada é [depois de quantas cartas suas, evento, jogador (ou -1), quando, o que a seta mostra].
 # "carta" é a carta que chega à mesa. No "meio", o dado ainda está rolando; no "fim", o resultado já apareceu.
 # Os textos são TUTORIAL_<NOME>_VER_1, _2..., nesta ordem. Um evento usa as paradas dele uma vez só.
@@ -169,6 +169,41 @@ const ROTEIROS := {
 		"outros": [],
 		"dados": [12, 10, 20],  # você, o ataque e o escudo (Sucesso)
 		"paradas": [[0, "vez", 0, "fim", "voce"], [1, "dano", 1, "fim", "bia"], [2, "escudo", 0, "fim", "voce"]],
+	},
+	"mao": {
+		"modo": "arena",
+		"mesa": [0, NUMERO, 5],
+		"suas": [[0, NUMERO, 4], [0, NUMERO, 8]],
+		"no_monte": 1,  # chega com a mão nova
+		"energia": [25, 10],
+		"outros": [[0, NUMERO, 6]],
+		"dados": [5, 10, 8, 6],  # você, o ataque, Bia e você
+		"paradas": [[1, "+7", 0, "fim", "voce"], [1, "dano", 1, "fim", "bia"]],
+	},
+	"compras": {
+		"modo": "arena",
+		"mesa": [0, NUMERO, 3],
+		"capa": 1,
+		"suas": [[0, COMPRA_2], [4, COMPRA_4]],
+		"resto": [[1, NUMERO, 8], [3, NUMERO, 1]],
+		"escudo": [0, 18],
+		"energia": [20, 10],
+		"cores": {1: 2},
+		"outros": [[0, NUMERO, 6]],
+		"dados": [5, 8, 7],  # você, Bia e você
+		"paradas": [[1, "+2", 0, "fim", "voce"], [2, "BREAK", 1, "fim", "bia"]],
+	},
+	"eliminar": {
+		"modo": "arena",
+		"jogadores": 3,
+		"mesa": [0, NUMERO, 2],
+		"suas": [[0, NUMERO, 7], [0, NUMERO, 6]],
+		"resto": [[1, NUMERO, 8], [2, NUMERO, 1]],
+		"vida": [40, 12, 14],
+		"energia": [30, 10, 10],
+		"outros": [[0, NUMERO, 4]],
+		"dados": [5, 9, 8, 12, 11],  # você, o ataque na Bia, Caio, você e o ataque no Caio
+		"paradas": [[1, "KO", 1, "fim", "bia"], [2, "KO", 2, "fim", "caio"]],
 	},
 }
 const CARTAS_DA_BIA := 4  # as que ela tem a mais, e não joga
@@ -355,6 +390,8 @@ func marcar(eventos: Array, chegada: float, resultado: float) -> Array:
 			var quando := chegada + Ritmo.ENTRAR + 0.3
 			if evento[0] == "vez":
 				quando = Ritmo.ROLAR_VEZ + 0.15
+			elif evento[0] == "+7":
+				pass  # vem antes do dado da mesma carta
 			elif parada[3] == "meio":
 				quando = chegada + Ritmo.ENTRAR + Ritmo.DADO * 0.3
 			elif resultado > 0:

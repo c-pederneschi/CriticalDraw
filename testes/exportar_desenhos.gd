@@ -178,7 +178,7 @@ func _pecas() -> void:
 
 func _avisos() -> void:
 	var c := Desenho.CORES
-	for dados in [["draw", "DRAW", Desenho.LATAO], ["last-card", "LAST CARD", Desenho.LUZ], ["mais-2", "+2", c[1]], ["mais-4", "+4", c[4].lightened(0.3)], ["break", "BREAK", c[3]],
+	for dados in [["draw", "DRAW", Desenho.LATAO], ["last-card", "LAST CARD", Desenho.LUZ], ["mais-2", "+2", c[1]], ["mais-4", "+4", c[4].lightened(0.3)], ["mao-nova", "+7", Desenho.LATAO], ["break", "BREAK", c[3]],
 			["ko", "KO", c[0]], ["block", "BLOCK", c[2]], ["reverse", "REVERSE", c[1]], ["skip", "SKIP", Desenho.ESTANHO], ["combo", "COMBO", Desenho.ROXO.darkened(0.15)]]:
 		var faixa := Efeitos.Faixa.new()
 		faixa.texto = dados[1]

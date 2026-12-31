@@ -21,6 +21,9 @@ const FINAIS := {
 	"comprar": [["cartas", 0, 6], ["energia", 0, 8]],
 	"roxa": [["vida", 1, 25], ["energia", 0, 35]],
 	"combo": [["vida", 1, 27], ["escudo", 0, 40], ["energia", 0, 25]],
+	"mao": [["cartas", 0, 6], ["vida", 1, 26], ["energia", 0, 16]],
+	"compras": [["cartas", 0, 8], ["cartas", 1, 4], ["escudo", 1, 0], ["energia", 0, 12]],
+	"eliminar": [["cartas", 0, 2], ["vida", 1, 0], ["vida", 2, 0], ["energia", 0, 7]],
 }
 
 var tela
@@ -225,7 +228,7 @@ func _jogar(nome: String) -> void:
 	_conferir(await _lendo(_acabou), nome + ": a janela final aparece")
 	_conferir(regras.dados_marcados.is_empty(), nome + ": todos os dados foram usados")
 	_conferir(tutorial.vistas.size() == tutorial.roteiro.paradas.size(), nome + ": todas as explicações apareceram %s" % [tutorial.vistas])
-	_conferir((regras.vencedor == 0) == (nome == "vencer"), nome + ": só o da última carta termina com vitória")
+	_conferir((regras.vencedor == 0) == (nome in ["vencer", "eliminar"]), nome + ": só os de vencer terminam com vitória")
 	for final in FINAIS[nome]:
 		var valor: int = regras.maos[final[1]].size() if final[0] == "cartas" else regras.get(final[0])[final[1]]
 		_conferir(valor == final[2], "%s: %s de %d deve ser %d, e é %d" % [nome, final[0], final[1], final[2], valor])

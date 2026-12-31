@@ -1,6 +1,6 @@
 extends RefCounted
 ## Regras da partida. Nada visual entra aqui.
-## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do modo Critical ficam no fim do arquivo.
+## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do Critical, que valem também na Arena, ficam no fim do arquivo.
 
 signal aconteceu(texto: String)
 ## O mesmo que "aconteceu", ainda sem idioma. No multijogador, cada um lê no seu.
@@ -8,6 +8,7 @@ signal contou(chave: String, jogador: int, dados: Dictionary)
 ## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e LAST CARD.
 ## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
 ## No Critical também há BREAK (escudo quebrado), KO (jogador eliminado) e COMBO (a segunda carta entrou).
+## Na Arena, "+7" é quem ficou sem cartas e recebeu uma mão nova.
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
 ## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
@@ -21,6 +22,7 @@ const Numeros := preload("res://scripts/numeros.gd")
 const CARTAS_INICIAIS := 7
 const CLASSICO := "classico"
 const CRITICAL := "critical"  # tem vida, escudo, energia e efeitos especiais
+const ARENA := "arena"  # o Critical em que só vence quem eliminar todos
 
 var modo := CLASSICO
 var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida"]
@@ -41,7 +43,7 @@ var falta_rolar := false  # quem está na vez ainda não recebeu a energia, e po
 var dado_da_vez := 0  # o dado já rolou, mas a energia ainda não entrou
 var dado_fixo := 0  # nos testes, o número que o D20 vai tirar
 var dados_marcados := []  # no tutorial, os próximos resultados do D20, em ordem
-# Só no Critical. Cada lista tem um valor por jogador.
+# Só no Critical e na Arena. Cada lista tem um valor por jogador.
 var vida: Array = []
 var escudo: Array = []
 var energia: Array = []  # o que passa de ENERGIA_MAXIMA é a energia roxa; por isso ela é gasta primeiro
@@ -107,12 +109,17 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	energia = []
 	castigo = []
 	falta_rolar = false
-	if modo == CRITICAL:
+	if tem_vida():
 		for jogador in jogadores:
 			vida.append(Numeros.VIDA)
 			escudo.append(Numeros.ESCUDO_INICIAL)
 			energia.append(Numeros.ENERGIA_INICIAL)
 		_comecar_vez()
+
+
+## O Critical e a Arena têm vida, escudo, energia e efeitos.
+func tem_vida() -> bool:
+	return modo != CLASSICO
 
 
 func topo() -> Carta:
@@ -130,7 +137,7 @@ func proximo(passos := 1) -> int:
 
 
 func vivo(jogador: int) -> bool:
-	return not mesas.has(jogador) and (modo != CRITICAL or vida[jogador] > 0)
+	return not mesas.has(jogador) and (not tem_vida() or vida[jogador] > 0)
 
 
 ## Quantos começaram a partida, sem contar as mesas.
@@ -185,7 +192,7 @@ func _por_na_mesa(carta: Carta, cor_escolhida: int, alvo: int, eu_compro: bool, 
 	cor_ativa = cor_escolhida if carta.eh_coringa() else carta.cor
 	_contar("JOGOU_COR" if carta.eh_coringa() else "JOGOU", vez, {"carta": carta, "cor": cor_ativa})
 	# Quem vai comprar logo em seguida não fica com 1 carta.
-	var vou_comprar := alvo >= 0 and (carta.tipo == Carta.Tipo.MAIS_DOIS or (eu_compro and carta.tipo == Carta.Tipo.MAIS_QUATRO))
+	var vou_comprar := eu_que_compro(carta) or (alvo >= 0 and (carta.tipo == Carta.Tipo.MAIS_DOIS or (eu_compro and carta.tipo == Carta.Tipo.MAIS_QUATRO)))
 	if _ficou_sem_cartas(vez, not vou_comprar and combo.is_empty()):
 		return
 	if alvo >= 0:
@@ -197,8 +204,20 @@ func _por_na_mesa(carta: Carta, cor_escolhida: int, alvo: int, eu_compro: bool, 
 		_aplicar_efeito(carta)
 
 
-## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa.
+## Na Arena, quem joga um +2 ou um +4 é quem compra.
+func eu_que_compro(carta: Carta) -> bool:
+	return modo == ARENA and carta.tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO]
+
+
+## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa. "avisar" é falso para quem ainda vai comprar.
+## Na Arena ninguém vence assim: a pessoa recebe uma mão nova, e o efeito da carta acontece.
 func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
+	if modo == ARENA:
+		if avisar and maos[jogador].is_empty():
+			var total := _dar_cartas(jogador, CARTAS_INICIAIS).size()
+			_contar("NOVA_MAO", jogador, {"total": total})
+			destaque.emit("+7", jogador, total)
+		return false
 	if maos[jogador].is_empty():
 		vencedor = jogador
 		return true
@@ -255,6 +274,9 @@ func narrar(chave: String, jogador: int, dados: Dictionary) -> String:
 
 
 func _aplicar_efeito(carta: Carta) -> void:
+	if eu_que_compro(carta):
+		_eu_compro(carta)
+		return
 	match carta.tipo:
 		Carta.Tipo.MAIS_DOIS:
 			# O próximo pode responder com outro +2. Se não tiver, compra tudo.
@@ -306,7 +328,7 @@ func _avancar(passos: int, joga := true) -> void:
 		_contar("PERDEU_VEZ", vez)
 		destaque.emit("SKIP", vez, 0)
 		vez = proximo()
-	if modo == CRITICAL and joga:
+	if tem_vida() and joga:
 		_comecar_vez()
 
 
@@ -384,11 +406,11 @@ func _embaralhar(cartas: Array) -> void:
 
 ## Block e Reverse só têm efeito especial como resposta, e as outras azuis só carregam energia.
 func tem_efeito(carta: Carta) -> bool:
-	if modo != CRITICAL:
+	if not tem_vida():
 		return false
 	if carta.tipo == Carta.Tipo.NUMERO:
 		return carta.cor != Carta.Cor.AZUL
-	return carta.eh_coringa() or carta.tipo == Carta.Tipo.MAIS_DOIS
+	return carta.eh_coringa() or (carta.tipo == Carta.Tipo.MAIS_DOIS and modo != ARENA)
 
 
 ## O preço com o ajuste da partida, arredondado para cima.
@@ -480,10 +502,8 @@ func _ativar(carta: Carta, alvo: int, eu_compro: bool) -> void:
 				_avancar(1)
 		Carta.Tipo.MAIS_QUATRO:
 			_quebrar_escudo(alvo)
-			if eu_compro:
-				destaque.emit("+4", vez, 4)
-				_comprar_sem_perder(4)
-				_avancar(1)
+			if eu_compro or modo == ARENA:
+				_eu_compro(carta)
 			else:
 				_aplicar_efeito(carta)
 		_:
@@ -491,6 +511,14 @@ func _ativar(carta: Carta, alvo: int, eu_compro: bool) -> void:
 			pendente = {"alvo": alvo, "primeiro": alvo, "carta": carta, "respondendo": alvo, "devolvido": false}
 			if alvo == vez or respostas().is_empty():
 				_resolver()
+
+
+## Quem jogou o +2 ou o +4 compra, e o próximo joga normalmente.
+func _eu_compro(carta: Carta) -> void:
+	var quantas := 2 if carta.tipo == Carta.Tipo.MAIS_DOIS else 4
+	destaque.emit("+%d" % quantas, vez, quantas)
+	_comprar_sem_perder(quantas)
+	_avancar(1)
 
 
 func _comprar_sem_perder(quantidade: int) -> void:
@@ -560,7 +588,7 @@ func _resolver() -> void:
 
 ## Toda carta azul carrega energia, sem escolha e de graça.
 func _carregar_energia(carta: Carta, jogador: int) -> void:
-	if modo == CRITICAL and carta.cor == Carta.Cor.AZUL:
+	if tem_vida() and carta.cor == Carta.Cor.AZUL:
 		_usar_dado(carta, "energia", jogador, jogador)
 
 

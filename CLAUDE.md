@@ -4,7 +4,7 @@ Responda sempre em português do Brasil. O autor está começando a usar o Claud
 
 ## Conceito
 
-Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que mais simples. Feito em Godot 4, com GDScript. O protótipo tem dois modos contra o computador: o UNO comum e o Critical, que está em teste.
+Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que mais simples. Feito em Godot 4, com GDScript. O protótipo tem três modos: o Clássico (UNO comum), o Critical e a Arena, estes dois em teste. Todos funcionam contra o computador e em salas online.
 
 ## Arquivos
 
@@ -37,7 +37,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/qr.gd`: desenha o QR Code da sala.
 - `leitor/`: o leitor de QR Code da página. `leitor.js` abre a câmera por cima do jogo e só aceita códigos de sala; `jsQR.js` é uma biblioteca livre que lê a imagem no próprio aparelho. `testes/gerar.js` copia os arquivos para junto do jogo.
 - `scripts/robo.gd`: decisões dos adversários do computador.
-- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`), do tutorial (`teste_tutorial.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, `node testes/teste_servidor.js` e, para o banco das contas, `node testes/teste_banco.js`).
+- `scripts/carta.gd`: o que é uma carta (cor, tipo e número) e o nome dela.
+- `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`), dos tutoriais (`teste_tutorial.tscn`; com `++ 0/4` até `++ 4/4` no fim do comando, as partes rodam ao mesmo tempo) e do multijogador (`node testes/rede.js`, com o Godot do computador, `node testes/teste_servidor.js` e, para o banco das contas, `node testes/teste_banco.js`).
 - `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
 - Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
 - `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` (cria também a página de privacidade) antes do commit.
@@ -50,7 +51,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Decidido
 
-- Vida e dano existem só no modo Critical. O Clássico continua sendo o UNO comum.
+- Vida e dano existem no Critical e nos modos feitos a partir dele, como a Arena. O Clássico continua sendo o UNO comum.
 - O baralho do Clássico é igual ao do UNO comum: 108 cartas.
 - No Critical, o dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
 - Vence quem esvaziar a mão primeiro (ficar com 0 cartas). No Critical, também vence quem eliminar todos os adversários.
@@ -76,7 +77,9 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - No Critical, o dado só rola depois da resposta. Quem leva a pilha com o +2 joga outra carta em seguida.
 - As cartas de quem é eliminado vão para o fundo do descarte. Se você for eliminado, a partida acaba para você.
 - O jogo avisa sozinho quando alguém fica com 1 carta. Esse aviso não usa a palavra Critical, para não confundir com o dado.
-- Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
+- Três modos prontos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais. Arena: o Critical em que só vence quem eliminar todos.
+- Arena: valem todas as regras do Critical, inclusive os combos, menos estas. Ficar com 0 cartas não vence: a pessoa compra 7, e o efeito da última carta acontece. No +2 e no +4, quem joga é quem compra, sem pilha, e o próximo joga normalmente. O +2 não tem efeito especial. O +4 com mana quebra o escudo de quem você escolher. Se a última carta for um +2 ou +4, a pessoa compra só as 2 ou 4. A Arena é longa de propósito: o dano não cresce com o tempo.
+- Sobrevivência (decidida, ainda não programada): cooperativo, com as regras da Arena, contra bots. Até 3 pessoas, ou 4 se der para tirar o limite de bots. Cada onda traz 1 bot, e eles chegam em intervalos de rodadas cada vez menores. Não há onda final. Quem fica com 0 cartas compra 7 e revive um amigo morto, que volta com metade da vida, 10 de mana e 7 cartas. As pessoas não podem prejudicar umas às outras. A dificuldade será balanceada com o tempo. O que falta decidir está na seção 7 de `Documentação Game.md`.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
 - Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Skip (alguém perdeu a vez pela Falha da azul), Combo (a segunda carta de um combo), Sucesso (20 no dado) e Falha (1 no dado).
 - Quando alguém responde com Block ou Reverse, um aviso próprio mostra as duas cartas, quem respondeu a quem e o que aconteceu com o efeito: cancelado, ou para quem ele volta. O dado e a próxima jogada esperam esse aviso.
@@ -90,7 +93,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O código da sala pode ser selecionado, e um botão ao lado copia.
 - Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
 - "Entrar em uma sala" abre uma página só, com as duas formas lado a lado e o passo a passo de cada uma: escrever o código ou, no celular, ler o QR Code. O botão "Ler QR Code" abre a câmera dentro do jogo e leva direto para a sala. Ao lado do quadrado, um botão troca entre a câmera de trás e a da frente, quando há mais de uma. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
-- Tutoriais interativos: o botão "Tutoriais", no menu inicial, abre uma página com duas abas, Clássico e Critical. Cada aba é uma lista de tutoriais curtos, um por assunto. As páginas de ajuda também levam para lá, na aba do modo. Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a mana, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
+- Tutoriais interativos: o botão "Tutoriais", no menu inicial, abre uma página com três abas, Clássico, Critical e Arena. Cada aba é uma lista de tutoriais curtos, um por assunto. As páginas de ajuda também levam para lá, na aba do modo. Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a mana, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto". Não há mínimo de pessoas: uma só, ou uma mesa sozinha, já começa, e o computador ocupa os lugares vazios. Com uma mesa sozinha, a partida é só entre bots.
 - Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
@@ -119,10 +122,11 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Contra o computador, continuam de 1 a 3 adversários.
 - Nomes de jogadores nos computadores: cerca de 1 em cada 3 usa um, quando há. Valem o seu apelido e os das pessoas vistas nas salas desde que o jogo abriu; nada é guardado. Quem sai da partida deixa um computador com o próprio nome.
 - Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco é o Neon.
+- Arena: o +4 com efeito custa o mesmo do Critical (20); um +2 azul carrega mana; quem zera a mão ao responder também recebe 7; o aviso da mão nova é "+7"; o aviso Last Card não aparece.
 - A palavra do aviso Skip. Quem já perderia a vez por Block, +4 ou pilha de +2 não perde duas. Quem vai perder a vez não pode responder a uma pilha de +2.
 - A barra "Custo de mana" também muda o custo roxo do combo. Se a primeira carta do combo for bloqueada ou devolvida, a segunda acontece mesmo assim; se quem jogou for eliminado, o combo para; se a segunda for a última da mão, vence na hora; se o alvo da segunda já saiu, ou a mana não dá mais, ela vai sem efeito e sem custo. O aviso Combo aparece quando a segunda chega à mesa. O computador também faz combos.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de mana e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
-- Tutoriais: 5 no Clássico (cor e número; Coringa e +4; +2 e a pilha; Bloqueio e Inverter; última carta) e 8 no Critical (barras e mana; atacar; cura e escudo; responder a um ataque; quebrar o escudo; +2 com mana; mana roxa; combo). São partidas curtas contra a Bia; o Caio só entra no de Bloqueio e Inverter. Todos ficam abertos, em qualquer ordem, e o jogo não guarda quais já foram feitos. No fim, um botão leva ao seguinte. Só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece um tutorial sozinho.
+- Tutoriais: 5 no Clássico (cor e número; Coringa e +4; +2 e a pilha; Bloqueio e Inverter; última carta), 8 no Critical (barras e mana; atacar; cura e escudo; responder a um ataque; quebrar o escudo; +2 com mana; mana roxa; combo) e 3 na Arena (sem cartas; +2 e +4; eliminar todos). São partidas curtas contra a Bia; o Caio só entra no de Bloqueio e Inverter e no de eliminar todos. Todos ficam abertos, em qualquer ordem, e o jogo não guarda quais já foram feitos. No fim, um botão leva ao seguinte. Só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece um tutorial sozinho.
 
 ### Proposto, ainda não confirmado
 

@@ -129,7 +129,7 @@ func _arrumar(maos: Array, vez: int, mesa: Carta) -> void:
 	r.acumulado = 0
 	r.pendente = {}
 	r.vencedor = -1
-	if r.modo == Regras.CRITICAL:
+	if r.modo != Regras.CLASSICO:
 		r.vida = [40, 40, 40]
 		r.escudo = [0, 0, 0]
 		r.energia = [40, 40, 40]
@@ -565,18 +565,21 @@ func _iguais(tela, lugar: int) -> bool:
 	var n: int = a.maos.size()
 	for i in n:
 		var j := (i + lugar) % n
-		if a.maos[j].size() != b.maos[i].size() or (a.modo == Regras.CRITICAL and [a.vida[j], a.escudo[j], a.energia[j]] != [b.vida[i], b.escudo[i], b.energia[i]]):
+		if a.maos[j].size() != b.maos[i].size() or (a.modo != Regras.CLASSICO and [a.vida[j], a.escudo[j], a.energia[j]] != [b.vida[i], b.escudo[i], b.energia[i]]):
 			return false
 	return a.topo().id == b.topo().id and a.cor_ativa == b.cor_ativa and a.vencedor == (b.vencedor + lugar) % n
 
 
 func _testar_partidas_inteiras() -> void:
 	juiz.automatico = true
-	for modo in [Regras.CLASSICO, Regras.CRITICAL]:
+	for modo in [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA]:
 		await _reunir(modo, 3)
-		for i in 5:
+		for i in (5 if modo != Regras.ARENA else 1):
 			if i == 0:
 				await _prontos()  # 3 pessoas e 1 computador
+				if modo == Regras.ARENA:
+					juiz.regras.vida = [6, 6, 6, 6]  # inteira, ela seria longa demais para o teste
+					juiz.regras.ajuste_custo = -3
 			else:
 				for tela in [juiz, bia, caio]:
 					tela._jogar_outra()

@@ -2,7 +2,7 @@ extends Control
 ## Menu inicial: jogadores, modo, adversários, como jogar e configurações.
 ## Os textos são chaves da pasta idiomas/: o Godot traduz sozinho.
 
-signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: "classico" ou "critical"
+signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: um dos MODOS
 
 signal tutorial(nome: String)  # um dos roteiros de tutorial.gd
 signal virar_mesa(valor: bool)  # este aparelho só mostra o jogo
@@ -29,6 +29,7 @@ const QR := preload("res://scripts/qr.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
+const MODOS := ["critical", "arena", "classico"]
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
 const MAXIMO_ADVERSARIOS := 3  # contra o computador
 const MAXIMO_SALA := 8  # o mesmo do servidor
@@ -56,6 +57,7 @@ const ANTERIOR := {
 	"ajuda": "inicio",
 	"ajuda_critical": "ajuda",
 	"ajuda_combo": "ajuda_critical",
+	"ajuda_arena": "ajuda_combo",
 	"configuracoes": "inicio",
 }
 
@@ -153,6 +155,7 @@ func _ready() -> void:
 	_criar_ajuda()
 	_criar_ajuda_critical()
 	_criar_ajuda_combo()
+	_criar_ajuda_arena()
 	_criar_configuracoes()
 	_criar_conta()
 	_mostrar("inicio")
@@ -627,8 +630,8 @@ func _criar_ajustes() -> void:
 	var modos := HBoxContainer.new()
 	modos.add_theme_constant_override("separation", 16)
 	coluna.add_child(modos)
-	for qual in ["critical", "classico"]:
-		botoes_modo_sala[qual] = _criar_botao(modos, "MENU_" + qual.to_upper(), _mudar_ajuste.bind("modo", qual), Vector2(212, 70))
+	for qual in MODOS:
+		botoes_modo_sala[qual] = _criar_botao(modos, "MENU_" + qual.to_upper(), _mudar_ajuste.bind("modo", qual), Vector2(200, 70))
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 16)
 	coluna.add_child(linha)
@@ -674,9 +677,9 @@ func _mandar_ajustes() -> void:
 
 ## Escreve as configurações nas duas telas: o resumo, que todos veem, e os botões de quem criou.
 func _escrever_ajustes() -> void:
-	var critical: bool = ajustes.modo == "critical"
+	var critical: bool = ajustes.modo != "classico"
 	var jogadores := Idiomas.texto("MENU_SALA_JOGADORES", {"total": total_sala})
-	var linhas := [Idiomas.texto("MENU_MODO_CRITICAL" if critical else "MENU_MODO_CLASSICO") + " · " + jogadores]
+	var linhas := [Idiomas.texto("MENU_MODO_" + ajustes.modo.to_upper()) + " · " + jogadores]
 	for qual in ESCOLHAS:
 		var texto: String = ESCOLHAS[qual] + ("_LIGADO" if ajustes[qual] else "_DESLIGADO")
 		if critical:
@@ -715,18 +718,19 @@ func avisar_rede(motivo: String) -> void:
 
 
 func _criar_modo() -> void:
-	var coluna := _criar_coluna("modo", 24)
+	var coluna := _criar_coluna("modo", 18)
 	coluna.add_child(_criar_texto("MENU_ESCOLHA_MODO", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRITICAL", "MENU_CRITICAL_FRASE", _escolher_modo.bind("critical")))
+	_criar_opcao(coluna, "MENU_ARENA", "MENU_ARENA_FRASE", _escolher_modo.bind("arena"))
 	_criar_opcao(coluna, "MENU_CLASSICO", "MENU_CLASSICO_FRASE", _escolher_modo.bind("classico"))
 	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
 
 
 func _escolher_modo(novo: String) -> void:
 	modo = novo
-	modo_escolhido.text = "MENU_MODO_CRITICAL" if modo == "critical" else "MENU_MODO_CLASSICO"
-	lugar_escolhas.visible = modo == "critical"
-	frase_adversarios.visible = modo != "critical"  # dá lugar às opções
+	modo_escolhido.text = "MENU_MODO_" + modo.to_upper()
+	lugar_escolhas.visible = modo != "classico"
+	frase_adversarios.visible = modo == "classico"  # dá lugar às opções
 	_mostrar("adversarios")
 
 
@@ -1150,7 +1154,7 @@ func _criar_ajuda_critical() -> void:
 
 ## A terceira página: a mana roxa e o combo.
 func _criar_ajuda_combo() -> void:
-	var lados := _criar_painel("ajuda_combo", "MENU_AJUDA_COMBO", "critical")
+	var lados := _criar_painel("ajuda_combo", "MENU_AJUDA_COMBO", "critical", "MENU_AJUDA_ARENA", "ajuda_arena")
 	var esquerda := _criar_lado(lados, "MENU_A_ROXA", 14)
 	var barras := Barras.new(54.0)
 	barras.mostrar([0.8, 1.0, 0.3, 0.4])
@@ -1175,6 +1179,18 @@ func _criar_ajuda_combo() -> void:
 	direita.add_child(linha)
 	for frase in ["PERGUNTA", "CUSTO", "ORDEM", "FIM"]:
 		direita.add_child(_criar_frase("MENU_COMBO_" + frase, 480))
+
+
+## A quarta página: o que muda na Arena.
+func _criar_ajuda_arena() -> void:
+	var lados := _criar_painel("ajuda_arena", "MENU_AJUDA_ARENA", "arena")
+	var esquerda := _criar_lado(lados, "MENU_ARENA_VENCER", 14)
+	for frase in ["ELIMINAR", "EFEITOS", "MAO", "ULTIMA"]:
+		esquerda.add_child(_criar_frase("MENU_ARENA_" + frase, 480))
+	var direita := _criar_lado(lados, "MENU_ARENA_COMPRAR", 14)
+	_explicar(direita, Carta.new(1, Carta.Tipo.MAIS_DOIS), "MENU_ARENA_MAIS_DOIS")
+	_explicar(direita, Carta.new(4, Carta.Tipo.MAIS_QUATRO), "MENU_ARENA_MAIS_QUATRO")
+	direita.add_child(_criar_frase("MENU_ARENA_PROXIMO", 480))
 
 
 ## Painel grande no meio da tela. Devolve a coluna do conteúdo.
@@ -1205,8 +1221,8 @@ func _criar_tutoriais() -> void:
 	var titulo := _criar_texto("MENU_TUTORIAIS", 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
-	for qual in ["classico", "critical"]:
-		abas[qual] = [_criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), Vector2(210, 70))]
+	for qual in ["classico", "critical", "arena"]:
+		abas[qual] = [_criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), Vector2(190, 70))]
 	_criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70))
 	for qual in abas:
 		var lista := GridContainer.new()
@@ -1285,7 +1301,7 @@ func _criar_painel(nome: String, texto: String, qual: String, seguinte := "", te
 	alto.add_child(titulo)
 	alto.add_theme_constant_override("separation", 16)
 	if seguinte != "":
-		_criar_botao(alto, seguinte, _mostrar.bind(tela_seguinte), Vector2(312, 70), true)
+		_criar_botao(alto, seguinte, _mostrar.bind(tela_seguinte), Vector2(312 if seguinte == "MENU_AJUDA_COMBO" else 210, 70), true)
 	_criar_botao(alto, "MENU_TUTORIAIS", abrir_tutoriais.bind(qual), Vector2(230, 70), true)
 	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190 if seguinte == "" else 170, 70)))
 	var lados := HBoxContainer.new()

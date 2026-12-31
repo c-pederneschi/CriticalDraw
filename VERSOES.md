@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.19.0 | 31/12/2026 | Página "Tutoriais", com uma aba para cada modo e 13 tutoriais curtos por assunto | |
+| 0.20.0 | 31/12/2026 | Modo Arena, sozinho e online: só vence quem eliminar todos; com página de ajuda e 3 tutoriais | |
+| 0.19.0 | 31/12/2026 | Página "Tutoriais", com uma aba para cada modo e 13 tutoriais curtos por assunto | `87be231` |
 | 0.18.0 | 31/12/2026 | Combo de duas cartas, mana roxa, 20 e 1 novos nos dados de mana, e a barra azul se chama mana | `b3614fa` |
 | 0.17.0 | 31/12/2026 | Botão "Histórico" com a lista completa de cartas e efeitos | `dd4168e` |
 | 0.16.0 | 31/12/2026 | Barras novas, nomes sorteados com [BOT] e salas sem mínimo de pessoas, até só com bots | `f81fce7` |

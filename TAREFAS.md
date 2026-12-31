@@ -11,6 +11,8 @@ Cada etapa pronta tem uma marca no histórico do Git. As versões para jogar fic
 | 3. Critical | Vida, energia, escudo e efeitos | `etapa-3-critical` (`fcba43d`) |
 | 4. Multijogador | Em andamento: salas com código, Pronto e volta em 5 minutos | |
 
+Depois disso, cada envio tem um número de versão. A lista está em `VERSOES.md`.
+
 Ideias aprovadas pelo autor.
 
 ## Feito
@@ -20,11 +22,13 @@ Ideias aprovadas pelo autor.
 Um texto flutuante aparece no meio da tela e some sozinho.
 
 - [x] **Draw**: quando a compra automática acontecer.
-- [x] **Critical**: quando qualquer jogador ficar com uma única carta, incluindo você.
+- [x] **Last Card**: quando qualquer jogador ficar com uma única carta, incluindo você. No começo, a palavra era Critical.
 - [x] **+2**: quando alguém jogar um +2.
 - [x] **+4**: quando alguém jogar um +4.
 - [x] **Block**: quando alguém jogar um Bloqueio.
 - [x] **Reverse**: quando alguém jogar um Inverter.
+- [x] No Critical: **Break**, **KO**, **Skip**, **Combo**, **Sucesso** e **Falha**.
+- [x] Em uma pilha de +2, o aviso mostra o total.
 - [x] Resposta com Block ou Reverse: aviso com as duas cartas e o que aconteceu com o efeito.
 
 ### Animações
@@ -34,9 +38,9 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] As setas do sentido giram quando alguém joga um Inverter.
 - [x] O painel de quem foi atingido balança e a tela treme no Critical.
 - [x] Animações mais lentas e em ordem: carta, aviso ou dado, e depois as barras.
-- [x] Um número ao lado de cada jogador mostra compras, dano, cura, escudo e energia.
+- [x] Um número ao lado de cada jogador mostra compras, dano, cura, escudo e mana.
 - [x] Sucesso no 20 (dado dourado) e Falha no 1 (dado rachado).
-- [x] Conta opcional com chave única: criar, entrar, sair e excluir, só neste computador. Na tela inicial, o botão fica cinza, com "em breve".
+- [x] Conta opcional com chave única: criar, entrar, sair e excluir. O servidor da internet já guarda no Neon. Na tela inicial, o botão fica cinza, com "em breve".
 - [x] Servidor pronto para guardar as contas no Neon, testado com um Postgres neste computador.
 - [x] Criar o projeto no Neon e testar com ele.
 - [x] Ligar o servidor da internet ao Neon.
@@ -44,15 +48,15 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Marca e versão na tela, com a numeração em `VERSOES.md`.
 - [x] Página de privacidade em 3 idiomas e confirmação de 18 anos para criar conta.
 - [ ] Pôr o contato público na página de privacidade, antes de abrir as contas na internet.
-- [x] Tutorial: a cena congela e explica o dado, a energia, o dano e as compras, com o botão "Próximo".
+- [x] Tutorial: a cena congela e explica o dado, a mana, o dano e as compras, com o botão "Próximo".
 - [x] Barra "Custo de mana" antes da partida, sozinho e na sala, de -3 a +3.
-- [x] Um D20 no começo da vez recupera a energia, com o dado ao lado do jogador.
+- [x] Um D20 no começo da vez recupera a mana, com o dado ao lado do jogador.
 - [x] Brilho azul nas cartas que dá para jogar com efeito.
 - [x] O dado rola no fim da partida e cai papel picado na vitória.
 
 ### Menu inicial
 
-- [x] Tela inicial com Jogar, Como jogar, Configurações e Sair (Sair não aparece no navegador).
+- [x] Tela inicial com Jogar, Como jogar, Tutoriais, Configurações e Sair (Sair não aparece no navegador).
 - [x] Jogar leva a Um jogador ou Multijogador.
 - [x] Escolha do modo: Critical ou Clássico.
 
@@ -64,15 +68,18 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 
 ### Modo Critical
 
-- [x] Barras de vida, energia e escudo, sem mostrar os números.
+- [x] Barras de vida, mana e escudo, sem mostrar os números.
 - [x] Efeitos especiais das cartas, com o D20 na tela, a escolha do alvo e as respostas com Block e Reverse.
 - [x] Opção de usar verdes e amarelas em outro jogador: ligada por padrão e em destaque ao iniciar o jogo.
 - [x] Opção "Alvo livre": desligada, só o próximo jogador pode ser afetado.
-- [x] Página de ajuda do Critical.
+- [x] Páginas de ajuda do Critical e da mana roxa com combo.
 
 ## A fazer
 
 - [ ] Balancear os números do Critical, em `scripts/numeros.gd`.
+- [x] Modo Arena, sozinho e online, com ajuda e 3 tutoriais.
+- [ ] Decidir o que falta da Sobrevivência: seção 7 de `Documentação Game.md`.
+- [ ] Programar a Sobrevivência. É a próxima.
 
 ### Multijogador
 
@@ -96,9 +103,8 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Arrastar as cartas sem travar na versão de navegador.
 - [ ] Conferir o arrastar em um celular de verdade.
 - [ ] Testar a mesa com uma TV e celulares.
-- [ ] Testar com dois aparelhos diferentes.
-- [ ] Testar em um celular.
-
+- [ ] Testar uma partida inteira com dois aparelhos diferentes, um deles celular.
+- [x] A página do navegador confere a versão com o servidor e se atualiza sozinha.
 - [x] Copiar e selecionar o código da sala.
 
 ### Navegador

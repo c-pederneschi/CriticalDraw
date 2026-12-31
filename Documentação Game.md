@@ -1,7 +1,7 @@
 # CriticalDraw: documento do jogo
 
-**Versão:** 0.5
-**Última atualização:** 29/12/2026
+**Versão do jogo:** 0.20.0
+**Última atualização:** 31/12/2026
 
 Como ler este documento:
 
@@ -20,8 +20,8 @@ Como ler este documento:
 | :--- | :--- |
 | Plataformas | ✅ Android e computador, com lançamento na Steam. A versão de navegador serve para testes. |
 | Engine | ✅ Godot 4 |
-| Jogadores | 🎮 Você contra 1 a 3 adversários do computador |
-| Multijogador | 🎮 Protótipo em teste. Ver a seção 6. |
+| Um jogador | 🎮 Você contra 1 a 3 adversários do computador |
+| Multijogador | 🎮 Salas online de 2 a 8 jogadores, em teste. Ver a seção 6. |
 | Idiomas | 🎮 Português, inglês e espanhol |
 | Duração da partida | 💡 10 a 20 minutos |
 
@@ -33,6 +33,50 @@ Como ler este documento:
 | :--- | :--- |
 | **Clássico** | ✅ 🎮 O UNO comum, com as regras da seção 3. |
 | **Critical** | ✅ 🎮 Tem vida, dano e efeitos especiais (seção 5). Está em teste. |
+| **Arena** | ✅ 🎮 O Critical em que só vence quem eliminar todos. Está em teste. |
+| **Sobrevivência** | ✅ Decidido, ainda não programado. Pessoas juntas contra ondas de bots. |
+
+### Arena ✅ 🎮
+
+Vale tudo o que está na seção 5: vida, escudo, mana, dado, respostas, Sucesso, Falha e combos. O que muda:
+
+- **Vencer:** só vence quem eliminar todos. Ficar com 0 cartas não vence.
+- **Sem cartas:** a pessoa recebe 7 novas na hora, e o efeito da última carta acontece.
+- **+2:** quem joga compra 2. Não há pilha nem efeito com mana.
+- **+4:** quem joga escolhe a cor e compra 4. Com mana, também quebra o escudo de quem escolher.
+- **O próximo** joga normalmente depois de um +2 ou +4.
+- **Última carta +2 ou +4:** a pessoa compra só as 2 ou 4, sem as 7.
+- **Duração:** a Arena é longa de propósito. O dano não cresce com o tempo.
+
+Provisório 🟡: o +4 com efeito custa os mesmos 20 de mana do Critical; um +2 azul continua carregando mana; quem zera a mão respondendo com Block ou Reverse também recebe 7; o aviso é "+7"; o aviso LAST CARD não aparece, porque a última carta não vence.
+
+A Arena funciona sozinho, contra 1 a 3 bots, e em salas de 2 a 8 jogadores. As opções "Alvo livre", "Ajudar outros" e "Custo de mana" também valem.
+
+### Sobrevivência ✅
+
+Será programada em seguida.
+
+- **Cooperativo:** pessoas juntas contra bots. A luta segue as regras da Arena.
+- **Pessoas:** até 3. Se der para tirar o limite de bots, até 4.
+- **Ondas:** cada onda traz 1 bot. Eles chegam de tantas em tantas rodadas, e esse intervalo fica cada vez menor.
+- **Reviver:** quem fica com 0 cartas recebe 7 e revive um amigo morto. Ele volta com metade da vida, 10 de mana e 7 cartas.
+- **Entre amigos:** uma pessoa não pode prejudicar a outra.
+- **Fim:** não há onda final. A partida vai até todas as pessoas caírem.
+- **Dificuldade:** balancear com o tempo, testando.
+
+Falta decidir ❓: ver a seção 7.
+
+### O que a simulação mostrou
+
+Partidas só com o computador jogando, em uma cópia do jogo. Os números mostram só a direção. O valor é o total de jogadas de uma partida típica:
+
+| Jogadores | Critical (média) | Arena (mediana) |
+| :--- | :-: | :-: |
+| 2 | 33 | 113 |
+| 4 | 49 | 491 |
+| 8 | não medido | 1042 |
+
+Na Sobrevivência, bots com a vida cheia são fortes demais para uma pessoa sozinha: contra 2 ou mais, a partida típica acabou na primeira onda. Já duas pessoas contra 1 bot por vez quase nunca perdem. As ondas precisam começar fracas e crescer.
 
 ---
 
@@ -126,7 +170,7 @@ Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. E
 - Isso é a opção "Alvo livre", ligada por padrão. Desligada, só o próximo jogador pode ser afetado. Verdes e amarelas continuam valendo para você.
 - Com "Alvo livre" e "Ajudar outros" ligados, você cura qualquer um da mesa.
 - Só com "Ajudar outros" ligado, você escolhe entre você e o próximo jogador.
-- Nas verdes e amarelas, poder escolher outro jogador será uma opção. Ela começa ligada e aparece com destaque ao iniciar o jogo.
+- "Ajudar outros" é a opção que deixa usar verdes e amarelas em outro jogador. Começa ligada e aparece com destaque antes da partida.
 
 #### Block e Reverse como resposta
 
@@ -242,13 +286,13 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 
 #### Partidas do jogo de verdade
 
-150 partidas por linha, só com o computador jogando:
+200 partidas por linha, só com o computador jogando, já com a mana roxa e o combo (versão 0.19.0):
 
-| Jogadores | Terminam por eliminação |
-| :--- | :--- |
-| 2 | 20% |
-| 3 | menos de 1% |
-| 4 | menos de 1% |
+| Jogadores | Terminam por eliminação | Jogadas, em média |
+| :--- | :--- | :--- |
+| 2 | 20% | 33 |
+| 3 | menos de 1% | 38 |
+| 4 | 1% | 49 |
 
 #### Por que 20 e 10
 
@@ -326,30 +370,42 @@ São estimativas: 8 mil partidas por caso, com jogadores simples do computador. 
 
 ### Caminho do menu ✅
 
-Jogar → Um jogador → Modo → Número de adversários → Partida
+- **Sozinho:** Jogar → Um jogador → Modo → Número de adversários → Partida
+- **Com outras pessoas:** Jogar → Multijogador → Criar uma sala, ou Entrar em uma sala → Sala de espera → Partida
 
 O número de adversários vai de 1 a 3 e muda com duas setas. O jogo lembra o último número.
+
+O menu inicial também tem:
+
+- **Como jogar:** quatro páginas, "Como jogar", "Modo Critical", "Mana roxa e combo" e "Modo Arena".
+- **Tutoriais:** partidas curtas que ensinam um assunto de cada vez.
+- **Configurações:** idioma e som.
+- **Sair:** só fora do navegador.
+- **Conta:** o botão no canto de cima, à esquerda, ainda cinza, com "Contas: em breve".
+- **Voltar à partida:** aparece para quem caiu de uma sala.
+
+Com o aparelho em pé, um aviso pede para girar. No Android, o Voltar do aparelho sobe uma tela.
+
+### Opções do Critical e da Arena ✅
+
+A tela do número de adversários e as configurações da sala têm as opções "Alvo livre" e "Ajudar outros", ligadas por padrão.
+
+Têm também a barra "Custo de mana", sem número, com uma seta de cada lado. Vai de -3 a +3 e começa no meio:
+
+| Passo | -3 | -2 | -1 | 0 | +1 | +2 | +3 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Cartas de número, Coringa e +4 | 5 | 10 | 15 | 20 | 25 | 30 | 35 |
+| Block, Reverse, +2 e a primeira do combo | 3 | 5 | 8 | 10 | 13 | 15 | 18 |
+
+- Vale igual para todos na partida, também para o computador.
+- Na sala, só quem criou muda, e todos veem a barra.
 
 ### Nomes dos computadores ✅
 
 - Os nomes são sorteados a cada partida e sempre têm [BOT] na frente.
 - Às vezes, o nome é o de um jogador: o seu apelido ou o de alguém visto em uma sala desde que o jogo abriu. Nada é guardado.
 - Quem sai da partida deixa um computador com o próprio nome, como [BOT] Ana.
-- No tutorial, a adversária continua sendo a Bia.
-
-No Critical, a tela do número de adversários tem as opções "Alvo livre" e "Ajudar outros", ligadas por padrão.
-
-Tem também a barra "Custo de mana", sem número, com uma seta de cada lado. Vai de -3 a +3 e começa no meio:
-
-| Passo | -3 | -2 | -1 | 0 | +1 | +2 | +3 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Cartas de número, Coringa e +4 | 5 | 10 | 15 | 20 | 25 | 30 | 35 |
-| Block, Reverse e +2 | 3 | 5 | 8 | 10 | 13 | 15 | 18 |
-
-- Vale igual para todos na partida, também para o computador.
-- Na sala, só quem criou muda, e todos veem a barra.
-
-O menu também tem Como jogar, Tutoriais, Configurações (idioma e som) e Sair.
+- Nos tutoriais, a adversária continua sendo a Bia.
 
 ### Histórico da partida ✅
 
@@ -373,6 +429,7 @@ Na sua vez, o contorno mostra o que dá para fazer:
 | Contorno | O que quer dizer |
 | :--- | :--- |
 | Brilho azul, que pulsa com uma luz correndo em volta | A carta serve e você tem mana para usar o efeito |
+| Brilho roxo | A carta faz parte de um combo que você pode pagar. A que só serve como segunda fica um pouco apagada |
 | Dourado | A carta serve, sem efeito para pagar agora |
 | Carta escura | A carta não serve |
 
@@ -383,7 +440,8 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | Aviso | Quando aparece |
 | :--- | :--- |
 | DRAW | O jogo compra por você |
-| LAST CARD | Alguém fica com 1 carta. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
+| +7 | Na Arena, alguém ficou sem cartas e recebeu uma mão nova. |
+| LAST CARD | Alguém fica com 1 carta. Não aparece na Arena. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
 | +2, +4, BLOCK, REVERSE | A carta é jogada. Em uma pilha de +2, o aviso mostra o total: +4, +6, +8... No Critical, BLOCK e REVERSE também aparecem nas respostas. |
 | BREAK | Critical: um escudo é quebrado |
 | SKIP | Critical: alguém perdeu a vez pela Falha da carta azul |
@@ -412,7 +470,7 @@ Protótipo em teste. Funciona nos dois modos.
 - ✅ **Tamanho da sala:** de 2 a 8 jogadores, mudado nas configurações. Contra o computador, continua de 1 a 3 adversários.
 - **Padrão da sala:** Critical, 4 lugares, "Alvo livre" e "Ajudar outros" ligados.
 - **Mudança nas configurações:** desmarca o "Pronto" de todos, para ninguém começar sem saber. Não dá para ter menos lugares do que pessoas.
-- ✅ **Código da sala:** 4 letras e números, como AB23. Ninguém precisa saber endereços.
+- ✅ **Código da sala:** 4 letras e números, como AB23. Dá para selecionar, e um botão ao lado copia. Ninguém precisa saber endereços.
 - ✅ **Sala de espera:** a partida começa quando todos marcarem "Pronto". Dá para desmarcar.
 - ✅ **Queda:** quem cai tem 5 minutos para voltar ao mesmo lugar, mesmo se o jogo fechou. O menu mostra "Voltar à partida".
 - **Enquanto a pessoa está fora:** os outros jogam normalmente. A partida só espera quando chega a vez dela, e mostra o tempo que falta.
@@ -423,6 +481,7 @@ Protótipo em teste. Funciona nos dois modos.
 - **Lugares vazios:** o computador joga neles. Não há mínimo de pessoas para começar.
 - **Cartas em segredo:** cada aparelho recebe só a própria mão. Dos outros, só a quantidade.
 - **Quem é eliminado** assiste até o fim.
+- **Jogar de novo:** no fim, o botão leva de volta à mesma sala de espera, já com "Pronto" marcado.
 
 **Como funciona:** todos se conectam a um servidor pequeno, que repassa as mensagens. Quem criou a sala é o juiz e confere cada jogada. O servidor guarda uma cópia da partida, para o juiz também poder voltar.
 
@@ -430,7 +489,7 @@ Protótipo em teste. Funciona nos dois modos.
 
 ✅ **Publicação:** o jogo está em `https://criticaldraw.onrender.com`. A página e as salas ficam juntas no Render, no plano grátis. Depois de 15 minutos sem ninguém, o site dorme e leva cerca de 1 minuto para abrir. Cada envio para a branch `claude` publica de novo e fecha as partidas em andamento.
 
-**Falta:** testar com dois aparelhos e com um celular.
+**Falta:** testar uma partida inteira com dois aparelhos de verdade.
 
 ### Tela "mesa" no multijogador ✅
 
@@ -454,7 +513,7 @@ A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as fa
 
 ### Tutoriais interativos ✅
 
-O botão "Tutoriais", no menu inicial, abre uma página com duas abas: Clássico e Critical. Cada aba é uma lista de tutoriais curtos, um por assunto, com o nome e uma frase sobre o que ele ensina. As páginas de ajuda também levam para lá, já na aba do modo.
+O botão "Tutoriais", no menu inicial, abre uma página com três abas: Clássico, Critical e Arena. Cada aba é uma lista de tutoriais curtos, um por assunto, com o nome e uma frase sobre o que ele ensina. As páginas de ajuda também levam para lá, já na aba do modo.
 
 Cada tutorial é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a mana, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha, a faixa diz o que fazer e a seta mostra a opção certa. No fim, uma janela resume a regra.
 
@@ -480,6 +539,14 @@ Cada tutorial é uma partida curta contra a Bia, com cartas e dados já combinad
 | 6. +2 com mana | Levar a pilha sem perder a vez |
 | 7. Mana roxa | De onde ela vem, o dado roxo da vez, e que ela é gasta primeiro |
 | 8. Combo | O brilho roxo, as duas cartas e os dois alvos |
+
+**Arena**
+
+| Tutorial | O que ensina |
+| :--- | :--- |
+| 1. Sem cartas | A mão nova de 7 cartas e o efeito da última carta |
+| 2. +2 e +4 | Quem joga compra, e o +4 quebra o escudo |
+| 3. Eliminar todos | Escolher o alvo entre dois adversários e vencer |
 
 Provisório 🧪: a divisão dos assuntos; todos ficam abertos, em qualquer ordem; o jogo não guarda quais já foram feitos; no fim, um botão leva ao seguinte; só a carta da lição pode ser jogada; dá para sair a qualquer momento; e o jogo não oferece um tutorial sozinho.
 
@@ -520,9 +587,21 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 
 **Partida**
 
-5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou mais?
+5. Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou mais? Na Arena, isso pesa mais.
 6. Os heróis entram no jogo? Quais?
 7. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
+8. O custo roxo deve variar com o número da carta? A ideia está na tabela do combo.
+9. Block e Reverse devem mudar a cor da pilha e, por mais mana, ativar o efeito da cor deles?
+
+**Arena e Sobrevivência**
+
+10. Na Sobrevivência, de quantas em quantas rodadas chega cada bot, e até quanto esse intervalo diminui?
+11. Com quanta vida chega cada bot, e ela cresce com as ondas?
+12. As pessoas recuperam algo entre as ondas? O autor ainda vai explicar a ideia.
+13. Quando a Falha de um ataque ou de uma cura cairia em um amigo ou em um bot, o que acontece?
+14. O que a pessoa ganha ao zerar a mão quando nenhum amigo está morto, além das 7 cartas?
+15. Se houver mais de um amigo morto, quem revive?
+16. O recorde de ondas fica guardado?
 
 ---
 
@@ -536,3 +615,12 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 | Cor ativa | A cor que vale agora. O Coringa pode mudá-la. |
 | Sentido | A direção em que a vez passa. |
 | Acumular | Responder a um +2 com outro +2, somando a conta. |
+| D20 | O dado de 20 lados. |
+| Mana | A barra azul, que paga os efeitos. No código, o nome é `energia`. |
+| Mana roxa | Mana extra, que vem de um 20 em uma carta azul e é gasta primeiro. |
+| Combo | Duas cartas de mesmo número na mesma vez. A primeira custa só mana roxa. |
+| Sucesso e Falha | O 20 e o 1 no dado. |
+| Resposta | Block ou Reverse usado fora da vez, contra um efeito. |
+| Alvo livre | Opção que deixa escolher qualquer jogador como alvo. |
+| [BOT] | Um jogador controlado pelo computador. |
+| Mesa (tela) | Um aparelho que só mostra o jogo, sem cartas e sem vez. |

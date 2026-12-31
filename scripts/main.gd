@@ -928,8 +928,10 @@ func _mostrar_eventos() -> void:
 				detalhe = _frase("ULTIMA_CARTA", jogador)
 				cor = Desenho.LUZ
 				efeitos.tremer(self, _espera_do_dado() if nome == "KO" else chegada)
-			"+2", "+4":
+			"+2", "+4", "+7":
 				detalhe = _frase("CARTAS_PARA", jogador, {"total": evento[2]})
+				if nome == "+7":
+					cor = Desenho.LATAO
 			"BREAK":
 				detalhe = _frase("ESCUDO_QUEBROU", jogador)
 				cor = Desenho.CORES[3]
@@ -950,9 +952,9 @@ func _mostrar_eventos() -> void:
 				detalhe = _frase("PERDEU_VEZ", jogador)
 		if nome == "REVERSE" and not resposta:
 			dado.create_tween().tween_property(dado, "giro", 0.0, 0.6).from(-PI * regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		if jogador >= 0 and not nome in ["DRAW", "COMBO"] and not resposta:
+		if jogador >= 0 and not nome in ["DRAW", "COMBO", "+7"] and not resposta:
 			_sacudir(jogador, _espera_dos_dados() if nome in ["KO", "SKIP"] else chegada)
-		var titulo := "+%d" % evento[2] if nome == "+2" else _palavra(nome)  # em uma pilha, o total: +4, +6...
+		var titulo := "+%d" % evento[2] if nome in ["+2", "+7"] else _palavra(nome)  # em uma pilha, o total: +4, +6...
 		efeitos.avisar(titulo, detalhe, cor, 0, maxf(_espera_dos_dados(), chegada) if nome in ["KO", "SKIP"] else chegada)
 	eventos.clear()
 
@@ -1095,7 +1097,7 @@ func _atualizar() -> void:
 	_mostrar_mao()
 	_mostrar_textos(mudou_vez)
 	_mostrar_compras()
-	if modo == Regras.CRITICAL:
+	if modo != Regras.CLASSICO:
 		barras_antes = range(regras.maos.size()).map(func(j): return Barras.ler(regras, j))
 	vez_mostrada = regras.vez
 	if tutorial != null:
@@ -1141,7 +1143,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	var quantidade: int = regras.maos[HUMANO].size()
 	nome_voce.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[HUMANO]})
 	placa_voce.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 16, 8))
-	var critical := modo == Regras.CRITICAL
+	var critical := modo != Regras.CLASSICO
 	espaco_voce.visible = not critical
 	barras_voce.visible = critical
 	if critical:
@@ -1170,7 +1172,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 
 ## Acesa para quem está na vez; vermelha para quem está com 1 carta.
 func _borda(quantidade: int, da_vez: bool) -> Color:
-	if quantidade == 1:
+	if quantidade == 1 and modo != Regras.ARENA:  # lá, a última carta não vence
 		return Desenho.CORES[0]
 	return Desenho.LUZ if da_vez else Desenho.PEDRA_CLARA
 
@@ -1204,6 +1206,10 @@ func _mostrar_compras() -> void:
 		novas.append(regras.maos[jogador].size())
 		var tinha: int = 0 if quantidades.is_empty() else quantidades[jogador]
 		var ganhou: int = novas[jogador] - tinha
+		if modo == Regras.ARENA:  # quem joga a carta já compra, e a conta acima vem com uma a menos
+			for evento in eventos:
+				if evento[0] in ["+2", "+4", "+7"] and evento[1] == jogador:
+					ganhou = evento[2]
 		if ganhou > 0:
 			var ate: float = chegada + minf((ganhou - 1) * Ritmo.ENTRE_COMPRAS, 1.6) + Ritmo.COMPRAR
 			cena = maxf(cena, ate + 0.6)
@@ -1322,7 +1328,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 			cartas.add_child(_criar_titulo(str(quantidade), 26))
 		coluna.add_child(nome)
 		coluna.add_child(cartas)
-		var critical := modo == Regras.CRITICAL
+		var critical := modo != Regras.CLASSICO
 		var baixo: Control = Barras.new() if critical else Control.new()
 		if not critical:
 			baixo.custom_minimum_size.y = 12
@@ -1487,7 +1493,7 @@ func _abrir_fim() -> void:
 		titulo = _frase("VENCEU", regras.vencedor)
 		texto = Idiomas.contar("SOBRARAM", sobraram)
 		if venceu:
-			texto = Idiomas.texto("VITORIA" if sobraram == 0 else "VITORIA_ELIMINOU")
+			texto = Idiomas.texto("VITORIA" if sobraram == 0 and modo != Regras.ARENA else "VITORIA_ELIMINOU")
 	var botoes := [["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true], ["MENU", _abrir_menu, false], ["HISTORICO", _abrir_historico, false]]
 	if rede.ligada:
 		botoes[0][1] = _jogar_outra
@@ -1553,20 +1559,20 @@ func _jogar_coringa(carta: Carta, cor: int) -> void:
 	_oferecer_efeito(carta, cor)
 
 
-# --- Efeitos do modo Critical ---
+# --- Efeitos do Critical e da Arena ---
 
 ## Pergunta se você quer gastar energia. Sem energia ou sem efeito, a carta é jogada direto.
 func _oferecer_efeito(carta: Carta, cor: int) -> void:
 	var alvos := []
-	if _minha_vez() and regras.maos[HUMANO].size() > 1 and regras.pode_ativar(carta):
+	if _minha_vez() and (regras.maos[HUMANO].size() > 1 or modo == Regras.ARENA) and regras.pode_ativar(carta):
 		alvos = regras.alvos(carta)
-		if carta.tipo == Carta.Tipo.CORINGA:
+		if carta.tipo == Carta.Tipo.CORINGA or regras.eu_que_compro(carta):
 			alvos = alvos.filter(func(j): return regras.escudo[j] > 0)
 	if alvos.is_empty():
 		_agir(regras.jogar.bind(carta, cor))
 		return
 	_abrir_alvos(carta, alvos, func(alvo):
-		if carta.tipo == Carta.Tipo.MAIS_QUATRO:
+		if carta.tipo == Carta.Tipo.MAIS_QUATRO and not regras.eu_que_compro(carta):
 			_abrir_quem_compra(carta, cor, alvo)
 		elif not regras.pares(carta).is_empty():
 			_oferecer_combo(carta, alvo)
@@ -1595,6 +1601,9 @@ func _abrir_alvos(carta: Carta, alvos: Array, escolher: Callable, outra := "", a
 		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, escolher.bind(alvo))
 		if carta.tipo != Carta.Tipo.MAIS_DOIS:
 			_por_barras(botao, alvo)
+		if tutorial != null and i > 0:  # a lição é com o primeiro
+			botao.disabled = true
+			botao.modulate.a = 0.3
 	_terminar_escolha(linha, outra, acao_da_outra)
 	if tutorial != null:
 		tutorial.orientar(tutorial.texto_da_escolha(), linha.get_child(0))

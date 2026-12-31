@@ -19,6 +19,7 @@ const CAMINHOS := {
 	"ajuda": ["MENU_COMO_JOGAR"],
 	"ajuda_critical": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL"],
 	"ajuda_combo": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO"],
+	"ajuda_arena": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO", "MENU_AJUDA_ARENA"],
 	"configuracoes": ["MENU_CONFIGURACOES"],
 }
 # As telas por onde o Voltar passa, uma de cada vez.
@@ -29,6 +30,7 @@ const VOLTAS := {
 	"ajuda": ["inicio"],
 	"ajuda_critical": ["ajuda", "inicio"],
 	"ajuda_combo": ["ajuda_critical", "ajuda", "inicio"],
+	"ajuda_arena": ["ajuda_combo", "ajuda_critical", "ajuda", "inicio"],
 	"configuracoes": ["inicio"],
 }
 
@@ -332,10 +334,10 @@ func _testar_som() -> void:
 
 
 func _testar_partidas() -> void:
-	for modo in ["critical", "classico"]:
+	for modo in ["critical", "arena", "classico"]:
 		for quantidade in [1, 2, 3]:
 			await _abrir("modo")
-			await _clicar("MENU_CRITICAL" if modo == "critical" else "MENU_CLASSICO")
+			await _clicar("MENU_" + modo.to_upper())
 			await _escolher_quantidade(quantidade)
 			await _clicar("MENU_COMECAR")
 			_conferir(tela.camada == null and tela.regras != null and tela.regras.maos.size() == quantidade + 1, "partida %s contra %d" % [modo, quantidade])
@@ -503,6 +505,8 @@ func _testar_teclado() -> void:
 	await _teclar(KEY_ENTER)
 	_conferir(tela.camada.atual == "modo" and _focado("MENU_CRITICAL"), "o teclado começa em Critical")
 	await _teclar(KEY_DOWN)
+	_conferir(_focado("MENU_ARENA"), "a seta desce para Arena")
+	await _teclar(KEY_DOWN)
 	_conferir(_focado("MENU_CLASSICO"), "a seta desce para Clássico")
 	await _teclar(KEY_ENTER)
 	_conferir(_focado("MENU_COMECAR"), "o teclado começa em Começar")
@@ -589,7 +593,7 @@ func _testar_tutoriais() -> void:
 	await _tocar("MENU_TUTORIAIS")
 	var menu = tela.camada
 	_conferir(menu.atual == "tutoriais" and menu.aba == "classico", "Tutoriais abre no Clássico")
-	_conferir(menu.abas.classico[1].get_child_count() == 5 and menu.abas.critical[1].get_child_count() == 8, "cada modo tem a sua lista")
+	_conferir(menu.abas.classico[1].get_child_count() == 5 and menu.abas.critical[1].get_child_count() == 8 and menu.abas.arena[1].get_child_count() == 3, "cada modo tem a sua lista")
 	await _tocar("MENU_CRITICAL")
 	_conferir(menu.atual == "tutoriais" and menu.aba == "critical" and menu.abas.critical[1].visible and not menu.abas.classico[1].visible, "a aba Critical troca a lista")
 	await _tocar("VOLTAR")
@@ -670,6 +674,6 @@ func _testar_aparelho_em_pe() -> void:
 
 func _mostrar_telas() -> void:
 	tela.camada._escolher_modo("critical")
-	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "tutoriais", "ajuda", "ajuda_critical", "ajuda_combo", "inicio"]:
+	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "tutoriais", "ajuda", "ajuda_critical", "ajuda_combo", "ajuda_arena", "inicio"]:
 		tela.camada._mostrar(nome)
 		await _esperar(1.8)

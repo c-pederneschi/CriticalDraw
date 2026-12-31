@@ -122,7 +122,7 @@ func _montar(quantos: int, modo: String, mao := [], mudar := Callable()) -> void
 	regras.vez = 0
 	regras.falta_rolar = false
 	regras.dado_da_vez = 0
-	if modo == "critical":
+	if modo != "classico":
 		for j in quantos + 1:
 			regras.vida[j] = [34, 26, 40, 15, 31, 22, 38, 9][j]
 			regras.energia[j] = [32, 20, 28, 12, 36, 8, 24, 16][j]
@@ -174,6 +174,8 @@ func _menu() -> void:
 	await _foto("05-adversarios-classico", 0.3)
 	tela.camada._escolher_modo("critical")
 	await _foto("06-adversarios-critical", 0.3)
+	tela.camada._escolher_modo("arena")
+	await _foto("108-adversarios-arena", 0.3)
 	_abrir_menu("configuracoes")
 	await _foto("07-configuracoes", MENU)
 	_abrir_menu("ajuda")
@@ -182,11 +184,15 @@ func _menu() -> void:
 	await _foto("09-ajuda-modo-critical", MENU)
 	_abrir_menu("ajuda_combo")
 	await _foto("19-ajuda-mana-roxa-e-combo", MENU)
+	_abrir_menu("ajuda_arena")
+	await _foto("109-ajuda-modo-arena", MENU)
 	_abrir_menu("inicio")
 	tela.camada.abrir_tutoriais("classico")
 	await _foto("106-tutoriais-classico", MENU)
 	tela.camada.abrir_tutoriais("critical")
 	await _foto("107-tutoriais-critical", MENU)
+	tela.camada.abrir_tutoriais("arena")
+	await _foto("110-tutoriais-arena", MENU)
 
 
 ## Como se a pessoa tivesse caído de uma sala há pouco.
@@ -655,3 +661,15 @@ func _tutoriais() -> void:
 	tela._jogar_combo(suas[0], 1, suas[1], 0)
 	await _lendo(func(): return tela.camada != null, "fim do critical")
 	await _foto("99-tutorial-critical-fim", 1.4)
+
+	await _comecar("mao")
+	await _lendo(_minha_licao, "a última carta")
+	await _esperar(0.8)
+	tela.livre_em = 0
+	tela._jogar_com_efeito(tela.tutorial.carta(), -1, 1, false)
+	await _lendo(_minha_licao, "a mão nova", {0: "111-tutorial-arena-mao-nova"})
+	await _comecar("eliminar")
+	await _lendo(_minha_licao, "o ataque na Arena")
+	await _esperar(0.8)
+	_clicar_licao()
+	await _foto("112-tutorial-arena-escolher-alvo", 0.8)
