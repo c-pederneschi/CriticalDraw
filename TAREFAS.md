@@ -97,6 +97,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Publicar no Render: `https://criticaldraw.onrender.com`.
 - [x] Pôr o endereço do Render na versão de Windows.
 - [x] Botão de tela cheia no navegador.
+- [x] Manter a tela do aparelho ligada enquanto o jogo está aberto.
 - [x] Opção "Só assistir (mesa)" na sala de espera.
 - [x] Salas de até 8 jogadores.
 - [x] Mais de uma mesa por sala, até 4.

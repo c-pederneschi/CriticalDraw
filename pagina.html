@@ -190,6 +190,26 @@ $GODOT_HEAD_INCLUDE
 		setTimeout(() => abertura.remove(), 950);
 	};
 
+	// Mantém a tela do aparelho acesa enquanto o jogo está aberto. O navegador solta o pedido quando a página
+	// se esconde, e alguns só aceitam depois de um toque: por isso o pedido é refeito na volta e nos toques.
+	let telaAcesa = null;
+	let pedindo = false;
+	async function manterTelaAcesa() {
+		if (!navigator.wakeLock || telaAcesa || pedindo || document.visibilityState !== 'visible') return;
+		pedindo = true;
+		try {
+			const pedido = await navigator.wakeLock.request('screen');
+			if (!pedido.released) {
+				telaAcesa = pedido;
+				pedido.addEventListener('release', () => { telaAcesa = null; });
+			}
+		} catch (e) { /* bateria fraca ou navegador que não deixa: o jogo segue igual */ }
+		pedindo = false;
+	}
+	document.addEventListener('visibilitychange', manterTelaAcesa);
+	for (const toque of ['pointerup', 'touchend', 'keydown']) window.addEventListener(toque, manterTelaAcesa, true);
+	manterTelaAcesa();
+
 	mostrar(0, 1);
 	const faltam = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (faltam.length) {

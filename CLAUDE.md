@@ -104,6 +104,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Salas de 2 a 8 jogadores, além das mesas.
 - Os computadores têm nomes sorteados, sempre com [BOT] na frente. Às vezes, o nome é o de um jogador. Nos tutoriais, a adversária continua sendo a Bia.
 - Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
+- A tela do aparelho não apaga sozinha enquanto o jogo está aberto e visível. No navegador, quem pede isso é `pagina.html`; no Windows e no Android, o Godot já faz.
 - Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
 - Só pode criar conta quem confirma ter 18 anos ou mais. Convidados jogam com qualquer idade. A idade não é guardada.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
