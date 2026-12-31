@@ -1121,10 +1121,10 @@ func _criar_ajuda() -> void:
 func _criar_ajuda_critical() -> void:
 	var lados := _criar_painel("ajuda_critical", "MENU_AJUDA_CRITICAL", "critical")
 	var esquerda := _criar_lado(lados, "MENU_AS_BARRAS", 14)
-	var barras := Barras.new(16.0)
+	var barras := Barras.new(54.0)
 	barras.mostrar([0.8, 0.5, 0.3])
 	esquerda.add_child(barras)
-	for frase in ["MENU_BARRA_VIDA", "MENU_BARRA_ENERGIA", "MENU_BARRA_ESCUDO", "MENU_CRITICAL_ESCOLHA", "MENU_CRITICAL_DADO", "MENU_CRITICAL_VENCER"]:
+	for frase in ["MENU_BARRA_VIDA", "MENU_BARRA_ESCUDO", "MENU_BARRA_ENERGIA", "MENU_CRITICAL_ESCOLHA", "MENU_CRITICAL_DADO", "MENU_CRITICAL_VENCER"]:
 		esquerda.add_child(_criar_frase(frase, 480))
 	var direita := _criar_lado(lados, "MENU_OS_EFEITOS", 8)
 	for frase in ["VERMELHA", "AZUL", "VERDE", "AMARELA", "MAIS_DOIS", "CORINGA", "BLOQUEIO", "INVERTER"]:

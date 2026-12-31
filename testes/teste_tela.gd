@@ -4,6 +4,9 @@ extends Node
 const Main := preload("res://main.tscn")
 const Carta := preload("res://scripts/carta.gd")
 const Retratos := preload("res://scripts/retratos.gd")
+const Regras := preload("res://scripts/regras.gd")
+const Visao := preload("res://scripts/visao.gd")
+const Barras := preload("res://scripts/barras.gd")
 
 var tela
 var certos := 0
@@ -37,6 +40,8 @@ func _ready() -> void:
 	await _testar_aviso_da_resposta()
 	await _testar_fim_critical()
 	await _testar_idiomas_critical()
+	await _testar_barras()
+	_testar_nomes()
 	await _testar_partida_inteira()
 	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
@@ -48,6 +53,11 @@ func _conferir(condicao: bool, nome: String) -> void:
 	else:
 		falhas += 1
 		push_error("FALHOU: " + nome)
+
+
+## Os nomes são sorteados: aqui, voltam a ser sempre os mesmos.
+func _nomes_fixos() -> void:
+	tela.regras.nomes = Regras.new().nomes
 
 
 func _quadros() -> void:
@@ -63,6 +73,7 @@ func _esperar(segundos: float) -> void:
 func _preparar(cartas: Array) -> void:
 	tela.pausa = 30.0
 	tela.nova_partida(1)
+	_nomes_fixos()
 	tela.comprando = false
 	tela.regras.maos[0] = cartas
 	tela.regras.descarte = [_num(0, 5)]
@@ -406,6 +417,30 @@ func _testar_idiomas_na_mesa() -> void:
 	tela._voltar()
 
 
+## A barra da vida tem o escudo por cima, e a da energia fica embaixo.
+func _testar_barras() -> void:
+	await _preparar_critical([_num(0, 7), _num(0, 1)], 3)
+	tela._atualizar()
+	await _quadros()
+	for barras in [tela.barras_voce, tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]]:
+		_conferir(barras.altura_vida >= 17 and barras.altura_energia >= 12 and barras.size.y >= barras.altura_vida + barras.altura_energia, "as barras são mais grossas e cabem")
+	tela._abrir_menu()
+
+
+func _testar_nomes() -> void:
+	var de_gente := 0
+	for i in 300:
+		var robos: Array = Visao.sortear_robos([1, 0, 0, 1, 0, 0, 0, 0], ["Ana", "", "", "Bia", "", "", "", ""], ["Rui", "ana", ""])
+		var baixos := robos.map(func(n): return n.to_lower())
+		if baixos.any(func(n): return n == "" or baixos.count(n) > 1):
+			_conferir(false, "nomes vazios ou repetidos: %s" % [robos])
+		if baixos.slice(1, 3).has("ana") or baixos.has("rui"):
+			de_gente += 1
+	_conferir(de_gente > 100 and de_gente < 300, "alguns computadores usam o nome de uma pessoa: %d" % de_gente)
+	var nomes: Array = Visao.nomes([1, 0, 0], 0, [], [], ["Rui", "Ana", "Pixel"])
+	_conferir(nomes.slice(1) == ["[BOT] Ana", "[BOT] Pixel"], "e sempre com [BOT] na frente: %s" % [nomes])
+
+
 func _testar_partida_inteira() -> void:
 	tela.automatico = true
 	tela.pausa = 0.03
@@ -421,6 +456,7 @@ func _testar_partida_inteira() -> void:
 func _preparar_critical(cartas: Array, adversarios := 1) -> void:
 	tela.pausa = 30.0
 	tela.nova_partida(adversarios, "critical")
+	_nomes_fixos()
 	tela.regras.falta_rolar = false
 	tela.comprando = false
 	tela.regras.maos[0] = cartas

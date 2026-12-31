@@ -127,7 +127,8 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		await prontos(c);conferir(j.u('sala').comecou,'começa com 4 mesas');
 		const m=await novo();m.f({t:'criar',vagas:9,versao:1});await dormir(60);conferir(!m.u('dentro'),'9 lugares não vale');
 		const {c:[x,y]}=await sala(2,2);for(const z of [x,y]){z.f({t:'mesa',valor:true});await dormir(40);z.f({t:'pronto',valor:true});}
-		await dormir(80);conferir(!x.u('sala').comecou,'só com mesas, não começa');
+		await dormir(80);conferir(x.u('sala').comecou,'só com mesas, começa');
+		for(const mesa of [true,false]){const {c:[s]}=await sala(4,1);if(mesa){s.f({t:'mesa',valor:true});await dormir(40);}await prontos([s]);conferir(s.u('sala').comecou,mesa?'uma mesa sozinha começa':'uma pessoa sozinha começa');}
 	}
 	{ // configurações
 		const {c:[j,a,b]}=await sala(4,3);const aj=async(x,vagas,ajustes)=>{x.f({t:'ajustar',vagas,ajustes});await dormir(70);return j.u('sala');};

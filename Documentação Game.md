@@ -107,15 +107,15 @@ Tudo o que está decidido nesta seção já está no jogo. 🎮
 - As "cartas especiais" não são cartas novas: são efeitos dados às cartas que já existem.
 - Texto de efeito: uma frase direta, de até cerca de 12 palavras.
 
-#### As três barras
+#### As barras
 
-Cada jogador tem três barras. Os jogadores veem as barras, mas não os números.
+Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. Embaixo fica a energia. Os jogadores veem as barras, mas não os números.
 
 | Barra | Cor | Para que serve | Como enche |
 | :--- | :--- | :--- | :--- |
 | Vida | Vermelha | Quem fica sem vida é eliminado. | Cartas verdes |
 | Energia | Azul | É gasta para ativar efeitos. | Cartas azuis e um D20 no começo da sua vez |
-| Escudo | Amarela | Recebe o dano antes da vida. | Cartas amarelas |
+| Escudo | Amarela clara, sobre a metade de cima da vida | Recebe o dano antes da vida. | Cartas amarelas |
 
 #### Usar ou não o efeito
 
@@ -295,6 +295,13 @@ Jogar → Um jogador → Modo → Número de adversários → Partida
 
 O número de adversários vai de 1 a 3 e muda com duas setas. O jogo lembra o último número.
 
+### Nomes dos computadores ✅
+
+- Os nomes são sorteados a cada partida e sempre têm [BOT] na frente.
+- Às vezes, o nome é o de um jogador: o seu apelido ou o de alguém visto em uma sala desde que o jogo abriu. Nada é guardado.
+- Quem sai da partida deixa um computador com o próprio nome, como [BOT] Ana.
+- No tutorial, a adversária continua sendo a Bia.
+
 No Critical, a tela do número de adversários tem as opções "Alvo livre" e "Ajudar outros", ligadas por padrão.
 
 Tem também a barra "Custo de mana", sem número, com uma seta de cada lado. Vai de -3 a +3 e começa no meio:
@@ -366,7 +373,7 @@ Protótipo em teste. Funciona nos dois modos.
 - ✅ **Segundo plano:** deixar o jogo escondido só conta como queda depois de 1 minuto. Os 5 minutos começam aí.
 - ✅ **Desistir:** o botão de sair da partida pede confirmação. O computador assume na hora; se era quem criou a sala, ela fecha.
 - ✅ **Apelido:** cada pessoa escreve o seu na sala de espera, e o jogo lembra dele. Tem até 12 letras. Se já houver um igual, ganha um número.
-- **Lugares vazios:** o computador joga neles. São precisas pelo menos 2 pessoas.
+- **Lugares vazios:** o computador joga neles. Não há mínimo de pessoas para começar.
 - **Cartas em segredo:** cada aparelho recebe só a própria mão. Dos outros, só a quantidade.
 - **Quem é eliminado** assiste até o fim.
 
@@ -384,7 +391,8 @@ Um aparelho pode ser só a mesa, como uma TV ou um computador. Ele mostra as bar
 
 - ✅ **Como ligar:** na sala de espera, marcar "Só assistir (mesa)". Vale para qualquer pessoa, inclusive quem criou a sala.
 - ✅ **Mais de uma mesa:** cabem até 4 por sala, em lugares extras. Elas não contam nos 2 a 8 jogadores.
-- **Pronto:** a mesa também marca. Depois disso, não dá para mudar. Mesa e 1 pessoa já bastam para começar. Só com mesas, a partida não começa.
+- **Pronto:** a mesa também marca. Depois disso, não dá para mudar. Para esperar alguém, deixe para marcar depois que a pessoa entrar.
+- ✅ **Só bots:** uma mesa sozinha já pode começar. A partida fica só entre os computadores.
 - **Voltar a jogar:** é só desmarcar, se ainda houver um lugar livre.
 - **Cartas em segredo:** a tela da mesa mostra só quantas cartas cada um tem.
 - **Se a mesa sair:** a partida continua. Se foi ela que criou a sala, a sala fecha.

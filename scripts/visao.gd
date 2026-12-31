@@ -5,8 +5,8 @@ extends RefCounted
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
-const COMPUTADOR := ["", "Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida"]
-const RESERVAS := ["", "Nina", "Léo", "Rita", "Gil", "Eva", "Davi", "Sol", "Ugo", "Malu", "Raul", "Dora"]  # se uma pessoa já usa o nome do computador
+const COMPUTADOR := ["Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida", "Nina", "Léo", "Rita", "Gil", "Eva", "Davi", "Sol", "Ugo", "Malu", "Raul", "Dora", "Tito", "Lola", "Juca", "Mel", "Otto", "Pilar", "Nico", "Cora", "Ravi", "Zoé", "Tonho", "Gael", "Ísis", "Quim", "Fefa", "Chico", "Amora", "Pipo", "Merlin", "Pandora", "Trovão", "Faísca", "Runa", "Pixel", "Bardo", "Nêmesis", "Ogro", "Fênix", "Cometa", "Pipoca", "Biscoito", "Paçoca", "Tapioca", "Abacate", "Farofa", "Kraken", "Dadinho", "Goblin"]
+const CHANCE_DE_JOGADOR := 0.35  # de um computador usar o nome de uma pessoa, se houver algum
 
 
 ## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
@@ -37,6 +37,7 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"cor_ativa": regras.cor_ativa,
 		"vez": visto.call(regras.vez),
 		"mesas": regras.mesas.map(visto),
+		"robos": regras.robos,
 		"sentido": regras.sentido,
 		"falta_rolar": regras.falta_rolar,
 		"comprada": regras.comprada.id if regras.comprada != null and regras.vez == eu else -1,
@@ -63,9 +64,9 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 
 ## Monta a partida do convidado. "cartas" lembra as cartas já vistas, para a tela animar as mesmas.
 static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apelidos: Array) -> void:
-	for chave in ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]:
+	for chave in ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]:
 		regras.set(chave, visao[chave])
-	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos, visao.mesas)
+	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos, visao.mesas, visao.robos)
 	regras.maos = [visao.mao.map(abrir.bind(cartas))]
 	for quantas in visao.quantas.slice(1):
 		regras.maos.append(_escondidas(quantas))
@@ -78,7 +79,7 @@ static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apeli
 
 
 ## A partida inteira, para o servidor guardar. Só o juiz recebe de volta.
-const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido", "dado_da_vez"]
+const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido", "dado_da_vez"]
 
 static func salvar(regras: Regras) -> Dictionary:
 	var tudo := {
@@ -109,9 +110,32 @@ static func restaurar(tudo: Dictionary, regras: Regras) -> void:
 	regras.sorteio.randomize()
 
 
+## Sorteia, para cada lugar, o nome que o computador usa ali. "conhecidos" são nomes de pessoas.
+## O lugar de uma pessoa também tem um: é o dela mesma, para quando o computador assumir.
+static func sortear_robos(pessoas: Array, apelidos: Array, conhecidos: Array) -> Array:
+	var usados := []
+	var livres := func(lista: Array) -> Array:
+		return lista.filter(func(n): return n != "" and not usados.has(n.to_lower()))
+	var robos := []
+	robos.resize(pessoas.size())
+	var ordem := range(pessoas.size())
+	ordem.sort_custom(func(a, b): return (1 if pessoas[a] else 0) * 100 + a < (1 if pessoas[b] else 0) * 100 + b)  # primeiro, os lugares do computador
+	for lugar in ordem:
+		var dela: Array = livres.call([apelidos[lugar]] if pessoas[lugar] and lugar < apelidos.size() else [])
+		var gente: Array = livres.call(apelidos + conhecidos) if not pessoas[lugar] and randf() < CHANCE_DE_JOGADOR else []
+		var nome: String
+		if not dela.is_empty():
+			nome = dela[0]
+		else:
+			nome = (gente if not gente.is_empty() else livres.call(COMPUTADOR)).pick_random()
+		usados.append(nome.to_lower())
+		robos[lugar] = nome
+	return robos
+
+
 ## Nomes na ordem de quem está no lugar "eu". Sem apelido, a pessoa é "Jogador 1".
 ## "mesas" também são contadas a partir de "eu".
-static func nomes(pessoas: Array, eu: int, apelidos: Array, mesas := []) -> Array:
+static func nomes(pessoas: Array, eu: int, apelidos: Array, mesas := [], robos := []) -> Array:
 	var lugares_das_mesas := mesas.map(func(m): return (m + eu) % pessoas.size())
 	return range(pessoas.size()).map(func(i):
 		var lugar: int = (i + eu) % pessoas.size()
@@ -121,8 +145,7 @@ static func nomes(pessoas: Array, eu: int, apelidos: Array, mesas := []) -> Arra
 			return Idiomas.texto("VOCE")
 		if pessoas[lugar]:
 			return apelido(apelidos[lugar] if lugar < apelidos.size() else "", numero(lugar, lugares_das_mesas))
-		var ocupado := apelidos.any(func(a): return a.to_lower() == COMPUTADOR[lugar].to_lower())
-		return RESERVAS[lugar] if ocupado else COMPUTADOR[lugar])
+		return Idiomas.texto("BOT", {"jogador": robos[lugar] if lugar < robos.size() else COMPUTADOR[lugar]}))
 
 
 ## As mesas não contam: o primeiro que joga é sempre o jogador 0.

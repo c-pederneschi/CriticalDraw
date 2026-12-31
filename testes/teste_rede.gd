@@ -6,6 +6,7 @@ const Main := preload("res://main.tscn")
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Rede := preload("res://scripts/rede.gd")
+const Robo := preload("res://scripts/robo.gd")
 
 var certos := 0
 var falhas := 0
@@ -36,6 +37,9 @@ func _ready() -> void:
 	await _testar_mesa()
 	await _testar_sala_cheia()
 	await _testar_mesa_que_cria()
+	await _testar_so_bots()
+	await _reunir(Regras.CLASSICO)
+	await _prontos()
 	await _testar_saida_do_dono()
 	print("REDE: %d certos, %d falhas" % [certos, falhas])
 	get_tree().quit(0 if falhas == 0 else 1)
@@ -49,6 +53,11 @@ func _criar(nome: String) -> Node:
 	add_child(tela)
 	tela.rede.nome = ""
 	return tela
+
+
+## Como o computador daquele lugar aparece. Os nomes são sorteados por quem criou a sala.
+func _bot(lugar: int) -> String:
+	return "[BOT] " + juiz.regras.robos[lugar]
 
 
 func _conferir(condicao: bool, nome: String) -> void:
@@ -197,10 +206,10 @@ func _testar_apelidos() -> void:
 	caio.camada.renomear.emit("caio")
 	_conferir(await _ate(func(): return bia.rede.apelidos() == ["Caio", "Zécarta da S", "caio 2", ""]), "o servidor acerta os apelidos: %s" % [bia.rede.apelidos()])
 	await _prontos()
-	_conferir(bia.regras.nomes.slice(1) == ["caio 2", "Duda", "Caio"], "os apelidos valem na partida: %s" % [bia.regras.nomes])
-	_conferir(juiz.regras.nomes.slice(1) == ["Zécarta da S", "caio 2", "Duda"], "e para quem criou a sala")
+	_conferir(bia.regras.nomes.slice(1) == ["caio 2", _bot(3), "Caio"], "os apelidos valem na partida: %s" % [bia.regras.nomes])
+	_conferir(juiz.regras.nomes.slice(1) == ["Zécarta da S", "caio 2", _bot(3)], "e para quem criou a sala")
 	caio._abrir_menu()
-	_conferir(await _ate(func(): return bia.regras.nomes[1] == "Léo"), "o computador não usa o nome de uma pessoa")
+	_conferir(await _ate(func(): return bia.regras.nomes[1] == _bot(2)) and (juiz.regras.robos[2] == "caio 2" or juiz.regras.robos[3] == "caio 2"), "quem sai deixa um computador com [BOT] no nome: %s" % [bia.regras.nomes])
 	bia._perguntar_desistir()
 	juiz._enviar_visao(1)
 	await get_tree().create_timer(0.2).timeout
@@ -260,7 +269,7 @@ func _testar_mesa() -> void:
 	_conferir(range(1, 5).all(func(j): return bia.regras.maos[j].all(func(c): return c == null)), "e não recebe as cartas de ninguém")
 	_conferir(bia.linha_adversarios.get_child_count() == 4 and not bia.placa_voce.visible and not bia.mao.visible, "a mesa mostra todos os jogadores")
 	_conferir(caio.linha_adversarios.get_child_count() == 3 and juiz.linha_adversarios.get_child_count() == 3, "os outros não veem a mesa como adversário")
-	_conferir(caio._nesta_linha().map(func(j): return caio.regras.nomes[j]).has("Duda"), "o computador ocupa o lugar vazio")
+	_conferir(caio._nesta_linha().map(func(j): return caio.regras.nomes[j]).has(_bot(4)), "o computador ocupa o lugar vazio")
 	juiz.pausa = 0.02
 	await get_tree().create_timer(0.5).timeout
 	bia._abrir_menu()
@@ -284,6 +293,39 @@ func _testar_sala_cheia() -> void:
 	_conferir(range(1, 10).all(func(i): return nomes.count(nomes[i]) == 1 or nomes[i] == juiz.Idiomas.texto("MESA")), "nomes diferentes: %s" % [nomes])
 	_conferir(juiz.regras.maos.map(func(m): return m.size()).reduce(func(a, b): return a + b) >= 56, "todos recebem cartas")
 	juiz.pausa = 0.02
+
+
+## Uma mesa sozinha na sala: a partida é só entre os computadores, até o fim.
+func _testar_so_bots() -> void:
+	for tela in [juiz, bia, caio]:
+		tela._abrir_menu()
+	await _quadros(5)
+	for dados in [[Regras.CLASSICO, 2], [Regras.CRITICAL, 8]]:
+		juiz._abrir_menu()
+		juiz._criar_sala(dados[1] - 1, dados[0], {})
+		await _ate(func(): return _gente() == 1 and juiz.camada.atual == "sala")
+		juiz.camada.virar_mesa.emit(true)
+		_conferir(await _ate(func(): return juiz.rede.mesas() == [0]), "quem criou vira mesa")
+		juiz.pausa = 30.0
+		await _prontos([juiz])
+		_conferir(juiz.regras != null and juiz._sou_mesa() and juiz.regras.jogadores() == dados[1], "uma mesa sozinha começa com %d bots" % dados[1])
+		_conferir(juiz.regras.nomes.slice(1).all(func(n): return n.begins_with("[BOT] ")) and juiz.linha_adversarios.get_child_count() == dados[1], "todos aparecem, com [BOT] no nome")
+		juiz.pausa = 0.02
+		juiz._seguir()
+		var antes: int = juiz.regras.descarte.size()
+		_conferir(await _ate(func(): return juiz.regras.descarte.size() > antes + 1, 20.0), "os bots jogam sozinhos")
+		juiz.partida += 1
+		for i in 5000:
+			if juiz.regras.vencedor >= 0:
+				break
+			if juiz.regras.falta_rolar:
+				juiz.regras.rolar_vez()
+			else:
+				Robo.jogar(juiz.regras)
+		juiz._seguir()
+		_conferir(await _ate(func(): return juiz.regras.vencedor > 0 and juiz.camada != null, 20.0), "e a partida chega ao fim")
+	juiz._jogar_outra()
+	_conferir(await _ate(func(): return juiz.regras != null and juiz.regras.vencedor < 0 and juiz._sou_mesa()), "dá para ver outra em seguida")
 
 
 ## A TV cria a sala: é o juiz e também a mesa.
@@ -366,8 +408,8 @@ func _testar_saida_de_convidado() -> void:
 	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [_num(0, 7), _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
 	bia._abrir_menu()
 	_conferir(await _ate(func(): return not juiz.rede.pessoa(1)), "o juiz percebe a saída")
-	_conferir(juiz.regras.nomes[1] == "Bia" and juiz.aguardando == -1, "o computador assume na hora o lugar de quem sai de propósito")
-	_conferir(await _ate(func(): return caio.regras.nomes[2] == "Bia"), "os outros ficam sabendo")
+	_conferir(juiz.regras.nomes[1] == _bot(1) and juiz.aguardando == -1, "o computador assume na hora o lugar de quem sai de propósito")
+	_conferir(await _ate(func(): return caio.regras.nomes[2] == _bot(1)), "os outros ficam sabendo")
 	_conferir(bia.rede.lugar_guardado().is_empty(), "quem sai de propósito não tem lugar guardado")
 	juiz.pausa = 0.02
 
@@ -525,4 +567,4 @@ func _testar_saida_do_dono() -> void:
 	_conferir(await _ate(func(): return bia.regras == null and caio.regras == null), "sem o dono, todos voltam ao menu")
 	_conferir(bia.camada.texto_conexao.text == "MENU_REDE_FECHOU", "o convidado sabe o que aconteceu")
 	juiz.nova_partida(1)
-	_conferir(juiz.regras.nomes[1] == "Bia" and juiz.aguardando == -1 and juiz._minha_vez(), "um jogador continua funcionando")
+	_conferir(juiz.regras.nomes[1] == _bot(1) and juiz.aguardando == -1 and juiz._minha_vez(), "um jogador continua funcionando")

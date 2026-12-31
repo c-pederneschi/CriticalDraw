@@ -57,6 +57,7 @@ var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
 var rede := Rede.new()
 var conta := Conta.new()
 var convite := ""  # código do link que abriu o jogo, enquanto tenta recuperar o lugar antigo
+var conhecidos := []  # apelidos vistos desde que o jogo abriu: os computadores podem usar
 var sala := []  # quantidade, modo e escolhas da sala criada
 var aguardando := -1  # convidado que precisa jogar ou responder agora
 var relatos: Array = []  # o que aconteceu desde o último envio
@@ -76,7 +77,7 @@ var contagem := Label.new()
 var emblema := Arte.new("emblema", Vector2(52, 52))
 var placa_voce := PanelContainer.new()
 var nome_voce := Label.new()
-var barras_voce := Barras.new(11.0)
+var barras_voce := Barras.new(39.0)
 var espaco_voce := Control.new()
 var efeitos := Efeitos.new()
 var gire := Label.new()
@@ -244,6 +245,7 @@ func _focar() -> void:
 
 func nova_partida(quantidade: int, novo_modo := Regras.CLASSICO, novas_escolhas := {}) -> void:
 	_preparar_partida(quantidade, novo_modo, novas_escolhas)
+	_dar_nomes()
 	regras.iniciar(adversarios + 1)
 	_fechar_camada()
 	_seguir()
@@ -267,10 +269,18 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 		adversarios = rede.pessoas.size() - 1  # as mesas também ocupam lugares
 		regras.mesas = rede.mesas()
 		presentes = _ver_presentes()
-		regras.nomes = Visao.nomes(presentes, 0, rede.apelidos(), regras.mesas)
 		regras.contou.connect(func(chave, jogador, dados): relatos.append([chave, jogador, dados]))
 		regras.destaque.connect(func(nome, jogador, total): noticias.append(_anotar(nome, jogador, total)))
 		regras.rolou.connect(func(d20, bonus, tipo, jogador): noticias.append([tipo, jogador, bonus, d20]))
+
+
+## Os computadores ganham nomes sorteados. No tutorial, não: lá é sempre a Bia.
+func _dar_nomes() -> void:
+	var pessoas: Array = presentes if rede.ligada else range(adversarios + 1).map(func(lugar): return 1 if lugar == HUMANO else 0)
+	var apelidos: Array = rede.apelidos() if rede.ligada else []
+	if regras.robos.is_empty():
+		regras.robos = Visao.sortear_robos(pessoas, apelidos, conhecidos + [rede.nome.replace("{", "").replace("}", "")])
+	regras.nomes = Visao.nomes(pessoas, HUMANO, apelidos, regras.mesas, regras.robos)
 
 
 ## O aviso de uma jogada. Block e Reverse como resposta levam junto as duas cartas, quem atacou e para quem o efeito vai.
@@ -614,6 +624,7 @@ func _restaurar_partida(guardado: Dictionary) -> void:
 	_preparar_partida.callv(sala)
 	partida = guardado.partida
 	Visao.restaurar(guardado.estado, regras)
+	_dar_nomes()
 	_fechar_camada()
 	_seguir()
 
@@ -623,6 +634,9 @@ func _ver_presentes() -> Array:
 
 
 func _sala_mudou() -> void:
+	for nome in rede.apelidos():
+		if nome != "" and not conhecidos.has(nome):
+			conhecidos.append(nome)
 	if regras == null:
 		if not rede.comecou:
 			camada.mostrar_sala(rede)
@@ -636,7 +650,7 @@ func _sala_mudou() -> void:
 		return
 	var antes := presentes
 	presentes = _ver_presentes()
-	regras.nomes = Visao.nomes(presentes, rede.lugar, rede.apelidos(), regras.mesas)
+	regras.nomes = Visao.nomes(presentes, rede.lugar, rede.apelidos(), regras.mesas, regras.robos)
 	for lugar in presentes.size():
 		var foi: int = antes[lugar] if lugar < antes.size() else presentes[lugar]
 		if foi == presentes[lugar]:
@@ -1162,6 +1176,8 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 		nome.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nome.custom_minimum_size.y = 34  # igual para todos: a letra menor não desalinha as barras
+		nome.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_caber(nome, 24, dentro)
 		if da_vez:
 			nome.add_theme_color_override("font_color", Desenho.LUZ)

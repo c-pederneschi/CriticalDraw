@@ -207,10 +207,10 @@ function fecharSala(sala){
 		if(l.con){l.con.sala=null;l.con.falar({t:'fechou'});}
 	}
 }
-// Começa quando todos marcaram "Pronto". Sozinho não vale, nem só com mesas.
+// Começa quando todos marcaram "Pronto", mesmo com uma pessoa ou só com mesas: o computador ocupa os lugares vazios.
 function conferirProntos(sala){
 	const gente=sala.lugares.filter(l=>l);
-	if(sala.comecou||gente.length<2||gente.every(l=>l.mesa)||!gente.every(l=>l.con&&l.pronto))return;
+	if(sala.comecou||!gente.length||!gente.every(l=>l.con&&l.pronto))return;
 	sala.comecou=true;
 	contar(sala);
 	sala.lugares[0]?.con?.falar({t:'comecar'}); // se caiu agora, começa quando voltar

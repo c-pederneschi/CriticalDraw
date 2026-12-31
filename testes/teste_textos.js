@@ -18,7 +18,7 @@ const existe=(c,onde)=>conferir(c in pt,`${onde}: falta a chave ${c}`);
 const INTERNOS=new Set(['SETA_MENOS','SETA_MAIS','SALA_MENOS','SALA_MAIS','CUSTO_SALA','NOME_RUIM','NOME_USADO','NAO_ACHEI','MAIS_DOIS']);
 // Nomes próprios, exemplos de código e identificação dos avisos. O resto precisa estar em idiomas/.
 const LIVRES=new Set(['CriticalDraw','LAST CARD','AB23-CD45-EF67-GH89','Label','modulate:a','position:y','Idioma ignorado, falta NOME ou TEXTOS: ','Content-Type: application/json']);
-const NOMES=/const COMPUTADOR|const RESERVAS|"Bia", "Caio"/,TECNICO=/JavaScriptBridge|preload\(|RegEx/;
+const NOMES=/const COMPUTADOR|"Bia", "Caio"/,TECNICO=/JavaScriptBridge|preload\(|RegEx/;
 for(const f of fs.readdirSync(path.join(proj,'scripts')).filter(f=>f.endsWith('.gd'))){
 	ler('scripts/'+f).split(/\r?\n/).forEach((linha,i)=>{
 		const onde=`scripts/${f}:${i+1}`,limpa=linha.replace(/"(?:[^"\\]|\\.)*"|#.*$/g,m=>m[0]==='#'?'':m);

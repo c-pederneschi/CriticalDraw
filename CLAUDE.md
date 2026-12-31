@@ -57,7 +57,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O +4 pode ser jogado a qualquer momento. Não acumula e ninguém pode respondê-lo.
 - Se nenhuma carta servir, o jogo compra 1 automaticamente. Se a comprada servir, a pessoa escolhe jogar ou passar.
 - No Critical, as "cartas especiais" são efeitos dados às cartas que já existem, não cartas novas.
-- No Critical, cada jogador tem 3 barras sem número visível: vida (vermelha), energia (azul) e escudo (amarela). O escudo recebe o dano antes da vida.
+- No Critical, cada jogador tem 2 barras sem número visível: em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela; embaixo, a energia (azul). O escudo recebe o dano antes da vida.
 - Efeitos por cor: vermelha dá dano, verde recupera vida, amarela recupera escudo, azul carrega energia.
 - O efeito da azul é obrigatório e gratuito. Os outros gastam energia e são opcionais: sem gastar, a carta é jogada sem efeito especial.
 - Dado: cartas de número com efeito rolam D20 + número. Toda carta azul rola o D20 para carregar energia; as azuis sem número rolam só o D20. As outras cartas não rolam.
@@ -86,13 +86,14 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - "Entrar em uma sala" abre uma página só, com as duas formas lado a lado e o passo a passo de cada uma: escrever o código ou, no celular, ler o QR Code. O botão "Ler QR Code" abre a câmera dentro do jogo e leva direto para a sala. Ao lado do quadrado, um botão troca entre a câmera de trás e a da frente, quando há mais de uma. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
 - Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical". Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a energia, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
-- Na sala de espera, a partida só começa quando todos marcarem "Pronto".
+- Na sala de espera, a partida só começa quando todos marcarem "Pronto". Não há mínimo de pessoas: uma só, ou uma mesa sozinha, já começa, e o computador ocupa os lugares vazios. Com uma mesa sozinha, a partida é só entre bots.
 - Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
 - Jogo em segundo plano só conta como queda depois de 1 minuto.
 - Na partida, o botão de sair se chama "Desistir" e pede confirmação.
 - Na sala de espera, cada pessoa pode escrever o próprio apelido.
 - Na sala de espera, qualquer pessoa pode marcar "Só assistir (mesa)", inclusive quem criou a sala. Esse aparelho vira uma mesa: só mostra o jogo, sem cartas e sem vez. Pode haver mais de uma.
 - Salas de 2 a 8 jogadores, além das mesas.
+- Os computadores têm nomes sorteados, sempre com [BOT] na frente. Às vezes, o nome é o de um jogador. No tutorial, a adversária continua sendo a Bia.
 - Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
 - Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
 - Só pode criar conta quem confirma ter 18 anos ou mais. Convidados jogam com qualquer idade. A idade não é guardada.
@@ -106,9 +107,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 ### Provisório
 
 - A palavra do aviso de 1 carta: Last Card.
-- Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
-- Mesa: até 4 por sala, em lugares extras, fora dos 2 a 8 jogadores; também marca "Pronto"; mesa e 1 pessoa já bastam para começar; não dá para mudar depois de "Pronto"; só com mesas a partida não começa; se quem criou a sala é uma mesa e sai, a sala fecha.
+- Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
+- Mesa: até 4 por sala, em lugares extras, fora dos 2 a 8 jogadores; também marca "Pronto"; não dá para mudar depois de "Pronto"; se quem criou a sala é uma mesa e sai, a sala fecha.
 - Contra o computador, continuam de 1 a 3 adversários.
+- Nomes de jogadores nos computadores: cerca de 1 em cada 3 usa um, quando há. Valem o seu apelido e os das pessoas vistas nas salas desde que o jogo abriu; nada é guardado. Quem sai da partida deixa um computador com o próprio nome.
 - Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco é o Neon.
 - No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.

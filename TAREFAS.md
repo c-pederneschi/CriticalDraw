@@ -116,6 +116,13 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [ ] Ler o QR Code com um celular de verdade, pela câmera comum e pelo jogo.
 - [ ] Leitor de QR Code no aplicativo de Android, quando ele existir.
 
+### Cartões, bots e publicação
+
+- [x] Barras mais grossas, com o escudo por cima da vida.
+- [x] Nomes sorteados para os computadores, com [BOT] na frente.
+- [x] Sala sem mínimo de pessoas: uma mesa sozinha assiste a uma partida só de bots.
+- [ ] Separar o site de teste (branch `claude`) do site de verdade (branch `main`). Só quando o domínio .com for comprado; cada site com o próprio banco de contas.
+
 ### Arte desenhada à mão
 
 - [x] Exportar em PNG tudo o que o jogo desenha, com um guia em `desenhos/`.

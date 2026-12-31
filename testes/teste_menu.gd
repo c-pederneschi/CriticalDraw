@@ -236,6 +236,7 @@ func _testar_voltar() -> void:
 
 
 func _testar_multijogador() -> void:
+	var tem_servidor := false
 	await _abrir("multijogador")
 	_conferir(_botao("MENU_CRIAR_SALA") != null and not _botao("MENU_CRIAR_SALA").disabled, "dá para criar sala em qualquer aparelho")
 	await _clicar("MENU_ENTRAR_SALA")
@@ -289,15 +290,24 @@ func _testar_multijogador() -> void:
 		_conferir(await _ate(func(): return tela.rede.apelidos()[0] == "Lu"), "o nome vai sozinho, um pouco depois da última letra")
 		tela.camada.apelido.text = " Ana "
 		tela.camada.apelido.text_changed.emit(" Ana ")
-		await _clicar("MENU_PRONTO")
 		_conferir(await _ate(func(): return tela.rede.apelidos()[0] == "Ana" and tela.camada.lugares_sala.find_children("*", "Label", true, false).any(func(l): return l.text == Idiomas.texto("MENU_SALA_VOCE", {"jogador": "Ana"}))), "o nome escrito aparece na sala")
-		_conferir(await _ate(func(): return _botao("MENU_CANCELAR_PRONTO") != null) and tela.regras == null, "Pronto fica marcado, e sozinho não começa")
+		tem_servidor = true
+		tela.rede.pessoas[0].pronto = true  # como se ainda faltasse alguém
+		tela._sala_mudou()
+		_conferir(_botao("MENU_CANCELAR_PRONTO") != null, "Pronto fica marcado")
 		_conferir(_botao("MENU_SALA_MUDAR").disabled, "pronto, o botão de configurações trava")
+		tela.rede.pessoas[0].pronto = false
+		tela._sala_mudou()
 	else:
 		print("MENU: sem o servidor das salas, só o aviso foi testado")
 		_conferir(tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", "avisa quando não há servidor")
 	await _clicar("VOLTAR")
 	_conferir(tela.camada.atual == "multijogador" and not tela.rede.ligada, "Voltar fecha a sala")
+	if tem_servidor:
+		await _clicar("MENU_CRIAR_SALA")
+		await _ate(func(): return tela.camada.atual == "sala")
+		await _clicar("MENU_PRONTO")
+		_conferir(await _ate(func(): return tela.regras != null) and tela.regras.maos.size() == 4, "sozinho, Pronto já começa contra o computador")
 	await _reabrir_menu()
 
 

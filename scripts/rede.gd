@@ -16,7 +16,7 @@ signal caiu(motivo: String)  # não dá mais para continuar na sala
 ## Endereço do servidor publicado na internet. Vale para o programa; nos testes, use servidor=ws://127.0.0.1:8060/sala.
 ## A página do navegador usa o servidor de onde ela veio.
 const SERVIDOR := "wss://criticaldraw.onrender.com/sala"
-const VERSAO := 7  # mude quando as mensagens mudarem: versões diferentes não jogam juntas
+const VERSAO := 8  # mude quando as mensagens mudarem: versões diferentes não jogam juntas
 const LETRAS := "23456789ABCDEFGHJKMNPQRSTVWXYZ"  # as mesmas do servidor
 const VOLTAR_ATE := 300.0  # segundos para voltar, igual à ESPERA do servidor
 const TENTATIVA_ATE := 10.0  # no Windows, o Godot não avisa quando não há servidor

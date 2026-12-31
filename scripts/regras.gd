@@ -33,6 +33,7 @@ var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
 var mesas := []  # no multijogador, os lugares dos aparelhos que só mostram o jogo: sem cartas e sem vez
+var robos := []  # por lugar, o nome que o computador usa ali, sem o [BOT]
 var sorteio := RandomNumberGenerator.new()
 var rolar_sozinho := true  # a tela desliga, para mostrar o dado antes da jogada
 var falta_rolar := false  # quem está na vez ainda não recebeu a energia, e por isso não joga
