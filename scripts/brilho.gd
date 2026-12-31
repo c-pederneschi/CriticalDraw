@@ -1,5 +1,5 @@
 extends Control
-## O brilho azul em volta da carta: pulsa devagar, com duas luzes correndo.
+## O brilho em volta da carta, azul ou, no combo, roxo: pulsa devagar, com duas luzes correndo.
 ## Quem anima é a placa de vídeo. O jogo desenha uma vez só, e por isso não pesa no celular.
 
 const Desenho := preload("res://scripts/desenho.gd")
@@ -70,20 +70,24 @@ void fragment() {
 }
 "
 
-static var tinta: ShaderMaterial = null  # uma só para todas as cartas
+static var tintas := {}  # uma para cada cor, a mesma em todas as cartas
 
 
-func _init() -> void:
+func _init(cor := Desenho.MANA) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	show_behind_parent = true
-	if tinta == null:
-		tinta = ShaderMaterial.new()
-		tinta.shader = Shader.new()
-		tinta.shader.code = CODIGO
-		tinta.set_shader_parameter("mana", Desenho.MANA)
+	if not tintas.has(cor):
+		var tinta := ShaderMaterial.new()
+		if tintas.is_empty():
+			tinta.shader = Shader.new()
+			tinta.shader.code = CODIGO
+		else:
+			tinta.shader = tintas.values()[0].shader
+		tinta.set_shader_parameter("mana", cor)
 		tinta.set_shader_parameter("volta", Ritmo.VOLTA)
 		tinta.set_shader_parameter("pulsar", Ritmo.PULSO)
-	material = tinta
+		tintas[cor] = tinta
+	material = tintas[cor]
 
 
 ## Só a moldura: o meio fica escondido atrás da carta.

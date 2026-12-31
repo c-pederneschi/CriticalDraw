@@ -17,12 +17,15 @@ var pilha := 0  # cartas que aparecem embaixo desta
 var destaque := false  # contorno aceso: esta carta pode ser usada
 var molde := false  # é o modelo que Retratos pinta na folha
 var com_efeito := false  # brilho azul: há energia para usar o efeito dela agora
+var com_combo := false  # brilho roxo: ela forma um combo com outra carta da mão
 
 
 func _ready() -> void:
 	if not molde:
 		add_to_group("cartas")  # Retratos avisa quando a folha muda
-	if com_efeito:
+	if com_combo:
+		add_child(Brilho.new(Desenho.ROXO))
+	elif com_efeito:
 		add_child(Brilho.new())
 
 

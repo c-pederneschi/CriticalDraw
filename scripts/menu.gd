@@ -53,6 +53,7 @@ const ANTERIOR := {
 	"adversarios": "modo",
 	"ajuda": "inicio",
 	"ajuda_critical": "ajuda",
+	"ajuda_combo": "ajuda_critical",
 	"configuracoes": "inicio",
 }
 
@@ -145,6 +146,7 @@ func _ready() -> void:
 	_criar_adversarios()
 	_criar_ajuda()
 	_criar_ajuda_critical()
+	_criar_ajuda_combo()
 	_criar_configuracoes()
 	_criar_conta()
 	_mostrar("inicio")
@@ -1119,16 +1121,45 @@ func _criar_ajuda() -> void:
 
 
 func _criar_ajuda_critical() -> void:
-	var lados := _criar_painel("ajuda_critical", "MENU_AJUDA_CRITICAL", "critical")
+	var lados := _criar_painel("ajuda_critical", "MENU_AJUDA_CRITICAL", "critical", "MENU_AJUDA_COMBO", "ajuda_combo")
 	var esquerda := _criar_lado(lados, "MENU_AS_BARRAS", 14)
 	var barras := Barras.new(54.0)
-	barras.mostrar([0.8, 0.5, 0.3])
+	barras.mostrar([0.8, 1.0, 0.3, 0.3])
 	esquerda.add_child(barras)
 	for frase in ["MENU_BARRA_VIDA", "MENU_BARRA_ESCUDO", "MENU_BARRA_ENERGIA", "MENU_CRITICAL_ESCOLHA", "MENU_CRITICAL_DADO", "MENU_CRITICAL_VENCER"]:
 		esquerda.add_child(_criar_frase(frase, 480))
 	var direita := _criar_lado(lados, "MENU_OS_EFEITOS", 8)
 	for frase in ["VERMELHA", "AZUL", "VERDE", "AMARELA", "MAIS_DOIS", "CORINGA", "BLOQUEIO", "INVERTER"]:
 		direita.add_child(_criar_frase("MENU_EFEITO_" + frase, 480))
+
+
+## A terceira página: a mana roxa e o combo.
+func _criar_ajuda_combo() -> void:
+	var lados := _criar_painel("ajuda_combo", "MENU_AJUDA_COMBO", "critical")
+	var esquerda := _criar_lado(lados, "MENU_A_ROXA", 14)
+	var barras := Barras.new(54.0)
+	barras.mostrar([0.8, 1.0, 0.3, 0.4])
+	esquerda.add_child(barras)
+	for frase in ["GANHA", "GASTA", "PERDE", "FALHA"]:
+		esquerda.add_child(_criar_frase("MENU_ROXA_" + frase, 480))
+	var direita := _criar_lado(lados, "MENU_O_COMBO", 12)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 26)
+	for cor in [0, 3]:
+		var lugar := Control.new()
+		lugar.custom_minimum_size = CartaVisual.TAMANHO / 2
+		var visual := _criar_carta(Carta.new(cor, Carta.Tipo.NUMERO, 7))
+		visual.com_combo = true
+		visual.pivot_offset = Vector2.ZERO
+		visual.scale = Vector2(0.5, 0.5)
+		lugar.add_child(visual)
+		linha.add_child(lugar)
+	var primeira := _criar_frase("MENU_COMBO_CARTAS", 316)
+	primeira.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha.add_child(primeira)
+	direita.add_child(linha)
+	for frase in ["PERGUNTA", "CUSTO", "ORDEM", "FIM"]:
+		direita.add_child(_criar_frase("MENU_COMBO_" + frase, 480))
 
 
 ## Painel grande no meio da tela. Devolve a coluna do conteúdo.
@@ -1158,7 +1189,7 @@ func depois_do_tutorial(qual: String, vai_jogar: bool) -> void:
 
 
 ## Painel com título, o tutorial daquele modo e Voltar. Devolve a linha onde entram as colunas de texto.
-func _criar_painel(nome: String, texto: String, qual: String) -> HBoxContainer:
+func _criar_painel(nome: String, texto: String, qual: String, seguinte := "", tela_seguinte := "") -> HBoxContainer:
 	var coluna := _criar_moldura(nome)
 	var alto := HBoxContainer.new()
 	coluna.add_child(alto)
@@ -1166,8 +1197,10 @@ func _criar_painel(nome: String, texto: String, qual: String) -> HBoxContainer:
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
 	alto.add_theme_constant_override("separation", 16)
-	_criar_botao(alto, "TUTORIAL", func(): tutorial.emit(qual), Vector2(330, 70), true)
-	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70)))
+	if seguinte != "":
+		_criar_botao(alto, seguinte, _mostrar.bind(tela_seguinte), Vector2(312, 70), true)
+	_criar_botao(alto, "TUTORIAL", func(): tutorial.emit(qual), Vector2(330 if seguinte == "" else 290, 70), true)
+	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190 if seguinte == "" else 140, 70)))
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 48)
 	coluna.add_child(lados)

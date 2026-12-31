@@ -168,7 +168,7 @@ func _pecas() -> void:
 	await _pintar("paineis/jogador-ultima-carta", Vector2(250, 120), func(q): q.draw_style_box(Desenho.placa(Desenho.NOITE, 14, c[0], 4), Rect2(-125, -60, 250, 120)))
 	await _pintar("paineis/cartinha", Vector2(25, 36), func(q): q.draw_style_box(Desenho.placa(Desenho.AMEIXA, 5, Desenho.LATAO, 2), Rect2(-12.5, -18, 25, 36)))
 	var barras := Barras.new()
-	barras.valores = [0.8, 0.5, 0.3]
+	barras.valores = [0.8, 1.0, 0.3, 0.3]
 	barras.size = Vector2(220, 33)
 	await _salvar("paineis/barras", Vector2(220, 36), barras)
 	var titulo := Arte.new("titulo", Vector2(Desenho.largura_talhada("CRITICALDRAW", 66) + 12, 92))
@@ -179,7 +179,7 @@ func _pecas() -> void:
 func _avisos() -> void:
 	var c := Desenho.CORES
 	for dados in [["draw", "DRAW", Desenho.LATAO], ["last-card", "LAST CARD", Desenho.LUZ], ["mais-2", "+2", c[1]], ["mais-4", "+4", c[4].lightened(0.3)], ["break", "BREAK", c[3]],
-			["ko", "KO", c[0]], ["block", "BLOCK", c[2]], ["reverse", "REVERSE", c[1]]]:
+			["ko", "KO", c[0]], ["block", "BLOCK", c[2]], ["reverse", "REVERSE", c[1]], ["skip", "SKIP", Desenho.ESTANHO], ["combo", "COMBO", Desenho.ROXO.darkened(0.15)]]:
 		var faixa := Efeitos.Faixa.new()
 		faixa.texto = dados[1]
 		faixa.cor = dados[2]

@@ -19,7 +19,14 @@ static func jogar(regras: Regras) -> void:
 	for carta in opcoes:
 		if _nota(carta, regras) > _nota(melhor, regras):
 			melhor = carta
-	regras.jogar(melhor, _cor_favorita(regras.maos[regras.vez]), _escolher_alvo(melhor, regras))
+	var alvo := _escolher_alvo(melhor, regras)
+	if alvo >= 0:
+		for segunda in regras.pares(melhor):
+			var outro := _escolher_alvo(segunda, regras)
+			if outro >= 0:
+				regras.jogar(melhor, -1, alvo, false, segunda, outro)
+				return
+	regras.jogar(melhor, _cor_favorita(regras.maos[regras.vez]), alvo)
 
 
 static func _nota(carta: Carta, regras: Regras) -> int:
@@ -33,8 +40,12 @@ static func _nota(carta: Carta, regras: Regras) -> int:
 		nota = 10 + carta.numero
 	if alvo >= 0:
 		nota += 12
+		if regras.pares(carta).any(func(c): return _escolher_alvo(c, regras) >= 0):
+			nota += 12  # dá para fazer um combo
 	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.energia[regras.vez] < mini(regras.preco(Numeros.CUSTO) * 2, Numeros.ENERGIA_MAXIMA):
 		nota += 10
+	if regras.modo == Regras.CRITICAL and carta.cor == Carta.Cor.AZUL and regras.roxa(regras.vez) > 0:
+		nota -= 8  # com energia roxa, a azul não dá nada e ainda pode dar Falha
 	return nota
 
 

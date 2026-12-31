@@ -35,6 +35,7 @@ for(const f of fs.readdirSync(path.join(proj,'scripts')).filter(f=>f.endsWith('.
 }
 for(const c of ['DRAW','BLOCK','REVERSE'])existe('AVISO_'+c,'avisos');
 for(const t of ['DANO','VIDA','ESCUDO','ENERGIA'])for(const r of ['ROLOU_','SUCESSO_','FALHA_'])for(const v of ['','_VOCE'])existe(r+t+v,'dado');
+for(const c of ['ROLOU_ROXA','FALHA_ROXA','ROLOU_CHEIA'])for(const v of ['','_VOCE'])existe(c+v,'dado roxo');
 // O que o servidor recusa vira uma frase.
 for(const [,m] of ler('servidor/servidor.js').matchAll(/recusar\([^;]*?'([A-Z]+)'/g))existe('MENU_REDE_'+m,'servidor.js');
 for(const m of ['PASSOU','FALHOU'])existe('MENU_REDE_'+m,'servidor.js');

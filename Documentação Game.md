@@ -109,18 +109,19 @@ Tudo o que está decidido nesta seção já está no jogo. 🎮
 
 #### As barras
 
-Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. Embaixo fica a energia. Os jogadores veem as barras, mas não os números.
+Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. Embaixo fica a mana. Os jogadores veem as barras, mas não os números.
 
 | Barra | Cor | Para que serve | Como enche |
 | :--- | :--- | :--- | :--- |
 | Vida | Vermelha | Quem fica sem vida é eliminado. | Cartas verdes |
-| Energia | Azul | É gasta para ativar efeitos. | Cartas azuis e um D20 no começo da sua vez |
+| Mana | Azul | É gasta para ativar efeitos. | Cartas azuis e um D20 no começo da sua vez |
+| Mana roxa | Roxa, sobre a metade de cima da azul | Mana extra, gasta primeiro. | Um 20 em uma carta azul |
 | Escudo | Amarela clara, sobre a metade de cima da vida | Recebe o dano antes da vida. | Cartas amarelas |
 
 #### Usar ou não o efeito
 
 - Cartas azuis: o efeito é obrigatório e gratuito.
-- Todas as outras: gaste energia para ativar o efeito, ou jogue sem gastar e sem efeito especial.
+- Todas as outras: gaste mana para ativar o efeito, ou jogue sem gastar e sem efeito especial.
 - Quem usa um efeito especial pode escolher o alvo.
 - Isso é a opção "Alvo livre", ligada por padrão. Desligada, só o próximo jogador pode ser afetado. Verdes e amarelas continuam valendo para você.
 - Com "Alvo livre" e "Ajudar outros" ligados, você cura qualquer um da mesa.
@@ -138,20 +139,54 @@ Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. E
 - Block e Reverse não funcionam contra cartas de comprar (+2 e +4).
 - Um aviso próprio mostra a todos o que a resposta fez: a carta que atacou, a que respondeu, quem usou e o resultado ("O efeito foi cancelado" ou "O efeito volta para você"). O dado só rola depois dele.
 
-#### +2 com energia em uma pilha
+#### +2 com mana em uma pilha
 
 - Pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez.
-- O custo em energia cresce com o tamanho da pilha.
+- O custo em mana cresce com o tamanho da pilha.
 
 #### O dado da vez
 
-Cada vez começa com um D20 sem modificador. O número que sair é a energia que a pessoa recupera. Depois ela joga. 🎮
+Cada vez começa com um D20 sem modificador. O número que sair é a mana que a pessoa recupera. Depois ela joga. 🎮
 
 - O dado rola sozinho, ao lado da placa de quem está na vez.
-- As cartas só acendem depois que a energia entra.
+- As cartas só acendem depois que a mana entra.
 - Quem perde a vez (Block, +4, ou +2 sem resposta) não rola.
-- Quem está com a energia cheia não rola: joga direto, sem nenhum aviso.
-- 🟡 Aqui o 20 e o 1 são números comuns, sem Sucesso nem Falha.
+- Quem está com a mana cheia, e sem roxa, não rola: joga direto, sem nenhum aviso.
+- O 20 enche a mana. O 1 esvazia a mana.
+- Quem tem mana roxa rola um dado roxo. Só o 1 importa: a roxa some, e a azul continua cheia.
+
+#### A mana roxa
+
+- Quando uma carta azul tira 20, a mana enche e um segundo D20, roxo, rola em seguida. 🎮
+- O número dele, sem somar a carta, vira a barra roxa: de 2 a 20. Se sair 1, a roxa não vem.
+- A roxa não acumula. Enquanto houver roxa, você não ganha mais mana.
+- A roxa é gasta primeiro. Se ela não bastar, a azul paga o resto. Exemplo: 40 de azul e 5 de roxa valem 45.
+- 🟡 Quem já perderia a vez por Block, +4 ou pilha de +2 não perde duas pela Falha da azul. E quem vai perder a vez não pode responder à pilha.
+
+#### O combo 🎮
+
+1. Com roxa suficiente, duas cartas de mesmo número, nenhuma azul, brilham em roxo.
+2. Você joga a primeira com efeito e escolhe o alvo.
+3. O jogo pergunta: "Fazer combo" ou "Jogar normal".
+4. No combo, você escolhe a segunda carta e o novo alvo.
+5. A primeira acontece, com a resposta e o dado dela. Custa só mana roxa.
+6. A segunda acontece, com a resposta e o dado dela. Custa o normal, da mana que sobrar.
+7. As duas saem da mão, e a pilha fica com a cor da segunda.
+
+Quem joga normal usa a roxa como mana comum. Exemplo: com 40 de azul e 20 de roxa, o combo gasta 10 e depois 20, e sobram 30 de azul.
+
+- 🟡 Se a primeira for bloqueada ou devolvida, a segunda acontece mesmo assim.
+- 🟡 Se quem jogou for eliminado pela primeira, o combo para.
+- 🟡 Se a segunda for a última carta da mão, ela vence na hora, sem efeito.
+- 🟡 Se o alvo da segunda já saiu, ou a mana não dá mais, ela vai sem efeito e sem custo.
+- 🟡 Os outros só descobrem a segunda carta quando ela chega à mesa. O computador também faz combos.
+
+| Número da carta | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Custo roxo 🟡 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 |
+| Ideia para estudar | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+
+A tabela fica em `scripts/numeros.gd`. A barra "Custo de mana" também muda esses preços.
 
 #### O dado das cartas
 
@@ -172,7 +207,7 @@ O 20 e o 1 do dado têm uma surpresa em cada cor. 🎮
 | Vermelha | O dano ignora o escudo | O dano acerta você |
 | Verde | Cura toda a vida | A cura vai para o próximo jogador |
 | Amarela | Enche o escudo | Seu escudo quebra |
-| Azul | Enche a energia | Você perde toda a energia |
+| Azul | Enche a mana e dá a mana roxa | Você perde toda a mana, até a roxa, e a próxima vez |
 
 - O dado rola na cor da carta e mostra o número. Só depois ele se transforma: dourado com faíscas no 20, cinza e rachado no 1.
 - "Você" é quem jogou a carta, mesmo que o alvo seja outro.
@@ -196,10 +231,10 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 | O quê | Valor |
 | :--- | :--- |
 | Vida no começo e no máximo | 40 |
-| Energia no começo | 10 |
+| Mana no começo | 10 |
 | Escudo no começo | 0 |
-| Máximo de energia e de escudo | 40 |
-| Energia ganha a cada vez | D20 (em média, 10,5) |
+| Máximo de mana e de escudo | 40 |
+| Mana ganha a cada vez | D20 (em média, 10,5) |
 | Custo do efeito das cartas de número, do Coringa e do +4 | 20 |
 | Custo do efeito do Block, do Reverse e do +2 | 10 |
 | Cada passo da barra "Custo de mana" | 25% do preço, arredondado para cima |
@@ -211,13 +246,13 @@ Para confirmar depois de jogar. Ficam todos em `scripts/numeros.gd`.
 
 | Jogadores | Terminam por eliminação |
 | :--- | :--- |
-| 2 | 17% |
-| 3 | 2% |
-| 4 | 2% |
+| 2 | 20% |
+| 3 | menos de 1% |
+| 4 | menos de 1% |
 
 #### Por que 20 e 10
 
-Partidas simuladas com 2 jogadores do computador, 800 por linha, antes de o dado da vez parar com a energia cheia:
+Partidas simuladas com 2 jogadores do computador, 800 por linha, antes de o dado da vez parar com a mana cheia:
 
 | Custo | Dá para pagar | Terminam por eliminação | Quem usa efeitos vence quem nunca usa |
 | :--- | :--- | :--- | :--- |
@@ -228,7 +263,7 @@ Partidas simuladas com 2 jogadores do computador, 800 por linha, antes de o dado
 | 25 em tudo | 67% | 13% | 52% |
 | 30 em tudo | 55% | 6% | 49% |
 
-Com 10, quase nunca faltava energia. Com 25 ou mais, o efeito quase não compensava. O computador gasta sempre que pode, então os números mostram só a direção.
+Com 10, quase nunca faltava mana. Com 25 ou mais, o efeito quase não compensava. O computador gasta sempre que pode, então os números mostram só a direção.
 
 #### O que a primeira simulação mostrou sobre D20 + número
 
@@ -254,7 +289,7 @@ Em 150 partidas simuladas do Critical, cada pessoa joga cerca de 12 vezes com 4 
 
 Com 4 jogadores, eliminar todos é raro: 23% a 37% com 20 de vida, e 2% a 5% com 40.
 
-São estimativas: 8 mil partidas por caso, com jogadores simples do computador. Verdes e amarelas também usaram D20 + número, todos começaram com energia para 1 efeito e sem escudo, e os efeitos novos das cartas de ação ficaram de fora. A energia ganha a cada vez também não entrou.
+São estimativas: 8 mil partidas por caso, com jogadores simples do computador. Verdes e amarelas também usaram D20 + número, todos começaram com mana para 1 efeito e sem escudo, e os efeitos novos das cartas de ação ficaram de fora. A mana ganha a cada vez também não entrou.
 
 ### Propostas 💡
 
@@ -273,12 +308,12 @@ São estimativas: 8 mil partidas por caso, com jogadores simples do computador. 
 
 ✅ Efeitos definidos pelo autor. Todos já estão no jogo. 🎮
 
-| Carta | Efeito | Gasta energia? |
+| Carta | Efeito | Gasta mana? |
 | :--- | :--- | :--- |
 | Vermelha de número | Causa dano ao alvo. | Sim |
 | Verde de número | Recupera vida. | Sim |
 | Amarela de número | Recupera escudo. | Sim |
-| Azul, qualquer uma | Carrega sua energia. | Não, e é obrigatório |
+| Azul, qualquer uma | Carrega sua mana. | Não, e é obrigatório |
 | +2 | Você mesmo compra. O próximo não compra nem perde a vez. | Sim |
 | Coringa | Quebra todo o escudo do alvo. | Sim |
 | +4 | Quebra todo o escudo do alvo. Se escolher comprar, o próximo não compra nem perde a vez. | Sim |
@@ -337,7 +372,7 @@ Na sua vez, o contorno mostra o que dá para fazer:
 
 | Contorno | O que quer dizer |
 | :--- | :--- |
-| Brilho azul, que pulsa com uma luz correndo em volta | A carta serve e você tem energia para usar o efeito |
+| Brilho azul, que pulsa com uma luz correndo em volta | A carta serve e você tem mana para usar o efeito |
 | Dourado | A carta serve, sem efeito para pagar agora |
 | Carta escura | A carta não serve |
 
@@ -351,6 +386,8 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | LAST CARD | Alguém fica com 1 carta. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
 | +2, +4, BLOCK, REVERSE | A carta é jogada. Em uma pilha de +2, o aviso mostra o total: +4, +6, +8... No Critical, BLOCK e REVERSE também aparecem nas respostas. |
 | BREAK | Critical: um escudo é quebrado |
+| SKIP | Critical: alguém perdeu a vez pela Falha da carta azul |
+| COMBO | Critical: a segunda carta de um combo chegou à mesa |
 | KO | Critical: alguém é eliminado |
 | SUCESSO | Critical: o dado tirou 20 |
 | FALHA | Critical: o dado tirou 1 |
@@ -361,7 +398,7 @@ Estas palavras são iguais em todos os idiomas, menos Sucesso e Falha, que são 
 
 Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada do computador espera tudo aparecer.
 
-- Quem compra, leva dano, se cura ou ganha escudo ou energia mostra um número ao lado da própria placa, como "+2" ou "-8".
+- Quem compra, leva dano, se cura ou ganha escudo ou mana mostra um número ao lado da própria placa, como "+2" ou "-8".
 - A barra que mudou acende, e o pedaço que entrou ou saiu fica claro por um instante.
 - Os tempos ficam em `scripts/ritmo.gd`.
 
@@ -417,7 +454,7 @@ A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as fa
 
 ### Tutorial interativo ✅
 
-Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, na página "Modo Critical". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a energia, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha (atacar, bloquear, recuperar escudo e escolher a cor), a faixa diz o que fazer e a seta mostra a opção certa.
+Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, nas páginas "Modo Critical" e "Mana roxa e combo". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a mana, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha (atacar, bloquear, recuperar escudo e escolher a cor), a faixa diz o que fazer e a seta mostra a opção certa.
 
 **Clássico, 6 lições**
 
@@ -430,15 +467,16 @@ Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o
 | 5 | Joga o Bloqueio | Tirar a vez |
 | 6 | Joga a última carta | Aviso de 1 carta e vitória |
 
-**Critical, 5 lições**
+**Critical, 6 lições**
 
 | Lição | A pessoa faz | O que aprende |
 | :--- | :--- | :--- |
-| 1 | Joga a azul | As barras, o D20 e a energia |
-| 2 | Ataca a Bia com a vermelha | O brilho azul, gastar energia e escolher o alvo |
+| 1 | Joga a azul | As barras, o D20 e a mana |
+| 2 | Ataca a Bia com a vermelha | O brilho azul, gastar mana e escolher o alvo |
 | 3 | Cancela o ataque da Bia com o Bloqueio | Responder fora da vez |
-| 4 | Usa a amarela em si e tira 20 | Escudo e Sucesso |
-| 5 | Joga a última carta | Vitória |
+| 4 | Joga outra azul e tira 20 | Sucesso, a mana roxa e o dado roxo da vez |
+| 5 | Faz um combo: ataca a Bia e recupera escudo | O brilho roxo, as duas cartas e os dois alvos |
+| 6 | Joga a última carta | Vitória |
 
 Provisório 🧪: só a carta da lição pode ser jogada, dá para sair a qualquer momento, e o jogo não oferece o tutorial sozinho. O Inverter, o +4 e os outros efeitos ficam nas páginas de ajuda.
 
@@ -474,7 +512,7 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 
 1. Os 40 pontos de vida funcionam bem? Confirmar depois de jogar.
 2. Os custos de 20 e de 10 são bons? Balancear com calma, testando.
-3. O D20 de energia por vez é bom? Em média ele paga meio efeito de 20.
+3. O D20 de mana por vez é bom? Em média ele paga meio efeito de 20.
 4. Os valores iniciais e os máximos das barras são bons?
 
 **Partida**

@@ -13,6 +13,7 @@ const REACAO := 3.4  # Block ou Reverse como resposta: tempo para ver as cartas 
 const DADO := 1.0  # o D20 rola
 const VIRADA := 0.3  # no 20 e no 1: o número aparece, e só depois o dado se transforma
 const LER_DADO := 1.5  # o resultado do D20 fica parado
+const ANTES_DA_ROXA := 1.2  # entre o Sucesso da carta azul e o dado roxo
 const BARRA := 0.9  # as barras de vida, energia e escudo mudam
 const FIM := 0.8  # a última carta chega à mesa antes da janela final
 const ROLAR_VEZ := 0.9  # o D20 da energia, no começo da vez

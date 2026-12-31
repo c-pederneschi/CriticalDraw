@@ -47,6 +47,7 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"escudo": virar.call(regras.escudo),
 		"energia": virar.call(regras.energia),
 		"pendente": pendente,
+		"combo": not regras.combo.is_empty(),  # qual é a segunda carta, ninguém vê antes da hora
 		"relatos": guardar_lances(relatos).map(func(r):
 			if r[2].has("alvo"):
 				r[2].alvo = visto.call(r[2].alvo)
@@ -71,12 +72,13 @@ static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apeli
 	regras.descarte = _escondidas(visao.descarte - visao.topo.size()) + visao.topo.map(abrir.bind(cartas))
 	regras.comprada = cartas.get(visao.comprada)
 	regras.pendente = visao.pendente
+	regras.combo = {"alvo": -1} if visao.combo else {}
 	if not regras.pendente.is_empty():
 		regras.pendente.carta = abrir(regras.pendente.carta, cartas)
 
 
 ## A partida inteira, para o servidor guardar. Só o juiz recebe de volta.
-const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "ultimo_ferido", "dado_da_vez"]
+const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "castigo", "ultimo_ferido", "dado_da_vez"]
 
 static func salvar(regras: Regras) -> Dictionary:
 	var tudo := {
@@ -85,9 +87,12 @@ static func salvar(regras: Regras) -> Dictionary:
 		"descarte": regras.descarte.map(guardar),
 		"comprada": regras.comprada.id if regras.comprada != null else -1,
 		"pendente": regras.pendente.duplicate(),
+		"combo": regras.combo.duplicate(),
 	}
 	if not regras.pendente.is_empty():
 		tudo.pendente.carta = guardar(regras.pendente.carta)
+	if not regras.combo.is_empty():
+		tudo.combo.carta = guardar(regras.combo.carta)
 	for chave in GUARDADOS:
 		tudo[chave] = regras.get(chave)
 	return tudo
@@ -102,6 +107,9 @@ static func restaurar(tudo: Dictionary, regras: Regras) -> void:
 	regras.descarte = tudo.descarte.map(abrir.bind(cartas))
 	regras.comprada = cartas.get(tudo.comprada)
 	regras.pendente = tudo.pendente
+	regras.combo = tudo.combo
+	if not regras.combo.is_empty():
+		regras.combo.carta = abrir(regras.combo.carta, cartas)
 	if not regras.pendente.is_empty():
 		regras.pendente.carta = abrir(regras.pendente.carta, cartas)
 	regras.sorteio.randomize()

@@ -27,8 +27,9 @@ var movimento: Tween = null
 
 ## "pode" diz se a carta serve; "apagada" é a sombra das que não servem.
 ## "tem_energia" diz se dá para usar o efeito da carta agora: ela ganha o brilho azul.
+## "no_combo" diz se a carta forma um combo: o brilho dela é roxo, mesmo se ela só servir como segunda.
 ## Cartas novas saem de "origem", o lugar do monte, depois do "atraso".
-func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, origem: Vector2, atraso := 0.0, tem_energia := Callable()) -> void:
+func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, origem: Vector2, atraso := 0.0, tem_energia := Callable(), no_combo := Callable()) -> void:
 	margem = nova_margem
 	var antes := {}
 	for visual in visuais:
@@ -46,7 +47,8 @@ func mostrar(cartas: Array, pode: Callable, apagada: float, nova_margem: float, 
 			antes[carta] = [origem, 0.0, Vector2(0.7, 0.7), true]
 		var serve: bool = pode.call(carta)
 		var visual := CartaVisual.new()
-		visual.configurar(carta, false, 0.0 if serve else apagada)
+		visual.com_combo = no_combo.is_valid() and no_combo.call(carta)
+		visual.configurar(carta, false, 0.0 if serve else (apagada * 0.6 if visual.com_combo else apagada))
 		visual.pivot_offset = Vector2(LARGURA / 2, CartaVisual.TAMANHO.y)
 		visual.destaque = serve
 		visual.com_efeito = serve and tem_energia.is_valid() and tem_energia.call(carta)

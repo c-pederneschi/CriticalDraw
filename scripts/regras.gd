@@ -7,11 +7,12 @@ signal aconteceu(texto: String)
 signal contou(chave: String, jogador: int, dados: Dictionary)
 ## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e LAST CARD.
 ## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
-## No Critical também há BREAK (escudo quebrado) e KO (jogador eliminado).
+## No Critical também há BREAK (escudo quebrado), KO (jogador eliminado) e COMBO (a segunda carta entrou).
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
 ## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
-## "vez" é a energia do começo da vez.
+## "vez" é a energia do começo da vez, "roxa" é o dado que cria a energia roxa,
+## e "cheia" é uma azul que não dá nada, porque a pessoa ainda tem energia roxa.
 signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
 
 const Carta := preload("res://scripts/carta.gd")
@@ -43,13 +44,16 @@ var dados_marcados := []  # no tutorial, os próximos resultados do D20, em orde
 # Só no Critical. Cada lista tem um valor por jogador.
 var vida: Array = []
 var escudo: Array = []
-var energia: Array = []
+var energia: Array = []  # o que passa de ENERGIA_MAXIMA é a energia roxa; por isso ela é gasta primeiro
+var castigo: Array = []  # quem perde a próxima vez, por uma Falha na carta azul
 var ajudar_outros := true  # verdes e amarelas podem ser usadas em outro jogador
 var alvo_livre := true  # desligado, os efeitos só atingem o próximo jogador
 var ajuste_custo := 0  # de -3 (efeitos mais baratos) a +3 (mais caros); vale para todos
 var ultimo_ferido := -1  # quem levou dano por último: os adversários do computador variam o alvo
 ## Efeito esperando resposta: alvo, primeiro (alvo original), carta, respondendo e devolvido.
 var pendente := {}
+## A segunda carta de um combo, esperando a primeira terminar: carta e alvo.
+var combo := {}
 
 
 static func criar_baralho() -> Array:
@@ -96,10 +100,12 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	acumulado = 0
 	vencedor = -1
 	pendente = {}
+	combo = {}
 	ultimo_ferido = -1
 	vida = []
 	escudo = []
 	energia = []
+	castigo = []
 	falta_rolar = false
 	if modo == CRITICAL:
 		for jogador in jogadores:
@@ -137,7 +143,7 @@ func vivos() -> Array:
 
 
 func pode_jogar(carta: Carta) -> bool:
-	if vencedor >= 0 or not pendente.is_empty() or not maos[vez].has(carta):
+	if vencedor >= 0 or not pendente.is_empty() or not combo.is_empty() or not maos[vez].has(carta):
 		return false
 	if comprada != null and carta != comprada:
 		return false
@@ -157,29 +163,38 @@ func cartas_jogaveis() -> Array:
 ## Coringas precisam da cor escolhida (0 a 3).
 ## No Critical, um alvo gasta energia e ativa o efeito especial (veja alvos()).
 ## "eu_compro" vale para o +4 com efeito: você compra 4 no lugar do próximo.
-func jogar(carta: Carta, cor_escolhida := -1, alvo := -1, eu_compro := false) -> bool:
+## "segunda" e "alvo_da_segunda" fazem um combo (veja pares()).
+func jogar(carta: Carta, cor_escolhida := -1, alvo := -1, eu_compro := false, segunda: Carta = null, alvo_da_segunda := -1) -> bool:
 	if falta_rolar or not pode_jogar(carta):
 		return false
 	if carta.eh_coringa() and (cor_escolhida < 0 or cor_escolhida > 3):
 		return false
 	if alvo >= 0 and not (pode_ativar(carta) and alvos(carta).has(alvo)):
 		return false
+	if segunda != null:
+		if alvo < 0 or not pares(carta).has(segunda) or not alvos(segunda).has(alvo_da_segunda):
+			return false
+		combo = {"carta": segunda, "alvo": alvo_da_segunda}
+	_por_na_mesa(carta, cor_escolhida, alvo, eu_compro, custo(carta) if segunda == null else custo_roxo(carta))
+	return true
+
+
+func _por_na_mesa(carta: Carta, cor_escolhida: int, alvo: int, eu_compro: bool, preco_do_efeito: int) -> void:
 	maos[vez].erase(carta)
 	descarte.append(carta)
 	cor_ativa = cor_escolhida if carta.eh_coringa() else carta.cor
 	_contar("JOGOU_COR" if carta.eh_coringa() else "JOGOU", vez, {"carta": carta, "cor": cor_ativa})
 	# Quem vai comprar logo em seguida não fica com 1 carta.
 	var vou_comprar := alvo >= 0 and (carta.tipo == Carta.Tipo.MAIS_DOIS or (eu_compro and carta.tipo == Carta.Tipo.MAIS_QUATRO))
-	if _ficou_sem_cartas(vez, not vou_comprar):
-		return true
+	if _ficou_sem_cartas(vez, not vou_comprar and combo.is_empty()):
+		return
 	if alvo >= 0:
-		energia[vez] -= custo(carta)
+		energia[vez] -= preco_do_efeito
 	_carregar_energia(carta, vez)
 	if alvo >= 0:
 		_ativar(carta, alvo, eu_compro)
 	else:
 		_aplicar_efeito(carta)
-	return true
 
 
 ## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa.
@@ -194,7 +209,7 @@ func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
 
 
 func comprar() -> bool:
-	if falta_rolar or vencedor >= 0 or not pendente.is_empty() or comprada != null:
+	if falta_rolar or vencedor >= 0 or not pendente.is_empty() or not combo.is_empty() or comprada != null:
 		return false
 	if acumulado > 0:
 		_receber_acumulado()
@@ -212,7 +227,7 @@ func comprar() -> bool:
 
 
 func passar() -> bool:
-	if vencedor >= 0 or not pendente.is_empty() or comprada == null:
+	if vencedor >= 0 or not pendente.is_empty() or not combo.is_empty() or comprada == null:
 		return false
 	_contar("PASSOU", vez)
 	_avancar(1)
@@ -245,9 +260,10 @@ func _aplicar_efeito(carta: Carta) -> void:
 			# O próximo pode responder com outro +2. Se não tiver, compra tudo.
 			acumulado += 2
 			destaque.emit("+2", proximo(), acumulado)
-			var responde: bool = maos[proximo()].any(func(c): return c.tipo == Carta.Tipo.MAIS_DOIS)
+			var responde: bool = not castigo.has(proximo()) and maos[proximo()].any(func(c): return c.tipo == Carta.Tipo.MAIS_DOIS)
 			_avancar(1, responde)
 			if not responde:
+				castigo.erase(vez)  # quem compra a pilha já perde esta vez
 				_receber_acumulado()
 		Carta.Tipo.MAIS_QUATRO:
 			destaque.emit("+4", proximo(), 4)
@@ -281,16 +297,23 @@ func _comprar_e_perder_vez(quantidade: int) -> void:
 
 ## "joga" é falso para quem só compra a pilha e perde a vez.
 func _avancar(passos: int, joga := true) -> void:
+	if passos > 1:
+		castigo.erase(proximo())  # quem é pulado já perde esta vez
 	vez = proximo(passos)
 	comprada = null
+	while joga and castigo.has(vez):
+		castigo.erase(vez)
+		_contar("PERDEU_VEZ", vez)
+		destaque.emit("SKIP", vez, 0)
+		vez = proximo()
 	if modo == CRITICAL and joga:
 		_comecar_vez()
 
 
 ## No Critical, a vez começa com um D20 sem modificador, que recupera energia.
-## Com a energia cheia, não há dado: a pessoa já joga.
+## Com a energia cheia, não há dado: a pessoa já joga. Com energia roxa, o dado rola, mas só o 1 importa.
 func _comecar_vez() -> void:
-	falta_rolar = energia[vez] < Numeros.ENERGIA_MAXIMA
+	falta_rolar = energia[vez] != Numeros.ENERGIA_MAXIMA
 	dado_da_vez = 0
 	if rolar_sozinho:
 		rolar_vez()
@@ -298,7 +321,7 @@ func _comecar_vez() -> void:
 
 
 ## Na primeira chamada o dado rola. Na segunda a energia entra, e a pessoa já pode jogar.
-## Aqui o 20 e o 1 são números comuns.
+## O 20 enche a energia e o 1 esvazia. Quem tem energia roxa só perde a roxa.
 func rolar_vez() -> void:
 	if not falta_rolar:
 		return
@@ -306,7 +329,18 @@ func rolar_vez() -> void:
 		dado_da_vez = _d20()
 		rolou.emit(dado_da_vez, 0, "vez", vez)
 		return
-	_somar(energia, vez, dado_da_vez, Numeros.ENERGIA_MAXIMA)
+	if roxa(vez) > 0:
+		if dado_da_vez == Numeros.FALHA:
+			energia[vez] = Numeros.ENERGIA_MAXIMA
+			_contar("PERDEU_ROXA", vez)
+			destaque.emit("sem_roxa", vez, 0)
+	else:
+		var sucesso := dado_da_vez == Numeros.SUCESSO
+		var falha := dado_da_vez == Numeros.FALHA
+		_somar(energia, vez, _ou_tudo(dado_da_vez, sucesso, falha, Numeros.ENERGIA_MAXIMA), Numeros.ENERGIA_MAXIMA)
+		if sucesso or falha:
+			_contar("SUCESSO_ENERGIA" if sucesso else "FALHA_VEZ", vez)
+			destaque.emit("encheu" if sucesso else "esvaziou", vez, 0)
 	falta_rolar = false
 	dado_da_vez = 0
 
@@ -366,6 +400,56 @@ func custo(carta: Carta) -> int:
 	if carta.tipo == Carta.Tipo.MAIS_DOIS:
 		return preco(Numeros.CUSTO_ACAO) * (acumulado / 2 + 1)
 	return preco(Numeros.CUSTO)
+
+
+## Quanto a pessoa tem na barra roxa, que fica por cima da azul.
+func roxa(jogador: int) -> int:
+	return maxi(0, energia[jogador] - Numeros.ENERGIA_MAXIMA)
+
+
+## A primeira carta de um combo custa isto, e só de energia roxa.
+func custo_roxo(carta: Carta) -> int:
+	return preco(Numeros.CUSTO_ROXO[carta.numero])
+
+
+## As cartas da mão que podem ser a segunda de um combo começado por esta: mesmo número, nenhuma azul.
+func pares(carta: Carta) -> Array:
+	if carta.tipo != Carta.Tipo.NUMERO or not tem_efeito(carta) or roxa(vez) < custo_roxo(carta):
+		return []
+	return maos[vez].filter(func(c): return c != carta and c.tipo == Carta.Tipo.NUMERO and c.numero == carta.numero and tem_efeito(c))
+
+
+## A carta faz parte de um combo que dá para começar agora, como primeira ou como segunda.
+func serve_para_combo(carta: Carta) -> bool:
+	var outras := pares(carta)
+	return not outras.is_empty() and (pode_jogar(carta) or outras.any(pode_jogar))
+
+
+## A primeira carta do combo já terminou, e a segunda ainda não foi para a mesa.
+func falta_combo() -> bool:
+	return vencedor < 0 and pendente.is_empty() and not combo.is_empty()
+
+
+## A segunda carta vai para a mesa. Se o alvo já saiu ou a energia não dá mais, ela vai sem efeito.
+func continuar_combo() -> void:
+	if not falta_combo():
+		return
+	var carta: Carta = combo.carta
+	var alvo: int = combo.alvo
+	combo = {}
+	_contar("COMBO", vez)
+	destaque.emit("COMBO", vez, 0)
+	_por_na_mesa(carta, -1, alvo if vivo(alvo) and pode_ativar(carta) else -1, false, custo(carta))
+
+
+## Depois do efeito de uma carta: vem a segunda do combo ou passa a vez.
+func _terminar_carta() -> void:
+	if not vivo(vez):
+		combo = {}  # quem jogou foi eliminado pela própria carta
+	if combo.is_empty():
+		_avancar(1)
+	elif rolar_sozinho:
+		continuar_combo()
 
 
 func pode_ativar(carta: Carta) -> bool:
@@ -434,7 +518,7 @@ func responder(carta: Carta) -> bool:
 	var bloqueou := carta.tipo == Carta.Tipo.BLOQUEIO
 	_contar("BLOQUEOU" if bloqueou else "DEVOLVEU", jogador, {"carta": carta})
 	destaque.emit("BLOCK" if bloqueou else "REVERSE", jogador, 1)
-	if _ficou_sem_cartas(jogador):
+	if _ficou_sem_cartas(jogador, jogador != vez or combo.is_empty()):
 		pendente = {}
 		return true
 	_carregar_energia(carta, jogador)
@@ -450,7 +534,7 @@ func responder(carta: Carta) -> bool:
 		_resolver()
 	else:
 		pendente = {}
-		_avancar(1)
+		_terminar_carta()
 	return true
 
 
@@ -471,7 +555,7 @@ func _resolver() -> void:
 	else:
 		_usar_dado(carta, ["dano", "energia", "vida", "escudo"][carta.cor], alvo, vez)
 	if vencedor < 0:
-		_avancar(1)
+		_terminar_carta()
 
 
 ## Toda carta azul carrega energia, sem escolha e de graça.
@@ -488,6 +572,8 @@ func _usar_dado(carta: Carta, tipo: String, alvo: int, dono: int) -> void:
 	var total := dado + bonus
 	var sucesso := dado == Numeros.SUCESSO
 	var falha := dado == Numeros.FALHA
+	if tipo == "energia" and roxa(alvo) > 0 and not falha:
+		tipo = "cheia"
 	if falha:
 		alvo = proximo() if tipo == "vida" else dono
 	rolou.emit(dado, bonus, tipo, alvo)
@@ -500,7 +586,23 @@ func _usar_dado(carta: Carta, tipo: String, alvo: int, dono: int) -> void:
 		"escudo":
 			_somar(escudo, alvo, _ou_tudo(total, sucesso, falha, Numeros.ESCUDO_MAXIMO), Numeros.ESCUDO_MAXIMO)
 		"energia":
+			if falha:
+				energia[alvo] = 0  # a roxa vai junto
+				if not castigo.has(alvo):
+					castigo.append(alvo)
+				return
 			_somar(energia, alvo, _ou_tudo(total, sucesso, falha, Numeros.ENERGIA_MAXIMA), Numeros.ENERGIA_MAXIMA)
+			if sucesso:
+				_rolar_roxa(alvo)
+
+
+## O Sucesso da carta azul rola outro D20, sem somar a carta. Ele vira a barra roxa; no 1, ela não vem.
+func _rolar_roxa(jogador: int) -> void:
+	var dado := _d20()
+	rolou.emit(dado, 0, "roxa", jogador)
+	_contar(chave_do_dado(dado, "roxa"), jogador, {"total": dado})
+	if dado != Numeros.FALHA:
+		energia[jogador] = Numeros.ENERGIA_MAXIMA + dado
 
 
 ## Enche a barra no Sucesso e esvazia na Falha.
@@ -510,6 +612,8 @@ func _ou_tudo(total: int, sucesso: bool, falha: bool, maximo: int) -> int:
 
 ## A frase que conta o que o dado fez.
 static func chave_do_dado(dado: int, tipo: String) -> String:
+	if tipo == "cheia" or (tipo == "roxa" and dado != Numeros.FALHA):
+		return "ROLOU_" + tipo.to_upper()  # aqui o 20 é um número comum
 	var comeco := "SUCESSO_" if dado == Numeros.SUCESSO else ("FALHA_" if dado == Numeros.FALHA else "ROLOU_")
 	return comeco + tipo.to_upper()
 

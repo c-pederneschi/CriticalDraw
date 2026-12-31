@@ -1,19 +1,19 @@
 extends Control
 ## As barras do modo Critical. Em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela;
-## embaixo, a energia (azul). Os números não aparecem para os jogadores.
+## embaixo, a energia (azul), com a energia roxa por cima dela. Os números não aparecem para os jogadores.
 
 const Desenho := preload("res://scripts/desenho.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const EMBLEMAS := [0, 1]  # chama e lua, nas cores vermelha e azul
 const Ritmo := preload("res://scripts/ritmo.gd")
 const VAO := 4.0
-const PARTE_DO_ESCUDO := 0.5  # da altura da barra da vida: embaixo dele, a vida continua à vista
+const PARTE_DE_CIMA := 0.5  # da altura da barra, para o escudo e a roxa: embaixo deles, a outra cor continua à vista
 
-var valores := [0.0, 0.0, 0.0]  # vida, energia e escudo, de 0 a 1
+var valores := [0.0, 0.0, 0.0, 0.0]  # vida, energia, escudo e energia roxa, de 0 a 1
 var gasto := 0.0  # parte da energia que o efeito vai gastar, de 0 a 1
 var altura_vida := 0.0
 var altura_energia := 0.0
-var de := [0.0, 0.0, 0.0]  # de onde cada barra saiu
+var de := [0.0, 0.0, 0.0, 0.0]  # de onde cada barra saiu
 var brilho := 0.0  # acende a barra que está mudando
 var movimento: Tween = null
 
@@ -28,30 +28,42 @@ func _init(altura := 33.0) -> void:
 static func ler(regras, jogador: int) -> Array:
 	return [
 		float(regras.vida[jogador]) / Numeros.VIDA,
-		float(regras.energia[jogador]) / Numeros.ENERGIA_MAXIMA,
+		minf(1.0, float(regras.energia[jogador]) / Numeros.ENERGIA_MAXIMA),
 		float(regras.escudo[jogador]) / Numeros.ESCUDO_MAXIMO,
+		float(regras.roxa(jogador)) / Numeros.ENERGIA_MAXIMA,
 	]
 
 
 ## Com "antes", as barras andam do valor antigo até o novo, depois da espera.
-func mostrar(novos: Array, antes: Array = [], espera := 0.0) -> void:
+## Com "espera_da_roxa", a roxa muda por último, quando o dado dela para.
+func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0.0) -> void:
 	if movimento != null:
 		movimento.kill()
 	brilho = 0.0
 	if antes.is_empty() or antes == novos:
 		_escrever(1.0, novos, novos)
 		return
-	de = antes.duplicate()
 	_escrever(0.0, antes, novos)
 	movimento = create_tween()
-	movimento.tween_interval(espera)
+	if espera_da_roxa <= espera:
+		_andar(antes, novos, espera)
+		return
+	var meio := novos.duplicate()
+	meio[3] = antes[3]
+	_andar(antes, meio, espera)
+	_andar(meio, novos, espera_da_roxa - espera - Ritmo.BARRA * 1.8)
+
+
+func _andar(antes: Array, novos: Array, espera: float) -> void:
+	movimento.tween_interval(maxf(espera, 0.0))
+	movimento.tween_callback(func(): de = antes.duplicate())
 	movimento.tween_method(_escrever.bind(antes, novos), 0.0, 1.0, Ritmo.BARRA).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	movimento.parallel().tween_property(self, "brilho", 0.0, Ritmo.BARRA * 1.8).from(1.0).set_ease(Tween.EASE_IN)
 	movimento.parallel().tween_method(func(_t): queue_redraw(), 0.0, 1.0, Ritmo.BARRA * 1.8)
 
 
 func _escrever(quanto: float, antes: Array, novos: Array) -> void:
-	for i in 3:
+	for i in 4:
 		valores[i] = lerpf(antes[i], novos[i], quanto)
 	queue_redraw()
 
@@ -61,14 +73,23 @@ func _draw() -> void:
 	var trilho := Rect2(inicio, 0, size.x - inicio, altura_vida)
 	_desenhar_fundo(0, trilho)
 	_encher(0, trilho, _cor(0))
-	var de_cima := Rect2(trilho.position, Vector2(trilho.size.x, roundf(altura_vida * PARTE_DO_ESCUDO)))
-	_encher(2, de_cima, Desenho.CORES[3].lightened(0.45))
+	_encher(2, _de_cima(trilho), Desenho.CORES[3].lightened(0.45))
 	trilho = Rect2(inicio, altura_vida + VAO, trilho.size.x, altura_energia)
 	_desenhar_fundo(1, trilho)
 	var cheio := _encher(1, trilho, _cor(1))
+	var roxa := _encher(3, _de_cima(trilho), Desenho.ROXO)
 	if gasto > 0:
-		var parte := minf(gasto * trilho.size.x, cheio)
+		# A roxa é gasta primeiro, e a azul paga o resto.
+		var da_roxa := minf(gasto * trilho.size.x, roxa)
+		if da_roxa > 0:
+			draw_rect(Rect2(inicio + roxa - da_roxa, trilho.position.y, da_roxa, _de_cima(trilho).size.y), Desenho.OSSO)
+		var parte := minf(gasto * trilho.size.x - da_roxa, cheio)
 		draw_rect(Rect2(inicio + cheio - parte, trilho.position.y, parte, altura_energia), Desenho.OSSO)
+
+
+## A metade de cima de uma barra.
+func _de_cima(trilho: Rect2) -> Rect2:
+	return Rect2(trilho.position, Vector2(trilho.size.x, roundf(trilho.size.y * PARTE_DE_CIMA)))
 
 
 func _cor(qual: int) -> Color:

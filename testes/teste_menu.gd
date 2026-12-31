@@ -17,6 +17,7 @@ const CAMINHOS := {
 	"adversarios": ["MENU_JOGAR", "MENU_UM_JOGADOR", "MENU_CRITICAL"],
 	"ajuda": ["MENU_COMO_JOGAR"],
 	"ajuda_critical": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL"],
+	"ajuda_combo": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO"],
 	"configuracoes": ["MENU_CONFIGURACOES"],
 }
 # As telas por onde o Voltar passa, uma de cada vez.
@@ -25,6 +26,7 @@ const VOLTAS := {
 	"entrar": ["multijogador", "jogadores", "inicio"],
 	"ajuda": ["inicio"],
 	"ajuda_critical": ["ajuda", "inicio"],
+	"ajuda_combo": ["ajuda_critical", "ajuda", "inicio"],
 	"configuracoes": ["inicio"],
 }
 
@@ -619,6 +621,6 @@ func _testar_aparelho_em_pe() -> void:
 
 func _mostrar_telas() -> void:
 	tela.camada._escolher_modo("critical")
-	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "inicio"]:
+	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "ajuda_combo", "inicio"]:
 		tela.camada._mostrar(nome)
 		await _esperar(1.8)

@@ -121,6 +121,10 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Barras mais grossas, com o escudo por cima da vida.
 - [x] Nomes sorteados para os computadores, com [BOT] na frente.
 - [x] Sala sem mínimo de pessoas: uma mesa sozinha assiste a uma partida só de bots.
+- [x] Combo: duas cartas de mesmo número, a primeira paga com mana roxa.
+- [ ] Estudar: Block e Reverse mudarem a cor da pilha e ativarem o efeito da cor deles.
+- [x] Mana roxa, e o 20 e o 1 no dado do começo da vez.
+- [x] Pasta `prints/`, com todas as telas, para anotar ajustes de layout.
 - [x] Botão "Histórico", com a lista completa da partida.
 - [ ] Separar o site de teste (branch `claude`) do site de verdade (branch `main`). Só quando o domínio .com for comprado; cada site com o próprio banco de contas.
 

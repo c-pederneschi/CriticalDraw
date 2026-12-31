@@ -57,7 +57,7 @@ Se a ideia for uma ilustração diferente em cada carta, aí são os 55 desenhos
 | Cor | Clara | Escura | Figura | Efeito |
 |---|---|---|---|---|
 | Vermelha | `#c8402f` | `#4e1217` | chama | dano |
-| Azul | `#2f6fc4` | `#122b5c` | lua | energia |
+| Azul | `#2f6fc4` | `#122b5c` | lua | mana |
 | Verde | `#2f9457` | `#0e3d29` | folha | cura |
 | Amarela | `#e2a92b` | `#5c3a08` | raio | escudo |
 | Coringa | `#2c3a45` | `#121c24` | dado de várias cores | quebra o escudo |

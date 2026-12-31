@@ -147,6 +147,8 @@ func _jogar(qual: String, ajuda: String) -> void:
 	var regras = tela.regras
 	var total: int = tutorial.suas.size()
 	for licao in total:
+		if qual == "critical" and licao == 5:
+			continue  # é a segunda carta do combo: sai junto com a outra
 		var nome := "%s, lição %d" % [qual, licao + 1]
 		if qual == "critical" and licao == 2:
 			_conferir(await _lendo(tela._minha_resposta), nome + ": a Bia ataca")
@@ -173,7 +175,7 @@ func _jogar(qual: String, ajuda: String) -> void:
 			if visual.carta != tutorial.carta():
 				tela._clicar_carta(visual.carta)
 		_conferir(regras.maos[0].size() == antes and tela.camada == null, nome + ": o resto está travado")
-		if qual == "critical" and licao in [1, 3]:
+		if qual == "critical" and licao in [1, 4]:
 			_conferir(regras.pode_ativar(tutorial.carta()), nome + ": a energia paga o efeito")
 		await _clicar_carta(tutorial.carta())
 		if qual == "classico" and licao == 2:
@@ -181,18 +183,35 @@ func _jogar(qual: String, ajuda: String) -> void:
 			_conferir(cores.size() == 1, nome + ": só o amarelo pode ser escolhido")
 			await _conferir_orientacao(cores[0], nome)
 			await _clicar(cores[0].get_global_rect().get_center())
-		elif qual == "critical" and licao in [1, 3]:
+		elif qual == "critical" and licao in [1, 4]:
 			_conferir(_botao("SEM_EFEITO") == null, nome + ": o efeito é obrigatório")
-			await _conferir_orientacao(_botao(regras.nomes[1 if licao == 1 else 0]), nome)
+			await _conferir_orientacao(_botao(regras.nomes[1]), nome)
 			await _apertar("VOLTAR")
 			_conferir(tela.camada == null and await _lendo(_sua_vez) and tela.tutorial._alvo == _visual(tutorial.carta()), nome + ": Voltar traz a lição de novo")
 			await _clicar_carta(tutorial.carta())
 			await get_tree().create_timer(0.3).timeout
-			await _apertar(regras.nomes[1 if licao == 1 else 0])
+			await _apertar(regras.nomes[1])
 			if licao == 1:
 				_conferir(regras.vida[1] == 21, nome + ": a Bia perde 19 de vida")
 			else:
-				_conferir(regras.escudo[0] == 40, nome + ": o Sucesso enche o escudo")
+				_conferir(tela.mao.visuais.filter(func(v): return v.com_combo).size() == 2, nome + ": as duas cartas brilham em roxo")
+				await _conferir_orientacao(_botao(Idiomas.texto("COMBO_FAZER")), nome)
+				_conferir(_botao(Idiomas.texto("COMBO_NORMAL")) == null, nome + ": o combo é obrigatório")
+				await get_tree().create_timer(0.3).timeout
+				await _apertar(Idiomas.texto("COMBO_FAZER"))
+				var segunda: Control = tela.camada.get_meta("primeiro")
+				await _conferir_orientacao(segunda, nome)
+				_conferir(segunda.carta == tutorial.suas[5], nome + ": a segunda carta é a amarela")
+				await get_tree().create_timer(0.3).timeout
+				await _clicar(segunda.get_global_rect().get_center())
+				await _conferir_orientacao(_botao(regras.nomes[0]), nome)
+				await get_tree().create_timer(0.3).timeout
+				await _apertar(regras.nomes[0])
+				_conferir(regras.vida[1] == 8 and regras.energia[0] == 45, nome + ": a primeira gasta só a roxa")
+				_conferir(await _lendo(func(): return regras.combo.is_empty()), nome + ": a segunda vem depois")
+				_conferir(regras.escudo[0] == 40 and regras.energia[0] == 25 and regras.cor_ativa == 3, nome + ": o Sucesso enche o escudo")
+		if qual == "critical" and licao == 3:
+			_conferir(regras.energia[0] == 55, nome + ": a azul enche a mana e dá a roxa")
 		_conferir(regras.descarte.has(tutorial.suas[licao]), nome + ": a carta foi jogada")
 		if qual == "classico" and licao == 3:
 			_conferir(regras.maos[1].size() == 6, nome + ": a Bia compra 4")
@@ -245,13 +264,16 @@ func _testar_textos() -> void:
 				var faixa: Rect2 = tela.tutorial.balao.get_global_rect()
 				_conferir(not tela.tutorial._texto.text.begins_with("TUTORIAL_") and faixa.end.y <= 712 and faixa.position.y >= tela.placa_voce.position.y + tela.placa_voce.size.y + 4, "a explicação %s %d cabe em %s: %s" % [qual, i + 1, codigo, faixa])
 				tela.tutorial.lida()
-			for chave in (["CLASSICO_ESCOLHA_3"] if qual == "classico" else ["CRITICAL_ESCOLHA_2", "CRITICAL_3", "CRITICAL_ESCOLHA_4"]):
+			for chave in (["CLASSICO_ESCOLHA_3"] if qual == "classico" else ["CRITICAL_ESCOLHA_2", "CRITICAL_3", "CRITICAL_ESCOLHA_5", "CRITICAL_ESCOLHA_COMBO", "CRITICAL_ESCOLHA_SEGUNDA", "CRITICAL_ESCOLHA_ALVO"]):
 				var frase := Idiomas.texto("TUTORIAL_" + chave)
 				tela.tutorial.orientar(frase, tela.emblema)
 				await _quadros()
 				var faixa: Rect2 = tela.tutorial.balao.get_global_rect()
 				_conferir(not frase.begins_with("TUTORIAL_") and faixa.end.y <= 712 and faixa.size.y <= 130, "a orientação %s cabe em %s: %s" % [chave, codigo, faixa])
 			for licao in tela.tutorial.suas.size():
+				if qual == "critical" and licao == 5:
+					tela.regras.descarte.append(tela.tutorial.suas[licao])
+					continue
 				var margem: float = tela._margem()
 				tela.tutorial.mostrar(Rect2(margem, tela._centro().y - 160, 640 - 306 - margem, 250), tela.mao.visuais[0])
 				await _quadros()

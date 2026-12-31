@@ -13,14 +13,14 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `VERSOES.md`: a regra da numeração e a lista de todas as versões do jogo.
 - `TAREFAS.md`: tarefas aprovadas pelo autor, feitas e a fazer.
 - `scripts/regras.gd`: regras da partida, sem nada visual. Os efeitos especiais do Critical ficam no fim do arquivo.
-- `scripts/numeros.gd`: números do Critical (vida, energia, custo). Mude aqui para balancear.
+- `scripts/numeros.gd`: números do Critical (vida, mana, custo). Mude aqui para balancear.
 - `scripts/main.gd`: tela do jogo.
 - `scripts/menu.gd`: menu inicial, escolha do modo, ajuda e configurações.
 - `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
 - `scripts/tela_cheia.gd`: botão de tela cheia, só na versão de navegador.
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
 - `scripts/ritmo.gd`: velocidade das animações. Mude aqui para deixar o jogo mais calmo ou mais rápido.
-- `scripts/barras.gd`: as barras de vida, energia e escudo.
+- `scripts/barras.gd`: as barras de vida, mana e escudo.
 - `scripts/historico.gd`: a lista inteira do que aconteceu na partida, aberta pelo botão "Histórico".
 - `scripts/leque.gd`: a mão em leque, com mouse, dedo e teclado.
 - `scripts/carta_visual.gd`, `scripts/desenho.gd` e `scripts/arte.gd`: desenho das cartas, cores, dado e emblemas.
@@ -42,6 +42,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Navegador com multijogador: gere com `node testes/gerar.js Navegador build/web/index.html` e abra pelo servidor. O arquivo montado por `montar.js` não se conecta.
 - `render.yaml` e `site/`: publicação no Render, em `https://criticaldraw.onrender.com`. O programa de Windows usa as salas de lá. `site/` é a versão de navegador que vai para a internet. Depois de mudar o jogo, gere de novo com `node testes/gerar.js Navegador site/index.html` (cria também a página de privacidade) antes do commit.
 - `testes/montar.js`: monta o jogo e os testes para abrir no navegador. Precisa de `build/base.html`, que fica só neste computador.
+- `prints/`: um print de cada tela, para o autor anotar ajustes de layout. `node testes/exportar_prints.js` refaz.
 - `desenhos/`: modelos em PNG de tudo o que o jogo desenha, com um guia (`LEIA-ME.md`) para quem vai fazer a arte à mão. `node testes/exportar_desenhos.js` refaz os modelos.
 - `testes/gerar.js`: gera o jogo com o Godot instalado, como em `node testes/gerar.js Windows build/CriticalDraw.exe`. Os modelos de cada plataforma ficam em `export_presets.cfg`.
 
@@ -58,35 +59,38 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O +4 pode ser jogado a qualquer momento. Não acumula e ninguém pode respondê-lo.
 - Se nenhuma carta servir, o jogo compra 1 automaticamente. Se a comprada servir, a pessoa escolhe jogar ou passar.
 - No Critical, as "cartas especiais" são efeitos dados às cartas que já existem, não cartas novas.
-- No Critical, cada jogador tem 2 barras sem número visível: em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela; embaixo, a energia (azul). O escudo recebe o dano antes da vida.
-- Efeitos por cor: vermelha dá dano, verde recupera vida, amarela recupera escudo, azul carrega energia.
-- O efeito da azul é obrigatório e gratuito. Os outros gastam energia e são opcionais: sem gastar, a carta é jogada sem efeito especial.
-- Dado: cartas de número com efeito rolam D20 + número. Toda carta azul rola o D20 para carregar energia; as azuis sem número rolam só o D20. As outras cartas não rolam.
-- No Critical, a vez começa com um D20 sem modificador, que rola sozinho e recupera essa energia. Só depois a pessoa joga. Quem perde a vez não rola. Quem está com a energia cheia também não: joga direto, sem nenhum aviso.
-- Sucesso e Falha: no 20 e no 1 do dado, cada cor tem uma surpresa. Sucesso (20): a vermelha ignora o escudo, a verde cura toda a vida, a amarela enche o escudo e a azul enche a energia. Falha (1): o dano acerta quem jogou, a cura vai para o próximo jogador, o escudo de quem jogou quebra e quem jogou perde toda a energia.
+- No Critical, cada jogador tem 2 barras sem número visível: em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela; embaixo, a mana (azul), com a mana roxa por cima dela. A barra azul se chama mana; no código, o nome continua `energia`. O escudo recebe o dano antes da vida.
+- Efeitos por cor: vermelha dá dano, verde recupera vida, amarela recupera escudo, azul carrega mana.
+- O efeito da azul é obrigatório e gratuito. Os outros gastam mana e são opcionais: sem gastar, a carta é jogada sem efeito especial.
+- Dado: cartas de número com efeito rolam D20 + número. Toda carta azul rola o D20 para carregar mana; as azuis sem número rolam só o D20. As outras cartas não rolam.
+- No Critical, a vez começa com um D20 sem modificador, que rola sozinho e recupera essa mana. Só depois a pessoa joga. O 20 enche a mana; o 1 esvazia. Quem perde a vez não rola. Quem está com a mana cheia e sem roxa também não: joga direto, sem nenhum aviso.
+- Mana roxa: quando uma carta azul tira 20, a mana enche e rola um segundo D20, roxo, sem somar a carta. O número vira a barra roxa; se for 1, ela não vem. Não acumula, e quem tem roxa não ganha mais mana. A roxa é gasta primeiro, e a azul paga o resto. No começo da vez, quem tem roxa rola o dado roxo: só o 1 importa, e tira a roxa, com a azul cheia.
+- Uma carta azul que tira 1 esvazia a azul e a roxa, e quem jogou perde a próxima vez.
+- Combo: com roxa suficiente, duas cartas de mesmo número, nenhuma azul, brilham em roxo. A pessoa joga a primeira, escolhe o alvo, e o jogo pergunta "Fazer combo" ou "Jogar normal". No combo, ela escolhe a segunda carta e o novo alvo. A primeira custa só mana roxa, pela tabela `CUSTO_ROXO`, por número (10 em todos, por enquanto); a segunda custa o normal, da mana que sobrar. Cada carta acontece e rola o dado de uma vez, e pode ser respondida; a pilha fica com a cor da segunda. A segunda carta espera a primeira terminar. Sem combo, a roxa vale como mana comum.
+- Sucesso e Falha: no 20 e no 1 do dado, cada cor tem uma surpresa. Sucesso (20): a vermelha ignora o escudo, a verde cura toda a vida, a amarela enche o escudo e a azul enche a mana e dá a mana roxa. Falha (1): o dano acerta quem jogou, a cura vai para o próximo jogador, o escudo de quem jogou quebra e, na azul, quem jogou perde toda a mana e a próxima vez.
 - Quem usa um efeito especial pode escolher o alvo. A opção "Alvo livre", ligada por padrão, fica junto da de ajudar outros: desligada, só o próximo jogador pode ser afetado. Nas verdes e amarelas, escolher outro jogador é a opção "Ajudar outros", ligada por padrão e bem visível ao iniciar o jogo: com as duas ligadas, você cura qualquer um da mesa; só com ela, você ou o próximo.
 - Custo de mana: antes da partida Critical, sozinho ou na sala, uma barra sem número e com duas setas deixa os efeitos mais baratos ou mais caros, de -3 a +3. O 0, no meio, é o padrão. Vale igual para todos.
 - Efeitos das cartas de ação no Critical: +2 faz você mesmo comprar, e o próximo não compra nem perde a vez; Coringa e +4 quebram todo o escudo; o +4 também pode fazer você mesmo comprar, e aí o próximo não compra nem perde a vez; Block cancela o efeito de uma carta; Reverse devolve o efeito que você receberia. Os efeitos do Block e do Reverse só valem como resposta.
 - Block e Reverse de qualquer cor podem ser usados como resposta (são 16 no baralho). A resposta não muda a cor da mesa. Block pode cancelar um Reverse, mas não outro Block. Reverse não responde a outro Reverse. Contra o Coringa, só o Block funciona, e salva o escudo. Nenhum dos dois funciona contra cartas de comprar (+2 e +4).
-- +2 com energia pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez. O custo cresce com o tamanho da pilha.
+- +2 com mana pode responder a uma pilha de +2: você leva todas as cartas, incluindo as 2 do seu +2, mas não perde a vez. O custo cresce com o tamanho da pilha.
 - No Critical, o dado só rola depois da resposta. Quem leva a pilha com o +2 joga outra carta em seguida.
 - As cartas de quem é eliminado vão para o fundo do descarte. Se você for eliminado, a partida acaba para você.
 - O jogo avisa sozinho quando alguém fica com 1 carta. Esse aviso não usa a palavra Critical, para não confundir com o dado.
 - Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
-- Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
+- Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Skip (alguém perdeu a vez pela Falha da azul), Combo (a segunda carta de um combo), Sucesso (20 no dado) e Falha (1 no dado).
 - Quando alguém responde com Block ou Reverse, um aviso próprio mostra as duas cartas, quem respondeu a quem e o que aconteceu com o efeito: cancelado, ou para quem ele volta. O dado e a próxima jogada esperam esse aviso.
 - Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada espera tudo aparecer.
 - Histórico: em todos os modos, um botão na partida abre a lista completa das cartas jogadas e dos efeitos. Dá para rolar e ler tudo, durante a partida e depois do fim.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
-- No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua energia paga. As outras que servem ficam com o contorno dourado.
+- No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua mana paga. As outras que servem ficam com o contorno dourado. As cartas de um combo brilham em roxo; a que só serve como segunda fica um pouco apagada.
 - Multijogador: a sala é identificada por um código curto, de letras e números. Nunca mostrar endereço IP.
 - Qualquer aparelho pode criar uma sala, inclusive o navegador.
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
 - O código da sala pode ser selecionado, e um botão ao lado copia.
 - Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
 - "Entrar em uma sala" abre uma página só, com as duas formas lado a lado e o passo a passo de cada uma: escrever o código ou, no celular, ler o QR Code. O botão "Ler QR Code" abre a câmera dentro do jogo e leva direto para a sala. Ao lado do quadrado, um botão troca entre a câmera de trás e a da frente, quando há mais de uma. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
-- Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical". Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a energia, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
+- Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, nas páginas "Modo Critical" e "Mana roxa e combo", a terceira da ajuda. Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a mana, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto". Não há mínimo de pessoas: uma só, ou uma mesa sozinha, já começa, e o computador ocupa os lugares vazios. Com uma mesa sozinha, a partida é só entre bots.
 - Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
@@ -115,9 +119,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Contra o computador, continuam de 1 a 3 adversários.
 - Nomes de jogadores nos computadores: cerca de 1 em cada 3 usa um, quando há. Valem o seu apelido e os das pessoas vistas nas salas desde que o jogo abriu; nada é guardado. Quem sai da partida deixa um computador com o próprio nome.
 - Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco é o Neon.
-- No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
-- Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
-- Tutoriais: partidas curtas contra a Bia, com 6 lições no Clássico e 5 no Critical; só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece o tutorial sozinho.
+- A palavra do aviso Skip. Quem já perderia a vez por Block, +4 ou pilha de +2 não perde duas. Quem vai perder a vez não pode responder a uma pilha de +2.
+- A barra "Custo de mana" também muda o custo roxo do combo. Se a primeira carta do combo for bloqueada ou devolvida, a segunda acontece mesmo assim; se quem jogou for eliminado, o combo para; se a segunda for a última da mão, vence na hora; se o alvo da segunda já saiu, ou a mana não dá mais, ela vai sem efeito e sem custo. O aviso Combo aparece quando a segunda chega à mesa. O computador também faz combos.
+- Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de mana e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
+- Tutoriais: partidas curtas contra a Bia, com 6 lições em cada modo; a quinta do Critical ensina o combo; só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece o tutorial sozinho.
 
 ### Proposto, ainda não confirmado
 
@@ -129,7 +134,9 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 ### Em aberto
 
-- Custo em energia de cada efeito: balancear com calma, testando.
+- Variar o custo roxo pelo número da carta (ideia: de 5, no 0, a 14, no 9).
+- Em estudo: Block e Reverse mudarem a cor da pilha e, por mais mana, ativarem o efeito da cor deles sem somar número, com os dados um de cada vez.
+- Custo em mana de cada efeito: balancear com calma, testando.
 - Se os jogadores não gostarem da pilha de +2: talvez criar uma opção de ligar e desligar em que um +4 fecha a pilha.
 - Como evitar que todos ataquem o mesmo jogador em partidas de 3 ou mais.
 
@@ -139,7 +146,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Quando o autor decidir uma regra, atualize este arquivo e o `Documentação Game.md` na mesma alteração.
 - Efeito de carta: uma frase direta, de até cerca de 12 palavras.
 - Prefira a regra mais simples que possa ser testada em papel.
-- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break e KO dos avisos também têm chave (`AVISO_`), mas são iguais em todos os idiomas. Sucesso e Falha são traduzidas. Depois de mexer em qualquer texto, rode `node testes/teste_textos.js`: ele acusa chave que falta e texto solto no código.
+- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break, Skip, KO e Combo dos avisos também têm chave (`AVISO_`), mas são iguais em todos os idiomas. Sucesso e Falha são traduzidas. Depois de mexer em qualquer texto, rode `node testes/teste_textos.js`: ele acusa chave que falta e texto solto no código.
 - Atualize a versão sozinho, sem perguntar, em todo envio que muda o jogo: novidade sobe o número do meio e zera o último (0.14.1 vira 0.15.0); ajuste ou correção sobe o último (0.14.1 vira 0.14.2). Só documentação, testes ou ferramentas não mudam o número. A 1.0.0 só com o autor pedindo. Mude `config/version` em `project.godot`, ponha uma linha no topo da lista de `VERSOES.md`, gere o jogo de novo, rode `node testes/teste_versao.js` antes do commit e diga a versão nova na resposta.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.

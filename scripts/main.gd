@@ -21,7 +21,8 @@ const Visao := preload("res://scripts/visao.gd")
 const TelaCheia := preload("res://scripts/tela_cheia.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
-const CORES_DO_DADO := {"dano": 0, "energia": 1, "vida": 2, "escudo": 3}
+const CORES_DO_DADO := {"dano": 0, "energia": 1, "cheia": 1, "vida": 2, "escudo": 3}
+const AVISOS_DA_VEZ := {"encheu": "SUCESSO_ENERGIA", "esvaziou": "FALHA_VEZ", "sem_roxa": "PERDEU_ROXA"}  # o 20 e o 1 do dado da vez
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 const HUMANO := 0
 const ALTO_DO_REGISTRO := 170.0  # 6 linhas
@@ -350,6 +351,7 @@ func _seguir() -> void:
 	if comprando:
 		eventos.append(["DRAW", HUMANO, 1])
 	_atualizar()
+	var reacao := _espera_da_reacao()
 	_mostrar_eventos()
 	aguardando = _convidado_da_vez()
 	_guardar_partida()  # antes das visões: ninguém vê uma jogada que o servidor não tenha
@@ -359,7 +361,7 @@ func _seguir() -> void:
 	# No multijogador, quem é eliminado assiste até o fim.
 	var acabou := regras.vencedor >= 0 or (not regras.vivo(HUMANO) and not rede.ligada)
 	if not acabou and _minha_resposta():
-		_abrir_resposta()
+		_pedir_resposta(reacao)
 		return
 	if not acabou and _minha_vez() and not comprando:
 		dado_rolou = false
@@ -382,6 +384,8 @@ func _seguir() -> void:
 	if regras.falta_rolar:
 		regras.rolar_vez()
 		recebeu = not regras.falta_rolar
+	elif regras.falta_combo():
+		regras.continuar_combo()
 	elif comprando:
 		regras.comprar()
 	elif tutorial != null:
@@ -405,7 +409,7 @@ func _espera_do_fim() -> float:
 
 
 func _minha_vez() -> bool:
-	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and not regras.falta_rolar and regras.pendente.is_empty() and regras.vivo(HUMANO) and not automatico and not esperando
+	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and not regras.falta_rolar and regras.pendente.is_empty() and regras.combo.is_empty() and regras.vivo(HUMANO) and not automatico and not esperando
 
 
 ## Alguém usou um efeito em você, e você tem como responder.
@@ -523,7 +527,7 @@ func _sair_do_tutorial(jogar := false) -> void:
 
 ## Marca onde a cena vai congelar para explicar o que está na tela.
 func _marcar_paradas() -> void:
-	var marcadas := tutorial.marcar(eventos, chegada, _espera_do_dado())
+	var marcadas := tutorial.marcar(eventos, chegada, _espera_dos_dados())
 	if marcadas.is_empty():
 		return
 	tutorial.visible = false  # a lição vem depois da explicação
@@ -742,7 +746,7 @@ func _jogar_outra() -> void:
 
 ## Lugar do convidado que o jogo espera, ou -1. A compra automática não espera ninguém.
 func _convidado_da_vez() -> int:
-	if not rede.ligada or regras.vencedor >= 0 or regras.falta_rolar:
+	if not rede.ligada or regras.vencedor >= 0 or regras.falta_rolar or regras.falta_combo():
 		return -1
 	var quem: int = regras.vez if regras.pendente.is_empty() else regras.pendente.respondendo
 	if quem == HUMANO or not rede.pessoa(quem):
@@ -801,7 +805,13 @@ func _ler_pedido(lugar: int, metodo: String, dados: Array) -> Callable:
 	var alvo: int = dados[2] if dados.size() > 2 and dados[2] is int else -1
 	if alvo >= 0:
 		alvo = (alvo + lugar) % regras.maos.size()  # para o convidado, ele é o jogador 0
-	return regras.jogar.bind(cartas[0], cor, alvo, dados.size() > 3 and dados[3] is bool and dados[3])
+	var eu_compro: bool = dados.size() > 3 and dados[3] is bool and dados[3]
+	if dados.size() < 6 or not dados[4] is int or not dados[5] is int or dados[5] < 0:
+		return regras.jogar.bind(cartas[0], cor, alvo, eu_compro)
+	var segundas: Array = regras.maos[lugar].filter(func(c): return c.id is int and c.id == dados[4])
+	if segundas.is_empty():
+		return Callable()
+	return regras.jogar.bind(cartas[0], cor, alvo, eu_compro, segundas[0], (dados[5] + lugar) % regras.maos.size())
 
 
 func _pedir(acao: Callable) -> void:
@@ -838,6 +848,7 @@ func _receber_visao(visao: Dictionary) -> void:
 	if camada != null and not camada.has_meta("desistir"):
 		_fechar_camada()  # a pergunta de desistir continua enquanto os outros jogam
 	_atualizar()
+	var reacao := _espera_da_reacao()
 	_mostrar_eventos()
 	var espera := _espera_do_fim()
 	dado_rolou = false
@@ -847,7 +858,7 @@ func _receber_visao(visao: Dictionary) -> void:
 		if esta_partida == partida:
 			_abrir_fim()
 	elif _minha_resposta():
-		_abrir_resposta()
+		_pedir_resposta(reacao)
 
 
 func _perdeu_a_sala(motivo: String) -> void:
@@ -874,7 +885,7 @@ func _mostrar_eventos() -> void:
 	if tutorial != null:
 		_marcar_paradas()
 	if eventos.any(func(e): return e[0] != "vez"):
-		var lido := _espera_do_dado() + Ritmo.LER_DADO if _espera_do_dado() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
+		var lido := _espera_dos_dados() + Ritmo.LER_DADO if _espera_dos_dados() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
 		cena = maxf(cena, lido + Ritmo.SAIR)
 	if eventos.any(_eh_reacao):
 		cena = maxf(cena, reacao_em + Ritmo.REACAO)
@@ -886,10 +897,19 @@ func _mostrar_eventos() -> void:
 		var cor: Color = Desenho.CORES[regras.cor_ativa]
 		var detalhe := Idiomas.texto("SENTIDO_MUDOU")
 		if nome == "vez":
-			efeitos.rolar_vez(evento[3], _lugar_do_saldo(jogador))
+			efeitos.rolar_vez(evento[3], _lugar_do_saldo(jogador), regras.roxa(jogador) > 0)
 			continue
 		if CORES_DO_DADO.has(nome):
 			_mostrar_dado(evento)
+			continue
+		if nome == "roxa":
+			_mostrar_dado_roxo(evento)
+			continue
+		if AVISOS_DA_VEZ.has(nome):
+			var encheu := nome == "encheu"
+			if not encheu:
+				_sacudir(jogador, 0.0)
+			efeitos.avisar(Idiomas.texto("DADO_SUCESSO" if encheu else "DADO_FALHA"), _frase(AVISOS_DA_VEZ[nome], jogador), Desenho.LATAO if encheu else Desenho.ESTANHO.darkened(0.25))
 			continue
 		if _eh_reacao(evento):
 			_mostrar_reacao(evento)
@@ -915,14 +935,20 @@ func _mostrar_eventos() -> void:
 			"BLOCK", "REVERSE" when resposta:
 				detalhe = _frase("BLOQUEOU" if nome == "BLOCK" else "DEVOLVEU", jogador)
 				cor = Desenho.LUZ
+			"COMBO":
+				detalhe = _frase("COMBO", jogador)
+				cor = Desenho.ROXO.darkened(0.15)
+			"SKIP":
+				detalhe = _frase("PERDEU_VEZ", jogador)
+				cor = Desenho.ESTANHO
 			"BLOCK", "REVERSE" when jogador >= 0:
 				detalhe = _frase("PERDEU_VEZ", jogador)
 		if nome == "REVERSE" and not resposta:
 			dado.create_tween().tween_property(dado, "giro", 0.0, 0.6).from(-PI * regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		if jogador >= 0 and nome != "DRAW" and not resposta:
-			_sacudir(jogador, _espera_do_dado() if nome == "KO" else chegada)
+		if jogador >= 0 and not nome in ["DRAW", "COMBO"] and not resposta:
+			_sacudir(jogador, _espera_dos_dados() if nome in ["KO", "SKIP"] else chegada)
 		var titulo := "+%d" % evento[2] if nome == "+2" else _palavra(nome)  # em uma pilha, o total: +4, +6...
-		efeitos.avisar(titulo, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else chegada)
+		efeitos.avisar(titulo, detalhe, cor, 0, maxf(_espera_dos_dados(), chegada) if nome in ["KO", "SKIP"] else chegada)
 	eventos.clear()
 
 
@@ -953,8 +979,31 @@ func _espera_do_dado() -> float:
 	var dados := eventos.filter(func(e): return CORES_DO_DADO.has(e[0]))
 	if dados.is_empty():
 		return 0.0
-	var especial := dados.any(func(e): return e[3] in [Numeros.SUCESSO, Numeros.FALHA])
+	var especial := dados.any(func(e): return e[0] != "cheia" and e[3] in [Numeros.SUCESSO, Numeros.FALHA])
 	return chegada + Ritmo.ENTRAR + Ritmo.DADO + (Ritmo.VIRADA if especial else 0.0)
+
+
+## O dado roxo rola depois do Sucesso da carta azul. Segundos até ele parar, ou 0.
+func _espera_da_roxa() -> float:
+	for evento in eventos:
+		if evento[0] == "roxa":
+			return _espera_do_dado() + Ritmo.ANTES_DA_ROXA + Ritmo.ENTRAR + Ritmo.DADO + (Ritmo.VIRADA if evento[3] == Numeros.FALHA else 0.0)
+	return 0.0
+
+
+## Até o último dado parar.
+func _espera_dos_dados() -> float:
+	return maxf(_espera_do_dado(), _espera_da_roxa())
+
+
+func _mostrar_dado_roxo(evento: Array) -> void:
+	var jogador: int = evento[1]
+	var d20: int = evento[3]
+	var veio := d20 != Numeros.FALHA
+	var texto := "+" + str(d20) if veio else Idiomas.texto("DADO_FALHA")
+	efeitos.avisar(texto, _frase(Regras.chave_do_dado(d20, "roxa"), jogador, {"total": d20}), Desenho.ROXO.darkened(0.15), d20, _espera_do_dado() + Ritmo.ANTES_DA_ROXA, Desenho.ROXO.darkened(0.15) if veio else Desenho.ESTANHO.darkened(0.25), not veio)
+	if veio:
+		efeitos.contar("+" + str(d20), Desenho.ROXO, 1, _lugar_do_saldo(jogador), _espera_da_roxa() + 0.1)
 
 
 ## O aviso com o D20: mostra a conta, ou Sucesso no 20 e Falha no 1.
@@ -970,6 +1019,9 @@ func _mostrar_dado(evento: Array) -> void:
 	var saldo := ("-" if tipo == "dano" else "+") + str(total)
 	var cor_do_aviso := cor
 	dado_rolou = true
+	if tipo == "cheia":
+		efeitos.avisar(texto, _frase("ROLOU_CHEIA", jogador), cor, d20, chegada, cor, false)
+		return
 	if d20 == Numeros.SUCESSO:
 		texto = Idiomas.texto("DADO_SUCESSO")
 		cor_do_aviso = Desenho.LATAO
@@ -1073,7 +1125,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	if escrita != null:
 		escrita.kill()
 	escrita = create_tween()
-	var espera := _espera_do_dado()
+	var espera := _espera_dos_dados()
 	if espera > 0:
 		escrita.tween_interval(espera)
 		escrita.tween_callback(_escrever_registro.bind(historico.size()))
@@ -1182,7 +1234,7 @@ func _pulsar(no: Control) -> void:
 
 
 func _encher(barras: Barras, jogador: int) -> void:
-	barras.mostrar(Barras.ler(regras, jogador), [] if barras_antes.is_empty() else barras_antes[jogador], _espera_do_dado())
+	barras.mostrar(Barras.ler(regras, jogador), [] if barras_antes.is_empty() else barras_antes[jogador], _espera_do_dado(), _espera_da_roxa())
 
 
 ## Lugar de quem caiu e a partida precisa esperar: você, quem criou a sala ou quem joga agora. Ou -1.
@@ -1344,7 +1396,7 @@ func _mostrar_mao() -> void:
 	var cartas: Array = regras.maos[HUMANO].duplicate()
 	cartas.sort_custom(func(a, b): return a.cor * 100 + a.tipo * 20 + a.numero < b.cor * 100 + b.tipo * 20 + b.numero)
 	mao.size = size
-	mao.mostrar(cartas, func(carta): return _minha_vez() and _pode_jogar(carta), 0.62 if _minha_vez() else 0.3, _margem(), _lugar_do_monte(), chegada, regras.pode_ativar)
+	mao.mostrar(cartas, func(carta): return _minha_vez() and _pode_jogar(carta), 0.62 if _minha_vez() else 0.3, _margem(), _lugar_do_monte(), chegada, regras.pode_ativar, func(carta): return _minha_vez() and regras.serve_para_combo(carta))
 
 
 # --- Janelas: menu, escolha de cor e fim ---
@@ -1507,6 +1559,18 @@ func _oferecer_efeito(carta: Carta, cor: int) -> void:
 	if alvos.is_empty():
 		_agir(regras.jogar.bind(carta, cor))
 		return
+	_abrir_alvos(carta, alvos, func(alvo):
+		if carta.tipo == Carta.Tipo.MAIS_QUATRO:
+			_abrir_quem_compra(carta, cor, alvo)
+		elif not regras.pares(carta).is_empty():
+			_oferecer_combo(carta, alvo)
+		else:
+			_jogar_com_efeito(carta, cor, alvo, false), "SEM_EFEITO" if tutorial == null else "", _jogar_com_efeito.bind(carta, cor, -1, false))
+	_marcar_gasto(regras.custo(carta))
+
+
+## A janela com os alvos do efeito. "escolher" recebe o jogador; "outra" é a opção de baixo.
+func _abrir_alvos(carta: Carta, alvos: Array, escolher: Callable, outra := "", acao_da_outra := Callable()) -> void:
 	var chave := "USAR_QUEBRAR"
 	if carta.tipo == Carta.Tipo.MAIS_DOIS:
 		chave = "USAR_COMPRAR"
@@ -1522,18 +1586,65 @@ func _oferecer_efeito(carta: Carta, cor: int) -> void:
 		var texto: String = regras.nomes[alvo]
 		if carta.tipo == Carta.Tipo.MAIS_DOIS:
 			texto = Idiomas.texto("COMPRAR_TOTAL", {"total": regras.acumulado + 2})
-		var acao := _jogar_com_efeito.bind(carta, cor, alvo, false)
-		if carta.tipo == Carta.Tipo.MAIS_QUATRO:
-			acao = _abrir_quem_compra.bind(carta, cor, alvo)
-		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, acao)
+		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, escolher.bind(alvo))
 		if carta.tipo != Carta.Tipo.MAIS_DOIS:
 			_por_barras(botao, alvo)
-	_terminar_escolha(linha, "SEM_EFEITO" if tutorial == null else "", _jogar_com_efeito.bind(carta, cor, -1, false))
+	_terminar_escolha(linha, outra, acao_da_outra)
 	if tutorial != null:
 		tutorial.orientar(tutorial.texto_da_escolha(), linha.get_child(0))
-	# A parte clara da sua barra azul é o que o efeito vai gastar.
-	barras_voce.gasto = float(regras.custo(carta)) / Numeros.ENERGIA_MAXIMA
+
+
+## A parte clara da sua barra azul é o que o efeito vai gastar.
+func _marcar_gasto(quanto: int) -> void:
+	barras_voce.gasto = float(quanto) / Numeros.ENERGIA_MAXIMA
 	barras_voce.queue_redraw()
+
+
+## Com mana roxa e outra carta do mesmo número: a roxa pode pagar esta, e a outra vem em seguida.
+func _oferecer_combo(carta: Carta, alvo: int) -> void:
+	if _em_descanso():
+		return
+	_descansar()
+	var linha := _abrir_escolha("COMBO_PERGUNTA")
+	_por_frase(linha, "COMBO_FRASE")
+	_criar_escolha(linha, Idiomas.texto("COMBO_FAZER"), _escolher_segunda.bind(carta, alvo))
+	if tutorial == null:
+		_criar_escolha(linha, Idiomas.texto("COMBO_NORMAL"), _jogar_com_efeito.bind(carta, -1, alvo, false))
+	_terminar_escolha(linha)
+	_orientar_combo("COMBO", linha)
+
+
+func _escolher_segunda(carta: Carta, alvo: int) -> void:
+	if _em_descanso():
+		return
+	_descansar()
+	var linha := _abrir_escolha("COMBO_SEGUNDA")
+	for segunda in regras.pares(carta):
+		_por_carta(linha, segunda, _escolher_alvo_da_segunda.bind(carta, alvo, segunda), true)
+	_terminar_escolha(linha)
+	_marcar_gasto(regras.custo_roxo(carta))
+	_orientar_combo("SEGUNDA", linha)
+
+
+func _escolher_alvo_da_segunda(carta: Carta, alvo: int, segunda: Carta) -> void:
+	if _em_descanso():
+		return
+	_descansar()
+	_abrir_alvos(segunda, regras.alvos(segunda), func(outro): _jogar_combo(carta, alvo, segunda, outro))
+	_marcar_gasto(regras.custo_roxo(carta) + regras.custo(segunda))
+	_orientar_combo("ALVO", camada.get_meta("primeiro").get_parent())
+
+
+func _jogar_combo(carta: Carta, alvo: int, segunda: Carta, outro: int) -> void:
+	if _em_descanso():
+		return
+	_fechar_camada()
+	_agir(regras.jogar.bind(carta, -1, alvo, false, segunda, outro))
+
+
+func _orientar_combo(passo: String, linha: Control) -> void:
+	if tutorial != null:
+		tutorial.orientar(Idiomas.texto("TUTORIAL_CRITICAL_ESCOLHA_" + passo), linha.get_child(0))
 
 
 ## Segunda pergunta do +4 com efeito.
@@ -1554,6 +1665,25 @@ func _jogar_com_efeito(carta: Carta, cor: int, alvo: int, eu_compro: bool) -> vo
 	_agir(regras.jogar.bind(carta, cor, alvo, eu_compro))
 
 
+## Segundos até a pessoa terminar de ver as duas cartas de uma reação, ou 0.
+func _espera_da_reacao() -> float:
+	return (reacao_em + Ritmo.REACAO) * pausa / Ritmo.PAUSA if eventos.any(_eh_reacao) else 0.0
+
+
+## Se devolveram o seu efeito, a janela só abre depois do aviso: ela cobriria as cartas da reação.
+func _pedir_resposta(espera: float) -> void:
+	if espera <= 0:
+		_abrir_resposta()
+		return
+	var esta_partida := partida
+	var este_efeito := regras.pendente
+	await get_tree().create_timer(espera).timeout
+	while esta_partida == partida and camada != null:  # a pergunta de desistir está aberta
+		await get_tree().process_frame
+	if esta_partida == partida and _minha_resposta() and is_same(regras.pendente, este_efeito):
+		_abrir_resposta()
+
+
 ## Fora da sua vez: escolha um Block ou Reverse da mão, ou receba o efeito.
 func _abrir_resposta() -> void:
 	_descansar()  # a janela abre de surpresa: um toque que já vinha não pode responder
@@ -1561,19 +1691,9 @@ func _abrir_resposta() -> void:
 	var autor: int = regras.pendente.primeiro if devolvido else regras.vez
 	var titulo := Idiomas.texto("DEVOLVIDO" if devolvido else "ATACADO", {"jogador": regras.nomes[autor], "carta": regras.pendente.carta.nome()})
 	var linha := _abrir_escolha(titulo, false)
-	var frase := Label.new()
-	frase.text = "RESPONDER_FRASE"
-	frase.visible = tutorial == null  # no tutorial, a faixa de baixo explica
-	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	linha.add_sibling(frase)
-	linha.get_parent().move_child(frase, 1)
+	_por_frase(linha, "RESPONDER_FRASE")
 	for carta in regras.respostas():
-		var visual := CartaVisual.new()
-		visual.configurar(carta)
-		visual.destaque = true
-		visual.focus_mode = Control.FOCUS_ALL
-		visual.pressed.connect(_responder.bind(carta))
-		linha.add_child(visual)
+		_por_carta(linha, carta, _responder.bind(carta))
 	_terminar_escolha(linha, "RECEBER" if tutorial == null else "", _responder.bind(null))
 	if tutorial != null:
 		tutorial.orientar(tutorial.texto(), linha.get_child(0))
@@ -1601,6 +1721,27 @@ func _abrir_escolha(titulo: String, pode_voltar := true) -> HBoxContainer:
 	letreiro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(letreiro)
 	return _criar_linha(coluna)
+
+
+## Uma frase entre o título e as opções. No tutorial, a faixa de baixo explica.
+func _por_frase(linha: Control, texto: String) -> void:
+	var frase := Label.new()
+	frase.text = texto
+	frase.visible = tutorial == null
+	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	linha.add_sibling(frase)
+	linha.get_parent().move_child(frase, 1)
+
+
+## Uma carta como opção da janela.
+func _por_carta(linha: Control, carta: Carta, acao: Callable, no_combo := false) -> void:
+	var visual := CartaVisual.new()
+	visual.configurar(carta)
+	visual.destaque = true
+	visual.focus_mode = Control.FOCUS_ALL
+	visual.pressed.connect(acao)
+	visual.com_combo = no_combo
+	linha.add_child(visual)
 
 
 func _criar_escolha(linha: Control, texto: String, acao: Callable) -> Button:
@@ -1663,7 +1804,7 @@ func _voltar() -> void:
 			get_tree().quit()
 	elif tutorial != null and (camada == null or not camada.has_meta("voltar")):
 		_sair_do_tutorial()
-	elif camada != null and _minha_resposta():
+	elif camada != null and _minha_resposta() and not camada.has_meta("desistir"):
 		_responder(null)
 	elif camada != null and camada.has_meta("voltar"):
 		_fechar_camada()

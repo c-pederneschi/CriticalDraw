@@ -30,7 +30,10 @@ const PARADAS := {
 		[2, "dano", 1, "meio", ""],
 		[2, "dano", 1, "fim", "bia"],
 		[3, "BLOCK", 0, "fim", "voce"],
-		[4, "escudo", 0, "fim", "voce"],
+		[4, "roxa", 0, "fim", "voce"],
+		[4, "vez", 0, "fim", "voce"],
+		[5, "dano", 1, "fim", "bia"],
+		[6, "escudo", 0, "fim", "voce"],
 	],
 }
 # Cada carta é [cor, tipo, número]. As suas estão na ordem das lições; a Bia também joga nesta ordem.
@@ -46,13 +49,15 @@ const ROTEIROS := {
 	},
 	"critical": {
 		"mesa": [1, NUMERO, 1],
-		"suas": [[1, NUMERO, 4], [0, NUMERO, 7], [2, Carta.Tipo.BLOQUEIO], [3, NUMERO, 9], [3, NUMERO, 6]],
+		"suas": [[1, NUMERO, 4], [0, NUMERO, 7], [2, Carta.Tipo.BLOQUEIO], [1, NUMERO, 9], [0, NUMERO, 3], [3, NUMERO, 3], [3, NUMERO, 6]],
+		"combo": 4,  # esta carta e a seguinte são jogadas juntas, em uma lição só
 		"no_monte": -1,
 		"cor": -1,
-		"bia": [[0, NUMERO, 4], [0, NUMERO, 9], [3, NUMERO, 2], [2, NUMERO, 3], [1, NUMERO, 6]],
+		"bia": [[0, NUMERO, 4], [0, NUMERO, 9], [0, NUMERO, 9], [3, NUMERO, 2], [1, NUMERO, 6]],
 		"ataque": 1,  # com esta carta, a Bia usa o efeito em você
-		# Na ordem: sua energia, sua azul, Bia, você, seu ataque, Bia, você, seu escudo (Sucesso), Bia, você.
-		"dados": [5, 11, 8, 6, 12, 10, 18, 20, 7, 14],
+		# Na ordem: sua energia, sua azul, Bia, você, seu ataque, Bia, você, sua azul (Sucesso), a roxa, Bia,
+		# você, o ataque do combo, o escudo do combo (Sucesso), Bia, você.
+		"dados": [5, 11, 8, 6, 12, 10, 7, 20, 15, 9, 12, 10, 20, 7, 14],
 	},
 }
 
@@ -134,6 +139,11 @@ func licao() -> int:
 	return _jogadas(suas)
 
 
+## Quantas cartas o combo do roteiro já juntou em uma lição só.
+func _juntas() -> int:
+	return 1 if licao() > ROTEIROS[modo].get("combo", 99) else 0
+
+
 ## A única carta que a lição deixa jogar.
 func carta() -> Carta:
 	return suas[mini(licao(), suas.size() - 1)]
@@ -160,7 +170,7 @@ func mostrar(lugar: Rect2, alvo: Control) -> void:
 	_de_lado = false
 	_titulo.visible = true
 	botao.visible = false
-	_titulo.text = Idiomas.texto("TUTORIAL_LICAO", {"numero": licao() + 1, "total": suas.size()})
+	_titulo.text = Idiomas.texto("TUTORIAL_LICAO", {"numero": licao() + 1 - _juntas(), "total": suas.size() - int(ROTEIROS[modo].has("combo"))})
 	_texto.text = texto()
 	z_index = 2
 	_arrumar(lugar.size.x, lugar.size.x - 32)

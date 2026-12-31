@@ -8,6 +8,9 @@ const Regras := preload("res://scripts/regras.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Barras := preload("res://scripts/barras.gd")
 const Robo := preload("res://scripts/robo.gd")
+const Efeitos := preload("res://scripts/efeitos.gd")
+const Idiomas := preload("res://scripts/idiomas.gd")
+const Desenho := preload("res://scripts/desenho.gd")
 
 var tela
 var certos := 0
@@ -44,6 +47,9 @@ func _ready() -> void:
 	await _testar_barras()
 	_testar_nomes()
 	await _testar_historico()
+	await _testar_mana_roxa()
+	await _testar_janela_depois_da_reacao()
+	await _testar_combo()
 	await _testar_partida_inteira()
 	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
@@ -429,6 +435,152 @@ func _testar_barras() -> void:
 	tela._abrir_menu()
 
 
+## A roxa fica por cima da azul e só aparece quando o segundo dado para.
+func _testar_mana_roxa() -> void:
+	for dados in [[20, 14], [20, 1]]:
+		var azul := _num(1, 7)
+		await _preparar_critical([azul, _num(0, 1), _num(2, 2)], 3)
+		tela.pausa = 30.0
+		tela.regras.cor_ativa = 1
+		tela.regras.energia[0] = 15
+		tela._atualizar()
+		tela.regras.dados_marcados = dados.duplicate()
+		tela.regras.jogar(azul)
+		tela.eventos = tela.eventos.filter(func(e): return e[0] != "vez")
+		tela._atualizar()
+		var primeiro: float = tela._espera_do_dado()
+		var segundo: float = tela._espera_da_roxa()
+		_conferir(segundo > primeiro + tela.Ritmo.DADO, "um dado de cada vez")
+		tela._mostrar_eventos()
+		_conferir(tela.cena > segundo, "a próxima jogada espera o dado roxo")
+		await get_tree().create_timer(primeiro + 1.1).timeout
+		_conferir(is_equal_approx(tela.barras_voce.valores[1], 1.0) and tela.barras_voce.valores[3] == 0.0, "primeiro a azul enche")
+		await get_tree().create_timer(segundo - primeiro).timeout
+		_conferir(is_equal_approx(tela.barras_voce.valores[3], 14 / 40.0 if dados[1] == 14 else 0.0), "depois vem a roxa: %s" % tela.barras_voce.valores[3])
+	tela.regras.energia[0] = 52
+	tela.regras.vez = 0
+	tela.regras.falta_rolar = true
+	tela.regras.dado_da_vez = 1
+	tela.efeitos.limpar()
+	tela.regras.rolar_vez()
+	tela._atualizar()
+	tela._mostrar_eventos()
+	await _quadros()
+	_conferir(tela.regras.energia[0] == 40 and tela.efeitos.avisos.any(func(a): return a.detalhe == tela._frase("PERDEU_ROXA", 0)), "o 1 do dado da vez avisa que a roxa acabou")
+	# As frases novas cabem na tela, com o maior nome, em todos os idiomas.
+	var fonte: Font = tela.get_theme_default_font()
+	for idioma in ["pt", "en", "es"]:
+		TranslationServer.set_locale(idioma)
+		for chave in ["FALHA_ENERGIA", "FALHA_VEZ", "PERDEU_ROXA", "ROLOU_ROXA", "FALHA_ROXA", "ROLOU_CHEIA", "PERDEU_VEZ"]:
+			var frase: String = tela.Idiomas.frase(chave, 1, "[BOT] WWWWWWWWWWWW", {"total": 20})
+			_conferir(fonte.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x < 1000, "%s cabe em %s" % [chave, idioma])
+	TranslationServer.set_locale("pt")
+
+
+## Devolveram o seu efeito e você tem Block: a janela não pode cobrir as cartas da reação.
+func _testar_janela_depois_da_reacao() -> void:
+	for desistir in [false, true]:
+		var ataque := _num(0, 7)
+		await _preparar_critical([ataque, Carta.new(2, Carta.Tipo.BLOQUEIO), _num(2, 2)], 3)
+		tela.pausa = 0.3
+		tela.regras.cor_ativa = 0
+		tela.regras.energia = [40, 40, 40, 40]
+		var volta := Carta.new(1, Carta.Tipo.INVERTER)
+		tela.regras.maos[1].append(volta)
+		tela.regras.dados_marcados = [10]
+		tela.regras.jogar(ataque, -1, 1)
+		tela.regras.responder(volta)
+		tela._seguir()
+		await _quadros()
+		_conferir(tela._minha_resposta() and tela.camada == null and tela.efeitos.avisos.any(func(a): return a is Efeitos.Reacao), "primeiro aparecem as cartas da reação")
+		if desistir:
+			tela._perguntar_desistir()
+		await get_tree().create_timer(1.3).timeout
+		if desistir:
+			_conferir(tela.camada.has_meta("desistir"), "a janela espera a pergunta de desistir")
+			tela._voltar()
+			_conferir(tela._minha_resposta(), "continuar a partida não recebe o efeito")
+			await _quadros()
+		_conferir(tela.camada != null and not tela.camada.has_meta("desistir"), "depois dela, abre a janela de resposta")
+		tela.livre_em = 0
+		tela._fechar_camada()
+		tela._abrir_menu()
+
+
+## Do brilho roxo até a segunda carta, por cliques nas janelas.
+func _testar_combo() -> void:
+	var montar := func(adversarios: int) -> Array:
+		var cartas := [_num(0, 7), _num(3, 7), _num(2, 7), _num(1, 7), _num(1, 2)]
+		await _preparar_critical(cartas, adversarios)
+		tela.pausa = 30.0
+		tela.regras.cor_ativa = 0
+		tela.regras.energia[0] = 60
+		tela.regras.dado_fixo = 10
+		for mao in tela.regras.maos.slice(1):
+			mao.assign([_num(1, 1), _num(1, 3)])
+		tela._atualizar()
+		return cartas
+	for codigo in Idiomas.lista:
+		TranslationServer.set_locale(codigo)
+		var cartas: Array = await montar.call(7)
+		tela._abrir_alvos(cartas[0], tela.regras.alvos(cartas[0]), tela._oferecer_combo.bind(cartas[0]).unbind(1))
+		for abrir in [tela._oferecer_combo.bind(cartas[0], 1), tela._escolher_segunda.bind(cartas[0], 1), tela._escolher_alvo_da_segunda.bind(cartas[0], 1, cartas[1])]:
+			tela.livre_em = 0
+			abrir.call()
+			await _conferir_janela(codigo + ", combo")
+			for botao in tela.camada.find_children("*", "Button", true, false):
+				_conferir(botao.get_minimum_size().x <= botao.custom_minimum_size.x + 1, codigo + ": cabe no botão: " + botao.text)
+		tela._voltar()
+		_conferir(tela.camada == null and tela.regras.maos[0].size() == 5 and tela.barras_voce.gasto == 0.0, "Voltar desiste do combo sem gastar nada")
+	TranslationServer.set_locale("pt")
+	var cartas: Array = await montar.call(3)
+	var roxas: Array = tela.mao.visuais.filter(func(v): return v.com_combo).map(func(v): return v.carta)
+	_conferir(roxas.size() == 3 and not roxas.has(cartas[3]) and not roxas.has(cartas[4]), "as três cartas do combo brilham em roxo")
+	var tocar := func(texto: String) -> void:
+		tela.livre_em = 0
+		for botao in tela.camada.find_children("*", "Button", true, false):
+			if botao.text == texto:
+				botao.pressed.emit()
+				return
+		_conferir(false, "falta o botão " + texto)
+	tela._clicar_carta(cartas[0])
+	tocar.call(tela.regras.nomes[2])
+	tocar.call(Idiomas.texto("COMBO_FAZER"))
+	tela.livre_em = 0
+	var opcoes: Array = tela.camada.find_children("*", "Button", true, false).filter(func(b): return "carta" in b)
+	_conferir(opcoes.map(func(b): return b.carta) == [cartas[1], cartas[2]], "a janela mostra as segundas cartas possíveis")
+	opcoes[0].pressed.emit()
+	_conferir(is_equal_approx(tela.barras_voce.gasto, 30.0 / 40.0), "a barra mostra o gasto das duas cartas")
+	tela.pausa = 0.3
+	tocar.call(tela.regras.nomes[0])
+	_conferir(tela.regras.falta_combo() and tela.regras.energia[0] == 50 and tela.regras.vida[2] == 23 and tela.camada == null, "a primeira acontece")
+	_conferir(not tela._minha_vez(), "a segunda vem sozinha")
+	for i in 100:
+		if tela.regras.combo.is_empty():
+			break
+		await get_tree().create_timer(0.05).timeout
+	_conferir(tela.regras.escudo[0] == 17 and tela.regras.energia[0] == 30 and tela.regras.cor_ativa == 3, "a segunda acontece depois")
+	cartas = await montar.call(3)
+	tela._clicar_carta(cartas[0])
+	tocar.call(tela.regras.nomes[2])
+	tocar.call(Idiomas.texto("COMBO_NORMAL"))
+	for codigo in Idiomas.lista:
+		TranslationServer.set_locale(codigo)
+		for chave in ["DRAW", "LAST_CARD", "BLOCK", "REVERSE", "BREAK", "KO", "SKIP", "COMBO"].map(func(a): return "AVISO_" + a) + ["DADO_SUCESSO", "DADO_FALHA"]:
+			for letra in Idiomas.texto(chave).to_upper().replace(" ", ""):
+				_conferir(Desenho.TALHOS.has(letra), "%s: a letra %s dos avisos tem desenho" % [codigo, letra])
+	TranslationServer.set_locale("pt")
+	# O pedido de um convidado: para ele, ele é o jogador 0.
+	tela.regras.maos[2].assign([_num(0, 7), _num(3, 7)])
+	for i in 2:
+		tela.regras.maos[2][i].id = 300 + i
+	var pedido: Callable = tela._ler_pedido(2, "jogar", [300, -1, 1, false, 301, 0])
+	_conferir(pedido.get_bound_arguments() == [tela.regras.maos[2][0], -1, 3, false, tela.regras.maos[2][1], 2], "o convidado pede um combo")
+	_conferir(not tela._ler_pedido(2, "jogar", [300, -1, 1, false, 999, 0]).is_valid(), "só com cartas da mão dele")
+	_conferir(tela.regras.combo.is_empty() and tela.regras.energia[0] == 40 and tela.regras.maos[0].size() == 4, "jogar normal gasta a roxa como mana comum")
+	tela._abrir_menu()
+
+
 ## O botão abre a lista inteira, e a partida não pode ser mexida por baixo dela.
 func _testar_historico() -> void:
 	for modo in ["classico", "critical"]:
@@ -737,8 +889,15 @@ func _testar_aviso_da_resposta() -> void:
 	tela.regras.energia = [40, 40]
 	tela._jogar_com_efeito(ataque, -1, 1, false)
 	tela.regras.responder(inverter)
+	var calma: float = tela.pausa
+	tela.pausa = 0.3
 	tela._seguir()
 	await _quadros()
+	for i in 100:  # a janela espera o aviso da reação
+		if tela.camada != null:
+			break
+		await get_tree().create_timer(0.05).timeout
+	tela.pausa = calma
 	_conferir(tela.camada != null, "quem atacou pode bloquear o Reverse")
 	tela.livre_em = 0
 	tela._responder(bloqueio)

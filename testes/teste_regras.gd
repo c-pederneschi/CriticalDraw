@@ -4,6 +4,7 @@ extends Node
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Robo := preload("res://scripts/robo.gd")
+const Visao := preload("res://scripts/visao.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const VERMELHO := 0
@@ -33,6 +34,9 @@ func _ready() -> void:
 	_testar_efeitos_de_numero()
 	_testar_alvo_livre()
 	_testar_energia()
+	_testar_roxa()
+	_testar_combo()
+	_testar_castigo()
 	_testar_comprar_no_critical()
 	_testar_escudo_quebrado()
 	_testar_respostas()
@@ -340,7 +344,7 @@ func _testar_sucesso_e_falha() -> void:
 		r.jogar(carta, -1, 2)
 		_conferir(r.vida == caso[2] and r.escudo == caso[3], "%s com %d no dado: vida %s, escudo %s" % [carta.nome(), caso[1], r.vida, r.escudo])
 		_conferir(dados == [[caso[1], 5, ["dano", "energia", "vida", "escudo"][caso[0]], caso[4]]] and r.vez == 1, "o dado avisa quem recebeu: %s" % [dados])
-	for caso in [[20, Numeros.ENERGIA_MAXIMA], [1, 0]]:
+	for caso in [[20, Numeros.ENERGIA_MAXIMA + 20], [1, 0]]:
 		var azul := _num(AZUL, 5)
 		var r := _mesa_critical(3, [azul])
 		r.cor_ativa = AZUL
@@ -439,8 +443,170 @@ func _testar_energia() -> void:
 	_conferir(r.energia[1] == 14, "cada um rola um D20 de energia quando chega a sua vez")
 
 
+## A mana roxa é o que passa do máximo da azul.
+func _testar_roxa() -> void:
+	# mana antes, dados que vão sair, mana depois, tipos dos dados que rolaram
+	for caso in [
+		[10, [20, 13], 53, ["energia", "roxa"]], [40, [20, 20], 60, ["energia", "roxa"]], [10, [20, 1], 40, ["energia", "roxa"]],
+		[52, [20], 52, ["cheia"]], [52, [9], 52, ["cheia"]], [52, [1], 0, ["energia"]],
+	]:
+		var azul := _num(AZUL, 5)
+		var r := _mesa_critical(3, [azul])
+		r.cor_ativa = AZUL
+		r.energia[0] = caso[0]
+		var dados := _dados(r)
+		r.dados_marcados = caso[1].duplicate()
+		r.jogar(azul)
+		_conferir(r.energia[0] == caso[2] and dados.map(func(d): return d[2]) == caso[3], "azul com %d de mana e dados %s: %d" % [caso[0], caso[1], r.energia[0]])
+		_conferir(r.castigo == ([0] if caso[1][0] == 1 else []), "só o 1 da carta azul faz perder a próxima vez")
+	# O dado do começo da vez: mana antes, dado, mana depois.
+	for caso in [[15, 20, 40], [15, 1, 0], [39, 1, 0], [52, 1, 40], [52, 2, 52], [52, 20, 52], [60, 13, 60]]:
+		var r := _mesa_critical(2, [_num(VERMELHO, 1)])
+		r.energia[1] = caso[0]
+		r.rolar_sozinho = false
+		r.dados_marcados = [caso[1]]
+		r.jogar(r.maos[0][-1])
+		r.rolar_vez()
+		_conferir(r.falta_rolar and r.energia[1] == caso[0], "a mana espera o dado da vez")
+		r.rolar_vez()
+		_conferir(not r.falta_rolar and r.vez == 1 and r.energia[1] == caso[2] and r.castigo.is_empty(), "vez com %d de mana e %d no dado: %d" % [caso[0], caso[1], r.energia[1]])
+	# A roxa é gasta primeiro, e a azul paga o resto.
+	for caso in [[45, 25, 0], [60, 40, 0], [65, 45, 5]]:
+		var ataque := _num(VERMELHO, 5)
+		var r := _mesa_critical(2, [ataque])
+		r.energia[0] = caso[0]
+		_conferir(r.jogar(ataque, -1, 1) and r.energia[0] == caso[1] and r.roxa(0) == caso[2], "com %d, um efeito de 20 deixa %d" % [caso[0], caso[1]])
+
+
+## Duas cartas de mesmo número: a primeira gasta só a roxa, e a segunda, o normal.
+func _testar_combo() -> void:
+	var nova := func(mana: int, jogadores := 3) -> Regras:
+		var r := _mesa_critical(jogadores, [_num(VERMELHO, 7), _num(VERDE, 7), _num(AZUL, 7), _num(AMARELO, 7)])
+		r.energia[0] = mana
+		r.vida[0] = 10
+		return r
+	var r: Regras = nova.call(60)
+	var mao: Array = r.maos[0].duplicate()  # as duas primeiras são amarelas de número 1
+	_conferir(r.pares(mao[2]) == [mao[3], mao[5]] and r.pares(mao[4]).is_empty(), "a azul não entra em combo")
+	_conferir(r.serve_para_combo(mao[2]) and r.serve_para_combo(mao[3]) and not r.serve_para_combo(mao[4]) and not r.serve_para_combo(mao[0]), "as cartas do combo brilham, menos se nenhuma serve agora")
+	_conferir(not r.jogar(mao[2], -1, 1, false, mao[4], 1) and not r.jogar(mao[2], -1, -1, false, mao[3], 0) and not r.jogar(mao[2], -1, 1, false, mao[3], 9) and not r.jogar(mao[3], -1, 0, false, mao[2], 1) and r.combo.is_empty() and r.maos[0].size() == 6, "combo errado não acontece")
+	var dados := _dados(r)
+	_conferir(r.jogar(mao[2], -1, 1, false, mao[3], 0), "o combo é aceito")
+	_conferir(r.energia[0] == 30 and dados.map(func(d): return [d[2], d[3]]) == [["dano", 1], ["vida", 0]] and r.vida[0] == 27, "40 azul e 20 roxa: sobram 30")
+	_conferir(r.maos[0].size() == 4 and r.cor_ativa == VERDE and r.topo() == mao[3] and r.vez == 1, "as duas saem da mão, e fica a cor da segunda")
+	r = nova.call(49)
+	_conferir(r.pares(r.maos[0][2]).is_empty() and not r.serve_para_combo(r.maos[0][2]), "sem roxa para o custo inteiro, não há combo")
+	r.energia[0] = 60
+	r.ajuste_custo = 3
+	_conferir(r.custo_roxo(r.maos[0][2]) == 18 and r.pares(r.maos[0][2]).size() == 2, "a barra do custo muda o custo roxo")
+	# Uma carta de cada vez: a segunda espera a primeira.
+	r = nova.call(60)
+	r.rolar_sozinho = false
+	mao = r.maos[0].duplicate()
+	r.jogar(mao[2], -1, 1, false, mao[3], 0)
+	_conferir(r.falta_combo() and r.energia[0] == 50 and r.vida[0] == 10 and r.vez == 0, "a segunda ainda não aconteceu")
+	_conferir(not r.jogar(mao[5]) and not r.comprar() and not r.passar(), "enquanto isso, nada mais pode ser jogado")
+	r.continuar_combo()
+	_conferir(not r.falta_combo() and r.vida[0] == 27 and r.vez == 1, "e agora aconteceu")
+	# A primeira é bloqueada ou devolvida, e a segunda acontece assim mesmo.
+	for tipo in [Carta.Tipo.BLOQUEIO, Carta.Tipo.INVERTER]:
+		r = nova.call(60)
+		r.vida[0] = 40
+		mao = r.maos[0].duplicate()
+		var resposta := Carta.new(AMARELO, tipo)
+		r.maos[1].append(resposta)
+		r.jogar(mao[2], -1, 1, false, mao[5], 0)
+		_conferir(not r.falta_combo() and not r.combo.is_empty() and r.escudo[0] == 0, "a segunda espera a resposta")
+		r.responder(resposta)
+		_conferir(r.combo.is_empty() and r.escudo[0] == 17 and r.vida[0] == (40 if tipo == Carta.Tipo.BLOQUEIO else 23) and r.vez == 1, "respondida, a segunda acontece")
+	# A Falha da primeira elimina quem jogou: o combo para.
+	r = nova.call(60)
+	r.dados_marcados = [1, 5]
+	r.vida[0] = 5
+	r.jogar(r.maos[0][2], -1, 1, false, r.maos[0][3], 0)
+	_conferir(not r.vivo(0) and r.combo.is_empty() and r.vez == 1 and r.vencedor < 0, "eliminado, o combo para")
+	# O alvo da segunda já saiu: ela vai sem efeito e sem gastar.
+	r = nova.call(60)
+	r.vida[1] = 3
+	r.maos[0].append(_num(VERMELHO, 7))
+	r.jogar(r.maos[0][2], -1, 1, false, r.maos[0][-1], 1)
+	_conferir(not r.vivo(1) and r.energia[0] == 50 and r.vez == 2 and r.maos[0].size() == 5, "sem alvo, a segunda não gasta nada")
+	# A segunda é a última carta: vence na hora. O aviso de 1 carta não aparece no meio.
+	r = nova.call(60)
+	r.maos[0] = [_num(VERMELHO, 7), _num(VERDE, 7)]
+	var avisos := []
+	r.destaque.connect(func(nome, _jogador, _total): avisos.append(nome))
+	r.jogar(r.maos[0][0], -1, 1, false, r.maos[0][1], 0)
+	_conferir(r.vencedor == 0 and r.vida[0] == 10 and avisos == ["COMBO"], "a segunda, sendo a última, vence na hora")
+	# O computador também faz combos, e as partidas terminam.
+	r = nova.call(60)
+	Robo.jogar(r)
+	_conferir(r.maos[0].size() == 4, "o computador usa o combo")
+	# Guardar e abrir a partida no meio de um combo.
+	r = nova.call(60)
+	r.rolar_sozinho = false
+	for i in 6:
+		r.maos[0][i].id = 200 + i
+	r.jogar(r.maos[0][2], -1, 1, false, r.maos[0][3], 0)
+	var outra := Regras.new()
+	outra.rolar_sozinho = false
+	Visao.restaurar(Visao.salvar(r), outra)
+	outra.dado_fixo = 10
+	_conferir(outra.falta_combo() and outra.maos[0].has(outra.combo.carta), "o combo continua depois de uma queda")
+	outra.continuar_combo()
+	_conferir(outra.vida[0] == 27 and outra.maos[0].size() == 4, "e termina")
+	_conferir(not str(Visao.tirar(r, 1, [1, 1, 1], [], [])).contains("203"), "os outros não sabem qual é a segunda carta")
+
+
+## A Falha da carta azul tira a próxima vez, uma só.
+func _testar_castigo() -> void:
+	var azul := _num(AZUL, 5)
+	var r := _mesa_critical(3, [azul])
+	r.cor_ativa = AZUL
+	var avisos := []
+	r.destaque.connect(func(nome, jogador, _total): avisos.append([nome, jogador]))
+	r.dados_marcados = [1]
+	r.jogar(azul)
+	_conferir(r.vez == 1 and r.energia[0] == 0, "a vez passa normalmente")
+	for jogador in [1, 2]:
+		var carta := _num(AZUL, 9)
+		r.maos[jogador].append(carta)
+		r.jogar(carta)
+	_conferir(r.vez == 1 and avisos == [["SKIP", 0]] and r.energia[0] == 0, "na volta, a pessoa é pulada, com aviso e sem dado")
+	for jogador in [1, 2]:
+		var carta := _num(AZUL, 8)
+		r.maos[jogador].append(carta)
+		r.jogar(carta)
+	_conferir(r.vez == 0 and r.energia[0] == 10, "depois disso, joga de novo")
+	# Quem já perderia a vez por uma carta não perde duas.
+	for tipo in [Carta.Tipo.BLOQUEIO, Carta.Tipo.MAIS_QUATRO, Carta.Tipo.MAIS_DOIS]:
+		var carta := Carta.new(4 if tipo == Carta.Tipo.MAIS_QUATRO else VERMELHO, tipo)
+		r = _mesa_critical(3, [carta])
+		r.castigo = [1]
+		r.maos[1].append(Carta.new(VERDE, Carta.Tipo.MAIS_DOIS))
+		var tinha: int = r.maos[1].size()
+		r.jogar(carta, VERMELHO if carta.eh_coringa() else -1)
+		var compra: int = {Carta.Tipo.BLOQUEIO: 0, Carta.Tipo.MAIS_QUATRO: 4, Carta.Tipo.MAIS_DOIS: 2}[tipo]
+		_conferir(r.vez == 2 and r.castigo.is_empty() and r.maos[1].size() == tinha + compra and r.acumulado == 0, "uma vez perdida só: " + carta.nome())
+	# Com 2 jogadores, o próprio Block azul pode trazer a vez de volta: ela é pulada.
+	var bloqueio := Carta.new(AZUL, Carta.Tipo.BLOQUEIO)
+	r = _mesa_critical(2, [bloqueio])
+	r.cor_ativa = AZUL
+	r.dados_marcados = [1]
+	r.jogar(bloqueio)
+	_conferir(r.vez == 1 and r.castigo.is_empty(), "o Block que volta para você não escapa da Falha")
+	# Uma azul usada como resposta também pode dar Falha.
+	var ataque := _num(VERMELHO, 5)
+	r = _mesa_critical(3, [ataque])
+	r.maos[1].append(bloqueio)
+	r.dados_marcados = [1]
+	r.jogar(ataque, -1, 1)
+	r.responder(bloqueio)
+	_conferir(r.vez == 2 and r.vida[1] == 40 and r.energia[1] == 0, "Falha na resposta azul: bloqueia, mas perde a vez que vinha")
+
+
 func _testar_dado_da_vez() -> void:
-	for numero in [1, 13, 20]:
+	for numero in [2, 13, 19]:
 		var um := _num(VERMELHO, 1)
 		var r := _mesa_critical(3, [um])
 		r.energia = [15, 15, 15]
@@ -455,7 +621,7 @@ func _testar_dado_da_vez() -> void:
 		r.rolar_vez()
 		_conferir(rolagens == [[numero, 0, "vez", 1]] and r.falta_rolar and r.energia[1] == 15, "o dado rola sem modificador")
 		r.rolar_vez()
-		_conferir(not r.falta_rolar and r.energia == [15, 15 + numero, 15], "a energia sobe %d, sem Sucesso nem Falha" % numero)
+		_conferir(not r.falta_rolar and r.energia == [15, 15 + numero, 15], "a energia sobe %d" % numero)
 		r.rolar_vez()
 		_conferir(r.energia[1] == 15 + numero and r.jogar(um), "rola uma vez só, e depois joga")
 	# Quem perde a vez não rola.
@@ -719,7 +885,7 @@ func _testar_partidas_critical() -> void:
 					total += mao.size()
 				intacta = intacta and total == 108 and (r.vencedor >= 0 or r.vivo(r.vez))
 				for j in jogadores:
-					intacta = intacta and r.vida[j] >= 0 and r.vida[j] <= 40 and r.escudo[j] >= 0 and r.escudo[j] <= 40 and r.energia[j] >= 0 and r.energia[j] <= 40
+					intacta = intacta and r.vida[j] >= 0 and r.vida[j] <= 40 and r.escudo[j] >= 0 and r.escudo[j] <= 40 and r.energia[j] >= 0 and r.energia[j] <= 60
 			terminou += int(r.vencedor >= 0)
 			intactas += int(intacta)
 			eliminou += int(r.vencedor >= 0 and not r.maos[r.vencedor].is_empty())

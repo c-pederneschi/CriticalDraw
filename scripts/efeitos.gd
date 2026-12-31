@@ -47,6 +47,8 @@ class Saldo extends Control:
 ## O D20 pequeno que recupera a energia, ao lado de quem começa a vez.
 class Dadinho extends Control:
 	var dado := 1
+	var cor: Color = Desenho.CORES[1].lightened(0.1)
+	var cor_final := cor  # muda quando o número tem uma surpresa
 	var face := 20
 	var giro := TAU
 	var trocou := 0
@@ -66,6 +68,7 @@ class Dadinho extends Control:
 	func _rolar(quanto: float) -> void:
 		if quanto >= 1.0:
 			face = dado
+			cor = cor_final
 		elif Time.get_ticks_msec() - trocou > 70:
 			face = randi_range(1, 20)
 			trocou = Time.get_ticks_msec()
@@ -74,7 +77,7 @@ class Dadinho extends Control:
 
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, giro)
-		Desenho.dado(self, Vector2.ZERO, 34, [Desenho.CORES[1].lightened(0.1)], Desenho.NOITE, 2.0)
+		Desenho.dado(self, Vector2.ZERO, 34, [cor], Desenho.NOITE, 2.0)
 		Desenho.talhado(self, str(face), Vector2.ZERO, 17, Desenho.NOITE, 7)
 		Desenho.talhado(self, str(face), Vector2.ZERO, 17, Desenho.OSSO, 3.5)
 
@@ -92,6 +95,7 @@ class Faixa extends Control:
 	var clarao := 0.0  # pisca e pulsa quando o dado se transforma
 	var movimento: Tween = null
 	var dado := 0  # resultado do D20, ou 0 quando o aviso não tem dado
+	var surpresa := true  # o 20 e o 1 deste dado são especiais
 	var face := 20  # número que aparece no dado enquanto ele rola
 	var trocou := 0
 	var giro := 1.0  # chega a 0 quando o dado para
@@ -123,7 +127,7 @@ class Faixa extends Control:
 		movimento.tween_callback(queue_free)
 
 	func _especial() -> bool:
-		return dado in [Numeros.SUCESSO, Numeros.FALHA]
+		return surpresa and dado in [Numeros.SUCESSO, Numeros.FALHA]
 
 	## O número já apareceu: o dado especial se transforma no lugar, e a faixa abre.
 	func _virar() -> void:
@@ -172,7 +176,7 @@ class Faixa extends Control:
 			draw_polyline(area, Color(cor, abertura), 5, true)
 		# Fechada, o dado fica no meio; ao abrir, ele vai para a ponta esquerda.
 		var centro := Vector2(lerpf(0.0, -x + 22, abertura), 0)
-		var falhou := mostrou and dado == Numeros.FALHA
+		var falhou := mostrou and dado == Numeros.FALHA and surpresa
 		if falhou:
 			centro.x += sin(clarao * 40.0) * 9.0 * clarao
 		draw_set_transform(centro, giro, Vector2.ONE * (1.0 + 0.35 * clarao))
@@ -307,8 +311,8 @@ func _init() -> void:
 
 ## Avisos pedidos no mesmo instante aparecem juntos, um embaixo do outro.
 ## Com "dado", um D20 rola na cor da carta antes de mostrar o texto e a cor final.
-func avisar(texto: String, detalhe: String, cor: Color, dado := 0, espera := 0.0, cor_final := cor) -> void:
-	esperando.append([texto, detalhe, cor, dado, espera, cor_final])
+func avisar(texto: String, detalhe: String, cor: Color, dado := 0, espera := 0.0, cor_final := cor, surpresa := true) -> void:
+	esperando.append([texto, detalhe, cor, dado, espera, cor_final, surpresa])
 	if esperando.size() == 1:
 		_lancar.call_deferred()
 
@@ -347,10 +351,11 @@ func _lancar() -> void:
 		faixa.dado = esperando[i][3]
 		faixa.espera = esperando[i][4]
 		faixa.cor_final = esperando[i][5]
+		faixa.surpresa = esperando[i][6]
 		faixa.position = Vector2(size.x / 2, meio + (i - (esperando.size() - 1) / 2.0) * LINHA)
-		if faixa.dado == Numeros.SUCESSO:
+		if faixa.surpresa and faixa.dado == Numeros.SUCESSO:
 			faixa.virou.connect(_faiscas.bind(faixa.position, Desenho.LUZ))
-		elif faixa.dado == Numeros.FALHA:
+		elif faixa.surpresa and faixa.dado == Numeros.FALHA:
 			faixa.virou.connect(_cacos.bind(faixa.position))
 		add_child(faixa)
 		avisos.append(faixa)
@@ -377,9 +382,17 @@ func _faiscas(centro: Vector2, cor: Color) -> void:
 	faiscas.emitting = true
 
 
-func rolar_vez(numero: int, lugar: Vector2) -> void:
+## Azul para a energia; roxo para quem tem energia roxa, e aí só o 1 é uma surpresa.
+func rolar_vez(numero: int, lugar: Vector2, roxo: bool) -> void:
 	var dadinho := Dadinho.new()
 	dadinho.dado = numero
+	if roxo:
+		dadinho.cor = Desenho.ROXO.darkened(0.15)
+		dadinho.cor_final = dadinho.cor
+	if numero == Numeros.FALHA:
+		dadinho.cor_final = Desenho.ESTANHO.darkened(0.25)
+	elif numero == Numeros.SUCESSO and not roxo:
+		dadinho.cor_final = Desenho.LATAO
 	dadinho.position = lugar
 	add_child(dadinho)
 
