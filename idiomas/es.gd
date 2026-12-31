@@ -563,6 +563,8 @@ const TEXTOS := {
 	"PAGINA_ATUALIZOU": "Juego actualizado",
 	"PAGINA_ERRO": "El juego no se abrió. Revisa tu internet e inténtalo de nuevo.",
 	"PAGINA_SEM_SUPORTE": "Este navegador no puede abrir el juego. Actualízalo o usa otro, como Chrome.",
+	"PAGINA_DEMORA": "El juego se descargó, pero tarda en abrir. Espera un poco más o inténtalo de nuevo.",
+	"PAGINA_IOS_ANTIGO": "Este dispositivo necesita iOS 16.4 o posterior. Actualízalo en Ajustes, General, Actualización de software. Cambiar de navegador no sirve.",
 	"PAGINA_TENTAR": "Intentar de nuevo",
 
 	# Página de privacidade (privacidade.html). Se mudar o que o jogo guarda, mude aqui e a data

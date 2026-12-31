@@ -489,6 +489,8 @@ Protótipo em teste. Funciona nos dois modos.
 
 ✅ **Tela sempre ativa:** a tela do aparelho não apaga sozinha enquanto o jogo está aberto, no menu, na sala e na partida. Ao trocar de aba ou de aplicativo, volta ao normal. Navegadores antigos ou com a economia de bateria ligada podem não deixar.
 
+✅ **Abertura no iPhone:** o jogo precisa do iOS 16.4 ou mais novo, em qualquer navegador do iPhone. Em um mais antigo, a página avisa logo, sem baixar o jogo. Se o jogo baixar e não abrir em 30 segundos, um aviso mostra um código: a letra é D (demora) ou E (erro), e o número é o ponto da trava (0 baixando, 1 preparando o motor, 2 ligando o jogo, 3 pintando as cartas).
+
 ✅ **Publicação:** o jogo está em `https://criticaldraw.onrender.com`. A página e as salas ficam juntas no Render, no plano grátis. Depois de 15 minutos sem ninguém, o site dorme e leva cerca de 1 minuto para abrir. Cada envio para a branch `claude` publica de novo e fecha as partidas em andamento.
 
 **Falta:** testar uma partida inteira com dois aparelhos de verdade.

@@ -181,9 +181,28 @@ $GODOT_HEAD_INCLUDE
 		aviso.hidden = false;
 	}
 
+	// Em que ponto a abertura está: 0 baixando, 1 preparando o motor, 2 ligando o jogo, 3 pintando as cartas.
+	// Vai no fim dos avisos, com a versão do iPhone, para dar para saber de longe onde travou.
+	let etapa = 0;
+	const versaoIOS = (/(?:iPhone|iPad|iPod).*? OS (\d+)[_.](\d+)/.exec(navigator.userAgent) || []).slice(1).join('.');
+	const ehIOS = !!versaoIOS || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	const comCodigo = (frase, letra) => frase + ' (' + letra + etapa + (versaoIOS ? ' · iOS ' + versaoIOS : '') + ')';
+
+	// O jogo baixou e não abriu: avisa, mas continua esperando, porque um celular lento ainda pode conseguir.
+	let espera = 0;
+	function vigiar() {
+		if (!espera) espera = setTimeout(() => {
+			if (acabou) return;
+			avisar(comCodigo(texto.DEMORA, 'D'), true);
+			acabou = false;
+		}, 30000);
+	}
+
 	window.jogoPronto = function () {
 		if (acabou) return;
 		acabou = true;
+		clearTimeout(espera);
+		aviso.hidden = true;
 		mostrar(1, 20);
 		abertura.classList.add('pronto');
 		setTimeout(() => abertura.classList.add('fim'), 550);
@@ -211,6 +230,12 @@ $GODOT_HEAD_INCLUDE
 	manterTelaAcesa();
 
 	mostrar(0, 1);
+	// O motor usa instruções (SIMD) que só existem a partir do iOS 16.4. Sem elas, ele baixa inteiro e não liga.
+	const temSimd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+	if (!temSimd) {
+		avisar(ehIOS ? texto.IOS_ANTIGO : texto.SEM_SUPORTE, false);
+		return;
+	}
 	const faltam = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (faltam.length) {
 		console.error(faltam.join('\n'));
@@ -219,21 +244,46 @@ $GODOT_HEAD_INCLUDE
 	}
 	// Quando a internet cai no meio, o Godot não avisa: o erro só passa por aqui.
 	let baixando = true;
-	window.addEventListener('unhandledrejection', () => {
-		if (baixando && !acabou) avisar(texto.ERRO, true);
+	window.addEventListener('unhandledrejection', (e) => {
+		if (!baixando || acabou) return;
+		// O motor vai sendo preparado enquanto baixa: um erro dele não é da internet.
+		if (!etapa && /CompileError|LinkError|RangeError/.test(e.reason && e.reason.name)) etapa = 1;
+		avisar(comCodigo(texto.ERRO, 'E'), true);
 	});
-	new Engine($GODOT_CONFIG).startGame({
+	// Às vezes o armazenamento do Safari não responde, e o motor esperaria para sempre. Nesse caso, o jogo abre
+	// sem ele: só não guarda as configurações.
+	const guardaResponde = new Promise((responder) => {
+		setTimeout(responder, 4000, false);
+		try {
+			const pedido = indexedDB.open('criticaldraw_teste');
+			pedido.onsuccess = () => { pedido.result.close(); responder(true); };
+			pedido.onerror = (e) => { e.preventDefault(); responder(true); }; // com erro, o motor sabe seguir sozinho
+		} catch (e) {
+			responder(true);
+		}
+	});
+	guardaResponde.then((responde) => {
+	const motor = new Engine(Object.assign($GODOT_CONFIG, responde ? {} : { persistentPaths: [] }, {
 		onProgress(atual, total) {
 			const parte = total > 0 ? Math.min(atual / total, 1) * 0.95 : 0;
 			if (!acabou) mostrar(parte, 1 + Math.floor(parte / 0.95 * 18));
+			if (total > 0 && atual >= total && !etapa) {
+				etapa = 1;
+				vigiar();
+			}
 		},
+	}));
+	const ligou = motor.startGame({});
+	motor.init().then(() => { etapa = 2; }); // é a mesma preparação que o startGame já começou
+	return ligou;
 	}).then(() => {
 		baixando = false;
+		etapa = 3;
 		// Se o aviso do jogo não vier, a tela sai mesmo assim.
 		setTimeout(window.jogoPronto, 10000);
 	}, (erro) => {
 		console.error(erro);
-		avisar(texto.ERRO, true);
+		avisar(comCodigo(texto.ERRO, 'E'), true);
 	});
 }());
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
-<meta name="versao" content="0.21.0">
+<meta name="versao" content="0.21.1">
 <title>CriticalDraw</title>
 <!-- A página do jogo no navegador. O D20 vai de 1 a 20 enquanto o jogo carrega,
 e só sai quando o jogo avisa, por jogoPronto(), que as cartas estão prontas.
@@ -100,7 +100,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 <script src="index.js"></script>
 <script>
 (function () {
-	const TEXTOS = {"en":{"CARREGANDO":"Loading CriticalDraw","ATUALIZOU":"Game updated","ERRO":"The game did not open. Check your internet and try again.","SEM_SUPORTE":"This browser cannot open the game. Update it or try another one, such as Chrome.","TENTAR":"Try again","SOBRE":"JakeDev™ 2026  ·  Version 0.21.0"},"es":{"CARREGANDO":"Cargando CriticalDraw","ATUALIZOU":"Juego actualizado","ERRO":"El juego no se abrió. Revisa tu internet e inténtalo de nuevo.","SEM_SUPORTE":"Este navegador no puede abrir el juego. Actualízalo o usa otro, como Chrome.","TENTAR":"Intentar de nuevo","SOBRE":"JakeDev™ 2026  ·  Versión 0.21.0"},"pt":{"CARREGANDO":"Carregando o CriticalDraw","ATUALIZOU":"Jogo atualizado","ERRO":"O jogo não abriu. Confira a internet e tente de novo.","SEM_SUPORTE":"Este navegador não consegue abrir o jogo. Atualize-o ou use outro, como o Chrome.","TENTAR":"Tentar de novo","SOBRE":"JakeDev™ 2026  ·  Versão 0.21.0"}};
+	const TEXTOS = {"en":{"CARREGANDO":"Loading CriticalDraw","ATUALIZOU":"Game updated","ERRO":"The game did not open. Check your internet and try again.","SEM_SUPORTE":"This browser cannot open the game. Update it or try another one, such as Chrome.","DEMORA":"The game downloaded, but it is taking long to open. Wait a little longer or try again.","IOS_ANTIGO":"This device needs iOS 16.4 or newer. Update it in Settings, General, Software Update. Another browser will not help.","TENTAR":"Try again","SOBRE":"JakeDev™ 2026  ·  Version 0.21.1"},"es":{"CARREGANDO":"Cargando CriticalDraw","ATUALIZOU":"Juego actualizado","ERRO":"El juego no se abrió. Revisa tu internet e inténtalo de nuevo.","SEM_SUPORTE":"Este navegador no puede abrir el juego. Actualízalo o usa otro, como Chrome.","DEMORA":"El juego se descargó, pero tarda en abrir. Espera un poco más o inténtalo de nuevo.","IOS_ANTIGO":"Este dispositivo necesita iOS 16.4 o posterior. Actualízalo en Ajustes, General, Actualización de software. Cambiar de navegador no sirve.","TENTAR":"Intentar de nuevo","SOBRE":"JakeDev™ 2026  ·  Versión 0.21.1"},"pt":{"CARREGANDO":"Carregando o CriticalDraw","ATUALIZOU":"Jogo atualizado","ERRO":"O jogo não abriu. Confira a internet e tente de novo.","SEM_SUPORTE":"Este navegador não consegue abrir o jogo. Atualize-o ou use outro, como o Chrome.","DEMORA":"O jogo baixou, mas está demorando para abrir. Espere mais um pouco ou tente de novo.","IOS_ANTIGO":"Este aparelho precisa do iOS 16.4 ou mais novo. Atualize em Ajustes, Geral, Atualização de Software. Trocar de navegador não resolve.","TENTAR":"Tentar de novo","SOBRE":"JakeDev™ 2026  ·  Versão 0.21.1"}};
 	const NUMEROS = {"0":[[0.3,0,0.7,0,1,0.2,1,0.8,0.7,1,0.3,1,0,0.8,0,0.2,0.3,0]],"1":[[0.1,0.25,0.55,0,0.55,1],[0.1,1,1,1]],"2":[[0,0.22,0.3,0,0.72,0,1,0.2,1,0.4,0,1,1,1]],"3":[[0,0,1,0,0.45,0.4,0.75,0.42,1,0.6,1,0.8,0.7,1,0.28,1,0,0.82]],"4":[[0.75,1,0.75,0,0,0.7,1.05,0.7]],"5":[[0.95,0,0.08,0,0.05,0.45,0.7,0.42,1,0.6,1,0.8,0.7,1,0.25,1,0,0.85]],"6":[[0.85,0,0.42,0,0,0.35,0,0.8,0.3,1,0.7,1,1,0.8,1,0.62,0.7,0.44,0.3,0.44,0,0.62]],"7":[[0,0,1,0,0.35,1]],"8":[[0.3,0,0.7,0,0.92,0.16,0.92,0.3,0.68,0.46,0.32,0.46,0.08,0.3,0.08,0.16,0.3,0],[0.32,0.46,0.68,0.46,1,0.64,1,0.82,0.7,1,0.3,1,0,0.82,0,0.64,0.32,0.46]],"9":[[0.15,1,0.58,1,1,0.65,1,0.2,0.7,0,0.3,0,0,0.2,0,0.38,0.3,0.56,0.7,0.56,1,0.38]]};
 	const codigo = (navigator.languages || [navigator.language || 'en']).map((c) => c.toLowerCase().split('-')[0]).find((c) => TEXTOS[c]) || 'en';
 	const texto = Object.assign({}, TEXTOS.pt, TEXTOS[codigo]);
@@ -183,9 +183,28 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 		aviso.hidden = false;
 	}
 
+	// Em que ponto a abertura está: 0 baixando, 1 preparando o motor, 2 ligando o jogo, 3 pintando as cartas.
+	// Vai no fim dos avisos, com a versão do iPhone, para dar para saber de longe onde travou.
+	let etapa = 0;
+	const versaoIOS = (/(?:iPhone|iPad|iPod).*? OS (\d+)[_.](\d+)/.exec(navigator.userAgent) || []).slice(1).join('.');
+	const ehIOS = !!versaoIOS || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	const comCodigo = (frase, letra) => frase + ' (' + letra + etapa + (versaoIOS ? ' · iOS ' + versaoIOS : '') + ')';
+
+	// O jogo baixou e não abriu: avisa, mas continua esperando, porque um celular lento ainda pode conseguir.
+	let espera = 0;
+	function vigiar() {
+		if (!espera) espera = setTimeout(() => {
+			if (acabou) return;
+			avisar(comCodigo(texto.DEMORA, 'D'), true);
+			acabou = false;
+		}, 30000);
+	}
+
 	window.jogoPronto = function () {
 		if (acabou) return;
 		acabou = true;
+		clearTimeout(espera);
+		aviso.hidden = true;
 		mostrar(1, 20);
 		abertura.classList.add('pronto');
 		setTimeout(() => abertura.classList.add('fim'), 550);
@@ -213,6 +232,12 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	manterTelaAcesa();
 
 	mostrar(0, 1);
+	// O motor usa instruções (SIMD) que só existem a partir do iOS 16.4. Sem elas, ele baixa inteiro e não liga.
+	const temSimd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+	if (!temSimd) {
+		avisar(ehIOS ? texto.IOS_ANTIGO : texto.SEM_SUPORTE, false);
+		return;
+	}
 	const faltam = Engine.getMissingFeatures({ threads: false });
 	if (faltam.length) {
 		console.error(faltam.join('\n'));
@@ -221,21 +246,46 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	}
 	// Quando a internet cai no meio, o Godot não avisa: o erro só passa por aqui.
 	let baixando = true;
-	window.addEventListener('unhandledrejection', () => {
-		if (baixando && !acabou) avisar(texto.ERRO, true);
+	window.addEventListener('unhandledrejection', (e) => {
+		if (!baixando || acabou) return;
+		// O motor vai sendo preparado enquanto baixa: um erro dele não é da internet.
+		if (!etapa && /CompileError|LinkError|RangeError/.test(e.reason && e.reason.name)) etapa = 1;
+		avisar(comCodigo(texto.ERRO, 'E'), true);
 	});
-	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":378708,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
+	// Às vezes o armazenamento do Safari não responde, e o motor esperaria para sempre. Nesse caso, o jogo abre
+	// sem ele: só não guarda as configurações.
+	const guardaResponde = new Promise((responder) => {
+		setTimeout(responder, 4000, false);
+		try {
+			const pedido = indexedDB.open('criticaldraw_teste');
+			pedido.onsuccess = () => { pedido.result.close(); responder(true); };
+			pedido.onerror = (e) => { e.preventDefault(); responder(true); }; // com erro, o motor sabe seguir sozinho
+		} catch (e) {
+			responder(true);
+		}
+	});
+	guardaResponde.then((responde) => {
+	const motor = new Engine(Object.assign({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":379220,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, responde ? {} : { persistentPaths: [] }, {
 		onProgress(atual, total) {
 			const parte = total > 0 ? Math.min(atual / total, 1) * 0.95 : 0;
 			if (!acabou) mostrar(parte, 1 + Math.floor(parte / 0.95 * 18));
+			if (total > 0 && atual >= total && !etapa) {
+				etapa = 1;
+				vigiar();
+			}
 		},
+	}));
+	const ligou = motor.startGame({});
+	motor.init().then(() => { etapa = 2; }); // é a mesma preparação que o startGame já começou
+	return ligou;
 	}).then(() => {
 		baixando = false;
+		etapa = 3;
 		// Se o aviso do jogo não vier, a tela sai mesmo assim.
 		setTimeout(window.jogoPronto, 10000);
 	}, (erro) => {
 		console.error(erro);
-		avisar(texto.ERRO, true);
+		avisar(comCodigo(texto.ERRO, 'E'), true);
 	});
 }());
 </script>
