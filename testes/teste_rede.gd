@@ -311,10 +311,12 @@ func _testar_mesa_que_cria() -> void:
 func _testar_segredo_e_jogada() -> void:
 	await _reunir(Regras.CLASSICO)
 	await _prontos()
-	_conferir(bia.regras.maos.map(func(m): return m.size()) == [7, 7, 7], "o convidado vê quantas cartas cada um tem")
+	# Compara com o juiz, e não com 7 cartas: quem começa sem carta que sirva já comprou uma.
+	var tamanhos := func(tela, volta): return range(3).map(func(i): return tela.regras.maos[(i + volta) % 3].size())
+	_conferir(await _ate(func(): return tamanhos.call(bia, 0) == tamanhos.call(juiz, 1)), "o convidado vê quantas cartas cada um tem")
 	_conferir(bia.regras.maos[1].all(func(c): return c == null) and bia.regras.monte.all(func(c): return c == null), "as cartas dos outros e do monte não chegam")
 	_conferir(bia.regras.maos[0].map(func(c): return c.id) == juiz.regras.maos[1].map(func(c): return c.id), "a mão é a mesma do juiz")
-	_conferir(bia.regras.vez == 2 and caio.regras.vez == 1, "cada um vê a vez do seu lugar")
+	_conferir(await _ate(func(): return bia.regras.vez == posmod(juiz.regras.vez - 1, 3) and caio.regras.vez == posmod(juiz.regras.vez - 2, 3)), "cada um vê a vez do seu lugar")
 	_conferir(bia.regras.nomes[2] == juiz.Idiomas.texto("JOGADOR_NUMERO", {"total": 1}), "o convidado vê o nome de quem criou")
 	var cinco := _num(0, 5)
 	await _arrumar([[_num(1, 1), _num(1, 2)], [cinco, _num(0, 6), _num(1, 3)], [_num(0, 7), _num(0, 8)]], 1, _num(0, 1))

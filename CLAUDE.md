@@ -130,6 +130,6 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Quando o autor decidir uma regra, atualize este arquivo e o `Documentação Game.md` na mesma alteração.
 - Efeito de carta: uma frase direta, de até cerca de 12 palavras.
 - Prefira a regra mais simples que possa ser testada em papel.
-- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break e KO dos avisos não são traduzidas. Sucesso e Falha são.
+- Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break e KO dos avisos também têm chave (`AVISO_`), mas são iguais em todos os idiomas. Sucesso e Falha são traduzidas. Depois de mexer em qualquer texto, rode `node testes/teste_textos.js`: ele acusa chave que falta e texto solto no código.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.

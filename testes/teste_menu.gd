@@ -588,7 +588,7 @@ func _fora_do_lugar(nome: String) -> String:
 			return "não cabe na tela: %s %s" % [no.name if no is PanelContainer else no.text, no.get_global_rect()]
 		if no is PanelContainer:
 			continue
-		if no.text.begins_with("MENU_") and no.atr(no.text) == no.text:
+		if RegEx.create_from_string("^[A-Z]+(_[A-Z0-9]+)+$").search(no.text) != null and no.atr(no.text) == no.text:
 			return "falta traduzir " + no.text
 		# O tamanho mínimo do botão segue o texto; o outro é o tamanho planejado.
 		if no is Button and no.get_minimum_size().x > no.custom_minimum_size.x:

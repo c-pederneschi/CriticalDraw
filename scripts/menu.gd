@@ -291,6 +291,7 @@ func _criar_entrar() -> void:
 ## Um quadro com título e três passos numerados. O que a pessoa usa vai embaixo deles.
 func _criar_passos(lados: Control, chave: String) -> VBoxContainer:
 	var placa := _criar_placa(Desenho.PEDRA_CLARA.darkened(0.25), Desenho.ESTANHO, 22, 18)
+	placa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lados.add_child(placa)
 	var lado := _criar_lado(placa, chave, 14)
 	for i in 3:
@@ -309,11 +310,25 @@ func _criar_passos(lados: Control, chave: String) -> VBoxContainer:
 	return lado
 
 
+## O menu do botão direito vem pronto do Godot, em inglês. Ficam só as opções úteis, com os textos de idiomas/.
+func _traduzir_menu(campo: LineEdit) -> void:
+	var menu := campo.get_menu()
+	var textos := {LineEdit.MENU_COPY: "CAMPO_COPIAR", LineEdit.MENU_SELECT_ALL: "CAMPO_TUDO"}
+	if campo.editable:
+		textos.merge({LineEdit.MENU_CUT: "CAMPO_RECORTAR", LineEdit.MENU_PASTE: "CAMPO_COLAR"})
+	for i in range(menu.item_count - 1, -1, -1):
+		if textos.has(menu.get_item_id(i)):
+			menu.set_item_text(i, textos[menu.get_item_id(i)])
+		else:
+			menu.remove_item(i)
+
+
 func _preparar_campo(campo: LineEdit, tamanho: Vector2, letra: int) -> void:
 	campo.custom_minimum_size = tamanho
 	campo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	campo.add_theme_font_size_override("font_size", letra)
 	campo.add_theme_stylebox_override("normal", Desenho.placa(Desenho.NOITE, 12, Desenho.LATAO, 3, 16))
+	_traduzir_menu(campo)
 
 
 func _abrir_entrar() -> void:
@@ -352,6 +367,7 @@ func _criar_sala_de_espera() -> void:
 	alto.add_child(placa)
 	codigo_sala.editable = false
 	codigo_sala.expand_to_text_length = true
+	_traduzir_menu(codigo_sala)
 	# Um toque seleciona o código inteiro; arrastar seleciona um pedaço.
 	codigo_sala.focus_entered.connect(codigo_sala.select_all)
 	codigo_sala.gui_input.connect(func(evento):

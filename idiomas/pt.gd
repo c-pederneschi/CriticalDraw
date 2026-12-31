@@ -59,6 +59,18 @@ const TEXTOS := {
 	"REACAO_CANCELOU": "O efeito foi cancelado: nada acontece.",
 	"REACAO_VOLTA": "O efeito volta para {jogador}.",
 	"REACAO_VOLTA_VOCE": "O efeito volta para você.",
+	# Palavras grandes dos avisos: por decisão do jogo, iguais em todos os idiomas. Só letras de A a Z.
+	"AVISO_DRAW": "DRAW",
+	"AVISO_LAST_CARD": "LAST CARD",
+	"AVISO_BLOCK": "BLOCK",
+	"AVISO_REVERSE": "REVERSE",
+	"AVISO_BREAK": "BREAK",
+	"AVISO_KO": "KO",
+	# Menu do botão direito nos campos de escrever.
+	"CAMPO_RECORTAR": "Recortar",
+	"CAMPO_COPIAR": "Copiar",
+	"CAMPO_COLAR": "Colar",
+	"CAMPO_TUDO": "Selecionar tudo",
 	"DADO_SUCESSO": "SUCESSO",
 	"DADO_FALHA": "FALHA",
 	"SUCESSO_DANO": "{jogador} levou {total} direto na vida",

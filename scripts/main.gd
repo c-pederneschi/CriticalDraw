@@ -837,9 +837,14 @@ func _mostrar_eventos() -> void:
 			dado.create_tween().tween_property(dado, "giro", 0.0, 0.6).from(-PI * regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if jogador >= 0 and nome != "DRAW" and not resposta:
 			_sacudir(jogador, _espera_do_dado() if nome == "KO" else chegada)
-		var titulo := "+%d" % evento[2] if nome == "+2" else nome  # em uma pilha, o total: +4, +6...
+		var titulo := "+%d" % evento[2] if nome == "+2" else _palavra(nome)  # em uma pilha, o total: +4, +6...
 		efeitos.avisar(titulo, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else chegada)
 	eventos.clear()
+
+
+## A palavra grande do aviso: "LAST CARD" é a chave AVISO_LAST_CARD. O "+4" é igual em todos os idiomas.
+func _palavra(nome: String) -> String:
+	return nome if nome.begins_with("+") else Idiomas.texto("AVISO_" + nome.replace(" ", "_"))
 
 
 func _eh_reacao(evento: Array) -> bool:
@@ -852,7 +857,7 @@ func _mostrar_reacao(evento: Array) -> void:
 	var chave := "REACAO" if dados.autor != HUMANO else "REACAO_NO_SEU"
 	var frase := _frase(chave, evento[1], {"resposta": dados.resposta.nome(), "carta": dados.carta.nome(), "autor": regras.nomes[dados.autor]})
 	var fim := Idiomas.texto("REACAO_CANCELOU") if dados.alvo < 0 else _frase("REACAO_VOLTA", dados.alvo)
-	efeitos.reagir(evento[0], frase, fim, dados.carta, dados.resposta, reacao_em)
+	efeitos.reagir(_palavra(evento[0]), frase, fim, dados.carta, dados.resposta, reacao_em)
 
 
 func _sacudir(jogador: int, espera: float) -> void:

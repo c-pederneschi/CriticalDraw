@@ -269,7 +269,7 @@ class Reacao extends Control:
 	func _desenhar_selo() -> void:
 		selo.draw_circle(Vector2.ZERO, 36, Desenho.NOITE)
 		selo.draw_circle(Vector2.ZERO, 31, Desenho.CORES[0])
-		if texto == "BLOCK":
+		if resposta.tipo == Carta.Tipo.BLOQUEIO:
 			for lado in [-1, 1]:
 				selo.draw_line(Vector2(-14 * lado, -14), Vector2(14 * lado, 14), Desenho.OSSO, 8, true)
 		else:  # a seta que faz a volta
