@@ -31,33 +31,40 @@
 		return /^[2-9A-HJKMNP-TV-Z]{4}$/i.test(codigo) ? codigo.toUpperCase() : '';
 	};
 
-	// "textos" é um JSON com FRASE, OUTRO, NEGADA, SEM e VOLTAR. "aoSair" recebe o código, ou "" se a pessoa desistiu.
+	// "textos" é um JSON com FRASE, OUTRO, NEGADA, SEM, TROCAR e VOLTAR. "aoSair" recebe o código, ou "" se a pessoa desistiu.
 	window.lerQR = function (textos, aoSair) {
 		if (document.getElementById('leitor')) return;
 		textos = JSON.parse(textos);
 		const fundo = document.createElement('div');
 		fundo.id = 'leitor';
 		fundo.setAttribute('role', 'dialog');
-		fundo.innerHTML = '<video playsinline muted autoplay></video><div class="mira"></div><p role="status"></p><button type="button"></button>';
-		const [video, mira, frase, botao] = fundo.children;
+		fundo.innerHTML = '<video playsinline muted autoplay></video><div class="mira"></div><p role="status"></p><button type="button"></button>' +
+			'<button type="button" class="trocar" hidden><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M8 20a17 17 0 0 1 31-5M40 28a17 17 0 0 1-31 5"/><path d="M40 5v11H29M8 43V32h11"/><circle cx="24" cy="24" r="5"/></svg><span></span></button>';
+		const [video, mira, frase, botao, trocar] = fundo.children;
+		trocar.lastElementChild.textContent = textos.TROCAR;
 		frase.textContent = textos.FRASE;
 		botao.textContent = textos.VOLTAR;
 		const tela = document.createElement('canvas');
 		const lapis = tela.getContext('2d', { willReadFrequently: true });
-		let camera = null, aberto = true, relogio = 0;
+		let camera = null, aberto = true, relogio = 0, lado = 'environment'; // a de trás; "user" é a da frente
 
 		function sair(codigo) {
 			if (!aberto) return;
 			aberto = false;
 			clearTimeout(relogio);
-			if (camera) camera.getTracks().forEach((t) => t.stop());
+			desligar();
 			document.removeEventListener('visibilitychange', escondeu);
 			window.removeEventListener('keydown', tecla, true);
 			fundo.remove();
 			document.getElementById('canvas').focus();
 			aoSair(codigo);
 		}
+		function desligar() {
+			if (camera) camera.getTracks().forEach((t) => t.stop());
+			camera = null;
+		}
 		function avisar(texto) {
+			trocar.hidden = true;
 			frase.textContent = texto;
 			mira.hidden = true;
 		}
@@ -86,7 +93,39 @@
 			relogio = setTimeout(procurar, ESPERA);
 		}
 
+		async function ligar() {
+			const nova = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: lado, width: { ideal: 1280 }, height: { ideal: 720 } } });
+			if (!aberto) return nova.getTracks().forEach((t) => t.stop()); // desistiu antes de a câmera abrir
+			camera = nova;
+			video.srcObject = nova;
+			video.classList.toggle('espelho', lado === 'user'); // só na tela: ajuda a mirar com a da frente
+			const tocando = video.play();
+			if (tocando) tocando.catch(() => {});
+		}
+		// O celular só abre uma câmera de cada vez: desliga uma antes de ligar a outra.
+		async function mudar() {
+			trocar.disabled = true;
+			desligar();
+			lado = lado === 'user' ? 'environment' : 'user';
+			try {
+				await ligar();
+			} catch (e) { // a outra não abriu: volta para a que funcionava
+				lado = lado === 'user' ? 'environment' : 'user';
+				await ligar().catch(falhou);
+			}
+			frase.textContent = mira.hidden ? frase.textContent : textos.FRASE;
+			trocar.disabled = false;
+		}
+		function falhou(erro) {
+			if (!aberto) return;
+			console.warn('leitor de QR:', erro && erro.name);
+			clearTimeout(relogio);
+			desligar();
+			avisar(erro && erro.name === 'NotAllowedError' ? textos.NEGADA : textos.SEM);
+		}
+
 		botao.onclick = () => sair('');
+		trocar.onclick = mudar;
 		document.addEventListener('visibilitychange', escondeu);
 		window.addEventListener('keydown', tecla, true);
 		// Se só o jogo estiver em tela cheia, a página de fora não aparece.
@@ -95,20 +134,12 @@
 		document.body.append(fundo);
 		botao.focus();
 
-		const pedido = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
-		pedido.then((c) => {
-			camera = c;
-			if (!aberto) c.getTracks().forEach((t) => t.stop()); // desistiu antes de a câmera abrir
-		}, () => {});
-		Promise.all([pedido, baixar()]).then(() => {
+		Promise.all([ligar(), baixar()]).then(async () => {
 			if (!aberto) return;
-			video.srcObject = camera;
-			const tocando = video.play();
-			if (tocando) tocando.catch(() => {});
 			procurar();
-		}).catch((erro) => {
-			console.warn('leitor de QR:', erro && erro.name);
-			avisar(erro && erro.name === 'NotAllowedError' ? textos.NEGADA : textos.SEM);
-		});
+			// Só depois da permissão o navegador conta quantas câmeras existem.
+			const aparelhos = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+			trocar.hidden = aparelhos.filter((a) => a.kind === 'videoinput').length < 2;
+		}).catch(falhou);
 	};
 }());

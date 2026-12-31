@@ -74,6 +74,7 @@ var qr := QR.new()  # abre o jogo direto na sala
 var codigo_convite: Label
 var botao_link: Button
 var link_sala := ""
+static var tem_leitor := _tem_leitor()
 var _ao_ler: JavaScriptObject = null  # precisa ficar guardado enquanto a câmera está aberta
 var lugares_sala := GridContainer.new()  # um cartão por jogador
 var resumo_sala: Label
@@ -173,7 +174,7 @@ func _mostrar(nome: String) -> void:
 	for chave in telas:
 		telas[chave].visible = chave == nome
 	botao_conta.visible = nome == "inicio"
-	enfeite.visible = not nome.begins_with("ajuda") and not nome in ["sala", "convite"]
+	enfeite.visible = not nome.begins_with("ajuda") and not nome in ["sala", "convite", "entrar"]
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
 	get_meta("primeiro").grab_focus(not teclado)
@@ -232,16 +233,7 @@ func _criar_multijogador() -> void:
 	var coluna := _criar_coluna("multijogador", 24)
 	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRIAR_SALA", "MENU_CRIAR_SALA_FRASE", _criar_sala))
-	var leitor := _tem_leitor()
-	var entrar := _criar_opcao(coluna, "MENU_ENTRAR_SALA", "LEITOR_BOTAO_FRASE" if leitor else "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
-	if leitor:  # as duas formas de entrar ficam lado a lado
-		var opcao := entrar.get_parent()
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 14)
-		opcao.add_child(linha)
-		opcao.move_child(linha, 0)
-		entrar.reparent(linha)
-		_criar_botao(linha, "LEITOR_BOTAO", _ler_qr, Vector2(210, 80), true).add_theme_font_size_override("font_size", 24)
+	_criar_opcao(coluna, "MENU_ENTRAR_SALA", "LEITOR_BOTAO_FRASE" if tem_leitor else "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
 	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
 
 
@@ -253,7 +245,7 @@ static func _tem_leitor() -> bool:
 ## Abre a câmera por cima do jogo. O QR Code da sala leva direto para ela; o de outra coisa só avisa.
 func _ler_qr() -> void:
 	var textos := {"VOLTAR": Idiomas.texto("VOLTAR")}
-	for qual in ["FRASE", "OUTRO", "NEGADA", "SEM"]:
+	for qual in ["FRASE", "OUTRO", "NEGADA", "SEM", "TROCAR"]:
 		textos[qual] = Idiomas.texto("LEITOR_" + qual)
 	_ao_ler = JavaScriptBridge.create_callback(func(dados: Array):
 		if str(dados[0]) != "":
@@ -266,24 +258,55 @@ func _criar_sala() -> void:
 	criar_sala.emit(MAXIMO_ADVERSARIOS, SALA_PADRAO.modo, {"alvo_livre": SALA_PADRAO.alvo_livre, "ajudar_outros": SALA_PADRAO.ajudar_outros, "ajuste_custo": SALA_PADRAO.ajuste_custo})
 
 
+## As duas formas de entrar, lado a lado, com o passo a passo de cada uma. Sem leitor, só o código.
 func _criar_entrar() -> void:
-	var coluna := _criar_coluna("entrar", 20)
-	coluna.add_child(_criar_texto("MENU_ENTRAR_SALA", 48))
-	coluna.add_child(_criar_frase("MENU_CODIGO_FRASE", 540))
+	var coluna := _criar_moldura("entrar")
+	var alto := HBoxContainer.new()
+	coluna.add_child(alto)
+	var titulo := _criar_texto("MENU_ENTRAR_SALA", 44)
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	alto.add_child(titulo)
+	_criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70))
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 24)
+	coluna.add_child(lados)
+	var lado := _criar_passos(lados, "ENTRAR_CODIGO")
 	codigo.placeholder_text = "AB23"
 	codigo.max_length = 40
 	codigo.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_preparar_campo(codigo, Vector2(440, 84), 44)
+	_preparar_campo(codigo, Vector2(230, 80), 40)
 	codigo.text_submitted.connect(func(_texto): _entrar())
-	coluna.add_child(codigo)
-	aviso_entrar = _criar_frase("", 540)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 14)
+	lado.add_child(linha)
+	linha.add_child(codigo)
+	telas.entrar.set_meta("primeiro", _criar_botao(linha, "MENU_ENTRAR", _entrar, Vector2(196, 80), true))
+	if tem_leitor:
+		_criar_botao(_criar_passos(lados, "ENTRAR_QR"), "LEITOR_BOTAO", _ler_qr, Vector2(440, 80), true)
+	aviso_entrar = _criar_frase("", 440)
 	aviso_entrar.add_theme_color_override("font_color", Desenho.LUZ)
 	coluna.add_child(aviso_entrar)
-	var baixo := HBoxContainer.new()
-	baixo.add_theme_constant_override("separation", 20)
-	coluna.add_child(baixo)
-	coluna.set_meta("primeiro", _criar_botao(baixo, "MENU_ENTRAR", _entrar, Vector2(240, 80), true))
-	_criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+## Um quadro com título e três passos numerados. O que a pessoa usa vai embaixo deles.
+func _criar_passos(lados: Control, chave: String) -> VBoxContainer:
+	var placa := _criar_placa(Desenho.PEDRA_CLARA.darkened(0.25), Desenho.ESTANHO, 22, 18)
+	lados.add_child(placa)
+	var lado := _criar_lado(placa, chave, 14)
+	for i in 3:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 12)
+		lado.add_child(linha)
+		var numero := _criar_texto(str(i + 1), 26)
+		numero.add_theme_color_override("font_color", Desenho.LUZ)
+		numero.custom_minimum_size.x = 20
+		numero.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		linha.add_child(numero)
+		linha.add_child(_criar_frase("%s_%d" % [chave, i + 1], 408))
+	var folga := Control.new()  # deixa os botões dos dois quadros na mesma altura
+	folga.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lado.add_child(folga)
+	return lado
 
 
 func _preparar_campo(campo: LineEdit, tamanho: Vector2, letra: int) -> void:

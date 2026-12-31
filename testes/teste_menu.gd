@@ -524,6 +524,10 @@ func _testar_troca_de_idioma() -> void:
 
 ## Em cada idioma, toda tela cabe em 1280x720 e todo texto cabe no seu botão.
 func _testar_tamanhos() -> void:
+	var tinha: bool = tela.camada.tem_leitor
+	tela.camada.tem_leitor = true  # como em um celular: a página de entrar fica mais cheia
+	await _reabrir_menu()
+	_conferir(tela.camada.telas.entrar.find_children("*", "Button", true, false).map(func(b): return b.text) == ["VOLTAR", "MENU_ENTRAR", "LEITOR_BOTAO"], "o código e o leitor ficam na mesma página")
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 720)
 	tela.camada.avisar_rede("MENU_REDE_SEM_SERVIDOR")
@@ -548,6 +552,7 @@ func _testar_tamanhos() -> void:
 			var coube: bool = await _ate(func() -> bool: return _fora_do_lugar(nome) == "")
 			_conferir(coube, "%s em %s: %s" % [nome, codigo, _fora_do_lugar(nome)])
 	cheia.free()
+	tela.camada.tem_leitor = tinha
 	tela.conta.nome = ""
 	tela.conta.chave = ""
 	tela.camada._mostrar("inicio")
@@ -575,7 +580,7 @@ func _conferir_sala_maior(cheia: Node, codigo: String) -> void:
 ## O primeiro problema da tela, ou "" quando tudo cabe.
 func _fora_do_lugar(nome: String) -> String:
 	# Fora da ajuda, os textos não podem chegar às cartas da direita.
-	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome in ["sala", "convite"] else 695, 720)
+	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome in ["sala", "convite", "entrar"] else 695, 720)
 	for no in tela.camada.telas[nome].find_children("*", "Control", true, false):
 		if not (no is Label or no is Button or no is PanelContainer):
 			continue
