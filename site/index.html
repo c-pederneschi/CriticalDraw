@@ -44,6 +44,17 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 @keyframes respirar { 50% { transform: scale(1.035); } }
 @keyframes vinte { 35% { transform: scale(1.16); } }
 @media (prefers-reduced-motion: reduce) { #dado, #abertura.pronto #dado { animation: none; } }
+/* o leitor de QR Code, em leitor/leitor.js */
+#leitor {
+	position: fixed; inset: 0; z-index: 2; background: #0e1c21; touch-action: manipulation;
+	display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+	padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+#leitor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#leitor .mira { position: absolute; top: 50%; left: 50%; width: min(52vh, 70vw); aspect-ratio: 1; transform: translate(-50%, -50%); border: 5px solid #d9b26a; box-sizing: border-box; box-shadow: 0 0 0 200vmax rgba(14, 28, 33, .45); }
+#leitor .mira[hidden] { display: none; }
+#leitor p { position: relative; margin: 0; max-width: 620px; padding: 10px 18px; background: #0e1c21; color: #f3e8cf; font: 600 18px/1.35 system-ui, sans-serif; text-align: center; }
+#leitor button { position: relative; min-width: 180px; min-height: 52px; border: 3px solid #0e1c21; background: #d9b26a; color: #0e1c21; font: 700 20px system-ui, sans-serif; }
 </style>
 <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -75,6 +86,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	<div id="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div></div></div>
 	<div id="aviso" role="alert" hidden><span></span><button hidden></button></div>
 </div>
+<script src="leitor.js"></script>
 <script src="index.js"></script>
 <script>
 (function () {
@@ -151,7 +163,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	window.addEventListener('unhandledrejection', () => {
 		if (baixando && !acabou) avisar(texto.ERRO, true);
 	});
-	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":312880,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
+	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":320576,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
 		onProgress(atual, total) {
 			const parte = total > 0 ? Math.min(atual / total, 1) * 0.95 : 0;
 			if (!acabou) mostrar(parte, 1 + Math.floor(parte / 0.95 * 18));

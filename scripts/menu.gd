@@ -12,6 +12,7 @@ signal pronto  # marca ou desmarca
 signal renomear(nome: String)
 signal voltar_partida
 signal entrar_na_sala(codigo: String)
+signal leu_convite(codigo: String)  # pelo leitor de QR Code
 signal sair_da_sala
 signal mostrou  # trocou de tela
 
@@ -73,6 +74,7 @@ var qr := QR.new()  # abre o jogo direto na sala
 var codigo_convite: Label
 var botao_link: Button
 var link_sala := ""
+var _ao_ler: JavaScriptObject = null  # precisa ficar guardado enquanto a câmera está aberta
 var lugares_sala := GridContainer.new()  # um cartão por jogador
 var resumo_sala: Label
 var botao_ajustes: Button
@@ -231,7 +233,25 @@ func _criar_multijogador() -> void:
 	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRIAR_SALA", "MENU_CRIAR_SALA_FRASE", _criar_sala))
 	_criar_opcao(coluna, "MENU_ENTRAR_SALA", "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
+	if _tem_leitor():
+		_criar_opcao(coluna, "LEITOR_BOTAO", "LEITOR_BOTAO_FRASE", _ler_qr)
 	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+
+
+## Só no navegador de um aparelho com toque e câmera. O leitor fica na página, em leitor/leitor.js.
+static func _tem_leitor() -> bool:
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval("!!(window.temLeitorQR&&window.temLeitorQR())"))
+
+
+## Abre a câmera por cima do jogo. O QR Code da sala leva direto para ela; o de outra coisa só avisa.
+func _ler_qr() -> void:
+	var textos := {"VOLTAR": Idiomas.texto("VOLTAR")}
+	for qual in ["FRASE", "OUTRO", "NEGADA", "SEM"]:
+		textos[qual] = Idiomas.texto("LEITOR_" + qual)
+	_ao_ler = JavaScriptBridge.create_callback(func(dados: Array):
+		if str(dados[0]) != "":
+			leu_convite.emit(str(dados[0])))
+	JavaScriptBridge.get_interface("window").lerQR(JSON.stringify(textos), _ao_ler)
 
 
 ## A sala abre direto, com as configurações padrão. Quem criou muda lá dentro.

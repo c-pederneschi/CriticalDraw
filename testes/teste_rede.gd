@@ -344,12 +344,17 @@ func _testar_resposta() -> void:
 	var reverse := Carta.new(1, Carta.Tipo.INVERTER)
 	await _arrumar([[_num(1, 1), _num(1, 2)], [_num(0, 5), _num(0, 6), _num(1, 3)], [reverse, _num(0, 8), _num(1, 8)]], 1, _num(0, 1))
 	# Para Bia (lugar 1), o alvo Caio (lugar 2) é o jogador 1.
+	var ataque: String = bia.regras.maos[0][0].nome()
 	bia._agir(bia.regras.jogar.bind(bia.regras.maos[0][0], -1, 1, false))
 	_conferir(await _ate(func(): return caio._minha_resposta() and caio.camada != null), "o atacado recebe a janela de resposta")
 	_conferir(juiz.regras.pendente.alvo == 2 and juiz.aguardando == 2, "o alvo girado é o certo")
 	caio.livre_em = 0
 	caio._responder(caio.regras.respostas()[0])
 	_conferir(await _ate(func(): return juiz.regras.pendente.is_empty()), "a resposta chega ao juiz")
+	var avisos := func(tela): return tela.efeitos.avisos.filter(func(a): return is_instance_valid(a) and "fim" in a)
+	_conferir(await _ate(func(): return avisos.call(bia).size() == 1), "quem atacou recebe o aviso da resposta")
+	var aviso = avisos.call(bia)[0]
+	_conferir(aviso.frase == juiz.Idiomas.texto("REACAO_NO_SEU", {"jogador": bia.regras.nomes[1], "resposta": reverse.nome(), "carta": ataque}) and aviso.fim == juiz.Idiomas.texto("REACAO_VOLTA_VOCE"), "e ele fala com quem atacou: " + aviso.frase)
 	_conferir(juiz.regras.vida[1] < 40 and juiz.regras.vida[2] == 40, "o Reverse devolve o dano a quem atacou")
 	_conferir(await _ate(func(): return bia.regras.vida[0] == juiz.regras.vida[1] and caio.regras.vida[2] == juiz.regras.vida[1]), "as barras são iguais para todos")
 

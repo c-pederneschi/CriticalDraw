@@ -136,6 +136,7 @@ Cada jogador tem três barras. Os jogadores veem as barras, mas não os números
 - Reverse não pode responder a outro Reverse.
 - Contra o Coringa, só o Block funciona, e salva o escudo.
 - Block e Reverse não funcionam contra cartas de comprar (+2 e +4).
+- Um aviso próprio mostra a todos o que a resposta fez: a carta que atacou, a que respondeu, quem usou e o resultado ("O efeito foi cancelado" ou "O efeito volta para você"). O dado só rola depois dele.
 
 #### +2 com energia em uma pilha
 
@@ -426,6 +427,10 @@ Provisório 🧪: só a carta da lição pode ser jogada, dá para sair a qualqu
 ### Entrar por link ou QR Code ✅
 
 Na sala de espera, o botão "QR Code" mostra um código grande, bom para uma mesa ou TV, e copia o link. Quem aponta a câmera do celular, ou abre o link, entra direto na sala pelo navegador. Quem já tinha um lugar na partida volta para ele. Se a sala não existe mais, o jogo avisa.
+
+No celular, também dá para ler o QR Code sem sair do jogo: em Multijogador, o botão "Ler QR Code" abre a câmera por cima da tela e leva direto para a sala. Um QR Code de outra coisa só mostra um aviso, e nenhum endereço é aberto. A imagem é lida no próprio aparelho: não é enviada nem guardada. O botão só aparece em aparelhos com toque, quando o navegador deixa usar a câmera.
+
+**Falta:** testar com celulares de verdade, e fazer o leitor para o aplicativo de Android quando ele existir.
 
 ### Arte desenhada à mão 💡
 

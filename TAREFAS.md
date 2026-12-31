@@ -25,6 +25,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] **+4**: quando alguém jogar um +4.
 - [x] **Block**: quando alguém jogar um Bloqueio.
 - [x] **Reverse**: quando alguém jogar um Inverter.
+- [x] Resposta com Block ou Reverse: aviso com as duas cartas e o que aconteceu com o efeito.
 
 ### Animações
 
@@ -108,10 +109,16 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Tutorial interativo do Clássico, na página "Como jogar".
 - [x] Tutorial interativo do Critical, na página "Modo Critical".
 - [x] Entrar na sala por link ou QR Code.
-- [ ] Ler o QR Code com um celular de verdade.
+- [x] Ler o QR Code de dentro do jogo, no navegador do celular.
+- [ ] Ler o QR Code com um celular de verdade, pela câmera comum e pelo jogo.
+- [ ] Leitor de QR Code no aplicativo de Android, quando ele existir.
 
 ### Arte desenhada à mão
 
 - [x] Exportar em PNG tudo o que o jogo desenha, com um guia em `desenhos/`.
 - [ ] Desenhar as imagens novas.
 - [ ] Fazer o jogo usar as imagens de `desenhos/prontos/`.
+- [ ] Bonequinhos na tela (ideia do dono do jogo, para lembrar quando a melhora dos gráficos começar):
+  - Critical com alvo livre: na sua vez, aparecem todos os bonequinhos que você pode escolher. O escolhido vai para a sua frente.
+  - Critical sem alvo livre: na sua vez, o bonequinho que você vai atacar já fica na sua frente.
+  - Clássico: uma mesinha com os personagens jogando, com um gráfico um pouco melhor.

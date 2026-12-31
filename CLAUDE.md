@@ -33,6 +33,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
 - `scripts/tutorial.gd`: roteiro dos dois tutoriais interativos (cartas, dados e jogadas da Bia já combinados), o balão, a seta e as `PARADAS`, em que a cena congela e explica o dado e as barras. Se mudar `scripts/numeros.gd`, rode `testes/teste_tutorial.tscn`: os dados do roteiro contam com os custos atuais.
 - `scripts/qr.gd`: desenha o QR Code da sala.
+- `leitor/`: o leitor de QR Code da página. `leitor.js` abre a câmera por cima do jogo e só aceita códigos de sala; `jsQR.js` é uma biblioteca livre que lê a imagem no próprio aparelho. `testes/gerar.js` copia os arquivos para junto do jogo.
 - `scripts/robo.gd`: decisões dos adversários do computador.
 - `testes/`: testes das regras (`teste_regras.tscn`), da tela (`teste_tela.tscn`), do menu (`teste_menu.tscn`), do tutorial (`teste_tutorial.tscn`) e do multijogador (`node testes/rede.js`, com o Godot do computador, `node testes/teste_servidor.js` e, para o banco das contas, `node testes/teste_banco.js`).
 - `testes/companheiro.tscn`: outra pessoa de mentira, que entra em uma sala e joga sozinha, para testar entre aparelhos.
@@ -72,6 +73,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Dois modos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
 - Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Sucesso (20 no dado) e Falha (1 no dado).
+- Quando alguém responde com Block ou Reverse, um aviso próprio mostra as duas cartas, quem respondeu a quem e o que aconteceu com o efeito: cancelado, ou para quem ele volta. O dado e a próxima jogada esperam esse aviso.
 - Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada espera tudo aparecer.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
 - No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua energia paga. As outras que servem ficam com o contorno dourado.
@@ -80,6 +82,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
 - O código da sala pode ser selecionado, e um botão ao lado copia.
 - Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
+- No celular, o botão "Ler QR Code", no menu Multijogador, abre a câmera dentro do jogo e leva direto para a sala. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
 - Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical". Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a energia, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto".

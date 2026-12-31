@@ -37,6 +37,7 @@ try{
 	let total=0;
 	for(const f of fs.readdirSync(pasta))if(f!=='.gdignore'){fs.copyFileSync(path.join(pasta,f),path.join(path.dirname(saida),f));total+=fs.statSync(path.join(pasta,f)).size;}
 	if(modelo==='Navegador'){
+		for(const f of fs.readdirSync(path.join(proj,'leitor')))fs.copyFileSync(path.join(proj,'leitor',f),path.join(path.dirname(saida),f)); // o leitor de QR Code
 		const limpo=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),linguas=Object.keys(paginas).sort((a,b)=>(b==='pt')-(a==='pt')||(a<b?-1:1));
 		const contato=CONTATO.includes('@')?`<a href="mailto:${CONTATO}">${CONTATO}</a>`:CONTATO;
 		const artigos=linguas.filter(l=>paginas[l].TITULO).map(l=>{

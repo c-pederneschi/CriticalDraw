@@ -34,6 +34,7 @@ func _ready() -> void:
 	await _testar_dado_da_vez()
 	await _testar_sucesso_e_falha()
 	await _testar_respostas_critical()
+	await _testar_aviso_da_resposta()
 	await _testar_fim_critical()
 	await _testar_idiomas_critical()
 	await _testar_partida_inteira()
@@ -602,6 +603,65 @@ func _testar_respostas_critical() -> void:
 			await _apertar(0)
 		_conferir(tela.camada == null and tela.regras.pendente.is_empty() and tela.regras.vez == 0, "depois da resposta, o jogo segue")
 		_conferir((tela.regras.vida[0] < 40) == (resposta < 0) and (tela.regras.vida[1] < 40) == (resposta == Carta.Tipo.INVERTER), "a resposta certa acontece: %d" % resposta)
+
+
+## Quem atacou vê com qual carta o adversário respondeu e o que aconteceu com o efeito.
+func _testar_aviso_da_resposta() -> void:
+	for codigo in ["pt", "en", "es"]:
+		TranslationServer.set_locale(codigo)
+		for tipo in [Carta.Tipo.BLOQUEIO, Carta.Tipo.INVERTER]:
+			var ataque := _num(0, 7)
+			var resposta := Carta.new(3, tipo)
+			await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
+			tela.regras.maos[1] = [resposta, _num(1, 1), _num(1, 2)]
+			tela.regras.energia[1] = 40
+			tela._jogar_com_efeito(ataque, -1, 1, false)
+			await _quadros()
+			_conferir(tela.regras.pendente.respondendo == 1, "o adversário pode responder")
+			await _esperar(0.6)
+			tela.regras.responder(resposta)
+			tela._seguir()
+			await _quadros()
+			var aviso = tela.efeitos.avisos[0]
+			_conferir(aviso.texto == ("BLOCK" if tipo == Carta.Tipo.BLOQUEIO else "REVERSE") and aviso.carta == ataque and aviso.resposta == resposta, codigo + ": o aviso mostra as duas cartas")
+			_conferir(not (aviso.frase + aviso.fim).contains("{") and not (aviso.frase + aviso.fim).contains("REACAO"), codigo + ": a frase está completa: " + aviso.frase)
+			_conferir(aviso._meia * 2 < tela.size.x - 40, codigo + ": o aviso cabe na tela")
+			if codigo == "pt":
+				_conferir(aviso.frase == "Bia usou %s no seu 7 vermelho" % resposta.nome(), "diz quem respondeu e a qual carta: " + aviso.frase)
+				_conferir(aviso.fim == ("O efeito foi cancelado: nada acontece." if tipo == Carta.Tipo.BLOQUEIO else "O efeito volta para você."), "diz o que aconteceu com o efeito: " + aviso.fim)
+			_conferir(tela._em_descanso() and tela.cena >= tela.Ritmo.REACAO, "a próxima jogada espera o aviso")
+			if tipo == Carta.Tipo.INVERTER:
+				_conferir(tela.efeitos.avisos.size() == 2 and tela.efeitos.avisos[1].espera >= aviso.espera + tela.Ritmo.REACAO, "o dado só rola depois do aviso")
+				_conferir(is_equal_approx(tela.barras_voce.valores[0], 1.0), "a vida ainda não desceu")
+	TranslationServer.set_locale("pt")
+	# O Block de quem atacou cancela o Reverse: o efeito volta para o primeiro alvo.
+	var ataque := _num(0, 7)
+	var bloqueio := Carta.new(1, Carta.Tipo.BLOQUEIO)
+	var inverter := Carta.new(3, Carta.Tipo.INVERTER)
+	await _preparar_critical([ataque, bloqueio, _num(2, 2), _num(2, 3)])
+	tela.regras.maos[1] = [inverter, _num(1, 1), _num(1, 2)]
+	tela.regras.energia = [40, 40]
+	tela._jogar_com_efeito(ataque, -1, 1, false)
+	tela.regras.responder(inverter)
+	tela._seguir()
+	await _quadros()
+	_conferir(tela.camada != null, "quem atacou pode bloquear o Reverse")
+	tela.livre_em = 0
+	tela._responder(bloqueio)
+	await _quadros()
+	var ultimo = tela.efeitos.avisos[0]
+	_conferir(ultimo.frase == "Você usou Bloqueio azul no Inverter amarelo de Bia" and ultimo.fim == "O efeito volta para Bia.", "o Block no Reverse conta tudo: %s %s" % [ultimo.frase, ultimo.fim])
+	# A última carta como resposta vence: o aviso aparece antes da janela final, e o efeito não acontece.
+	var ultima := Carta.new(3, Carta.Tipo.INVERTER)
+	ataque = _num(0, 7)
+	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
+	tela.regras.maos[1] = [ultima]
+	tela.regras.energia[1] = 40
+	tela._jogar_com_efeito(ataque, -1, 1, false)
+	tela.regras.responder(ultima)
+	tela._seguir()
+	await _quadros()
+	_conferir(tela.regras.vencedor == 1 and tela.efeitos.avisos[0].fim == "O efeito foi cancelado: nada acontece." and tela.camada == null, "a última carta como resposta não promete um dano que não vem")
 
 
 func _testar_fim_critical() -> void:

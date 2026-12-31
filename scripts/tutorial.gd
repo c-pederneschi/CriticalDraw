@@ -197,8 +197,10 @@ func marcar(eventos: Array, chegada: float, resultado: float) -> Array:
 				quando = chegada + Ritmo.ENTRAR + Ritmo.DADO * 0.3
 			elif resultado > 0:
 				quando = resultado + Ritmo.BARRA + 0.1
+			elif evento[-1] is Dictionary:
+				quando = chegada + Ritmo.ENTRAR + 0.9  # a resposta já marcou a carta que atacou
 			var dados := {}
-			if evento.size() > 3:
+			if evento.size() > 3 and evento[3] is int:
 				dados = {"dado": evento[3], "carta": evento[2], "total": evento[2] + evento[3]}
 			marcadas.append([quando, i, dados])
 			vistas.append(i)

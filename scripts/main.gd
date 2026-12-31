@@ -44,6 +44,7 @@ var teclado := false  # mostra a seleção só para quem usa o teclado
 var comprando := false  # o jogo está comprando por você
 var barras_antes: Array = []  # as três barras de cada jogador na última vez que a tela mudou
 var dado_rolou := false  # a janela final espera o resultado
+var reacao_em := 0.0  # quando aparece o aviso de uma resposta; o que ela causou vem depois
 var chegada := 0.0  # segundos até a carta jogada chegar à mesa; os avisos vêm depois
 var recebeu := false  # a energia da vez acabou de entrar: a próxima espera é curta
 var cena := 0.0  # segundos até tudo ser mostrado; a próxima jogada espera
@@ -260,7 +261,7 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 	regras.alvo_livre = escolhas.get("alvo_livre", true)
 	regras.ajuste_custo = clampi(escolhas.get("ajuste_custo", 0), -Numeros.AJUSTE_MAXIMO, Numeros.AJUSTE_MAXIMO)
 	regras.aconteceu.connect(func(texto): historico.append(texto))
-	regras.destaque.connect(func(nome, jogador, total): eventos.append([nome, jogador, total]))
+	regras.destaque.connect(func(nome, jogador, total): eventos.append(_anotar(nome, jogador, total)))
 	regras.rolou.connect(func(d20, bonus, tipo, jogador): eventos.append([tipo, jogador, bonus, d20]))
 	if rede.ligada:
 		adversarios = rede.pessoas.size() - 1  # as mesas também ocupam lugares
@@ -268,8 +269,22 @@ func _preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dicti
 		presentes = _ver_presentes()
 		regras.nomes = Visao.nomes(presentes, 0, rede.apelidos(), regras.mesas)
 		regras.contou.connect(func(chave, jogador, dados): relatos.append([chave, jogador, dados]))
-		regras.destaque.connect(func(nome, jogador, total): noticias.append([nome, jogador, total]))
+		regras.destaque.connect(func(nome, jogador, total): noticias.append(_anotar(nome, jogador, total)))
 		regras.rolou.connect(func(d20, bonus, tipo, jogador): noticias.append([tipo, jogador, bonus, d20]))
+
+
+## O aviso de uma jogada. Block e Reverse como resposta levam junto as duas cartas, quem atacou e para quem o efeito vai.
+func _anotar(nome: String, jogador: int, total: int) -> Array:
+	if not nome in ["BLOCK", "REVERSE"] or total != 1:
+		return [nome, jogador, total]
+	var p := regras.pendente
+	# A resposta acabou de entrar embaixo da carta da mesa. O Reverse que um Block cancela está logo antes dela.
+	var dados := {"resposta": regras.descarte[-2], "carta": p.carta, "autor": regras.vez, "alvo": regras.vez if nome == "REVERSE" else -1}
+	if p.devolvido:
+		dados.merge({"carta": regras.descarte[-3], "autor": p.primeiro, "alvo": p.primeiro}, true)
+	if regras.maos[jogador].is_empty():
+		dados.alvo = -1  # era a última carta: a partida acaba e o efeito não acontece
+	return [nome, jogador, total, dados]
 
 
 func _limpar_partida() -> void:
@@ -540,7 +555,7 @@ func _entrar_na_sala(texto: String) -> void:
 		rede.entrar(codigo)
 
 
-## Quem abriu o jogo pelo link ou pelo QR Code vai direto para a sala. Se já tinha um lugar nela, volta para ele.
+## Quem abriu o jogo pelo link, ou leu o QR Code aqui dentro, vai direto para a sala. Se já tinha um lugar nela, volta para ele.
 func _entrar_pelo_link(texto: String) -> void:
 	if texto == "":
 		return
@@ -728,6 +743,10 @@ func _receber_visao(visao: Dictionary) -> void:
 		if relato[2].has("carta"):
 			relato[2].carta = Visao.abrir(relato[2].carta, cartas_vistas)
 		historico.append(regras.narrar(relato[0], relato[1], relato[2]))
+	for evento in visao.eventos:
+		if evento[-1] is Dictionary:
+			for qual in ["carta", "resposta"]:
+				evento[-1][qual] = Visao.abrir(evento[-1][qual], cartas_vistas)
 	eventos.append_array(visao.eventos)
 	comprando = _minha_vez() and regras.comprada == null and regras.cartas_jogaveis().is_empty()
 	if comprando:
@@ -773,6 +792,10 @@ func _mostrar_eventos() -> void:
 	if eventos.any(func(e): return e[0] != "vez"):
 		var lido := _espera_do_dado() + Ritmo.LER_DADO if _espera_do_dado() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
 		cena = maxf(cena, lido + Ritmo.SAIR)
+	if eventos.any(_eh_reacao):
+		cena = maxf(cena, reacao_em + Ritmo.REACAO)
+		dado_rolou = true  # a janela final também espera
+		livre_em = maxi(livre_em, Time.get_ticks_msec() + int(cena * 1000))  # a próxima jogada não apaga o aviso antes de todos lerem
 	for evento in eventos:
 		var nome: String = evento[0]
 		var jogador: int = evento[1]
@@ -783,6 +806,9 @@ func _mostrar_eventos() -> void:
 			continue
 		if CORES_DO_DADO.has(nome):
 			_mostrar_dado(evento)
+			continue
+		if _eh_reacao(evento):
+			_mostrar_reacao(evento)
 			continue
 		var resposta: bool = nome in ["BLOCK", "REVERSE"] and evento[2] == 1
 		match nome:
@@ -814,6 +840,19 @@ func _mostrar_eventos() -> void:
 		var titulo := "+%d" % evento[2] if nome == "+2" else nome  # em uma pilha, o total: +4, +6...
 		efeitos.avisar(titulo, detalhe, cor, 0, _espera_do_dado() if nome == "KO" else chegada)
 	eventos.clear()
+
+
+func _eh_reacao(evento: Array) -> bool:
+	return evento[0] in ["BLOCK", "REVERSE"] and evento[-1] is Dictionary
+
+
+## Alguém respondeu a um efeito: mostra as duas cartas, quem respondeu a quem e o que aconteceu com o efeito.
+func _mostrar_reacao(evento: Array) -> void:
+	var dados: Dictionary = evento[-1]
+	var chave := "REACAO" if dados.autor != HUMANO else "REACAO_NO_SEU"
+	var frase := _frase(chave, evento[1], {"resposta": dados.resposta.nome(), "carta": dados.carta.nome(), "autor": regras.nomes[dados.autor]})
+	var fim := Idiomas.texto("REACAO_CANCELOU") if dados.alvo < 0 else _frase("REACAO_VOLTA", dados.alvo)
+	efeitos.reagir(evento[0], frase, fim, dados.carta, dados.resposta, reacao_em)
 
 
 func _sacudir(jogador: int, espera: float) -> void:
@@ -899,6 +938,10 @@ func _atualizar() -> void:
 	botao_passar.text = Idiomas.texto("COMPRAR_TOTAL", {"total": regras.acumulado}) if regras.acumulado > 0 else Idiomas.texto("PASSAR")
 	chegada = Ritmo.JOGAR if ultima_mostrada != null and ultima_mostrada != regras.topo() else 0.0
 	cena = chegada
+	reacao_em = chegada
+	# Primeiro a reação inteira; só depois o dado, as barras e os outros avisos.
+	if eventos.any(_eh_reacao) and eventos.any(func(e): return e[0] != "vez" and not _eh_reacao(e)):
+		chegada += Ritmo.REACAO
 	var mudou_vez := vez_mostrada != regras.vez
 	_mostrar_adversarios(mudou_vez)
 	_mostrar_mesa(origem)
@@ -1239,6 +1282,7 @@ func _abrir_menu(manter_sala := false) -> void:
 	camada.virar_mesa.connect(rede.virar_mesa)
 	camada.voltar_partida.connect(_voltar_para_a_partida)
 	camada.entrar_na_sala.connect(_entrar_na_sala)
+	camada.leu_convite.connect(_entrar_pelo_link)
 	camada.sair_da_sala.connect(rede.sair)
 	camada.mostrou.connect(_por_tela_cheia)
 	add_child(camada)

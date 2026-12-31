@@ -4,6 +4,8 @@ extends Control
 const Desenho := preload("res://scripts/desenho.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const Numeros := preload("res://scripts/numeros.gd")
+const Carta := preload("res://scripts/carta.gd")
+const CartaVisual := preload("res://scripts/carta_visual.gd")
 const LINHA := 112.0  # distância entre avisos que aparecem juntos
 
 var meio := 285.0  # altura dos avisos no meio da mesa
@@ -191,6 +193,90 @@ class Faixa extends Control:
 			draw_string(fonte, Vector2(38 - largura / 2, 38), detalhe, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Desenho.OSSO, abertura))
 
 
+## Block ou Reverse como resposta. À esquerda, a carta que atacou, com um X ou uma seta de volta; à direita, a que respondeu.
+class Reacao extends Control:
+	const ALTO := 158.0
+	const CARTA := 0.8  # tamanho das cartas
+	const MAIOR := 700.0  # largura do texto; com nomes longos, a letra diminui
+
+	var texto := ""
+	var frase := ""
+	var fim := ""
+	var carta: Carta
+	var resposta: Carta
+	var espera := 0.0
+	var selo := Control.new()
+	var movimento: Tween = null
+	var _meia := 0.0
+	var _letra := 22
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fonte := get_theme_default_font()
+		var medir := func(letra: int) -> float:
+			return maxf(fonte.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x, fonte.get_string_size(fim, HORIZONTAL_ALIGNMENT_LEFT, -1, letra + 4).x)
+		while _letra > 14 and medir.call(_letra) > MAIOR:
+			_letra -= 1
+		var do_texto := maxf(medir.call(_letra), Desenho.largura_talhada(texto, 46))
+		_meia = do_texto / 2 + 24 + CartaVisual.TAMANHO.x * CARTA + 18
+		var atacou := _por_carta(carta, -1)
+		var respondeu := _por_carta(resposta, 1)
+		selo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		selo.position = Vector2(-_meia + 18 + CartaVisual.TAMANHO.x * CARTA / 2, 0)
+		selo.modulate.a = 0
+		selo.draw.connect(_desenhar_selo)
+		add_child(selo)
+		modulate.a = 0
+		scale = Vector2(0.75, 0.75)
+		movimento = create_tween()
+		movimento.tween_interval(espera)
+		movimento.tween_property(self, "scale", Vector2.ONE, Ritmo.ENTRAR).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		movimento.parallel().tween_property(self, "modulate:a", 1.0, Ritmo.ENTRAR)
+		# A resposta cresce, e só então marca a carta que atacou.
+		movimento.tween_property(respondeu, "scale", Vector2.ONE * CARTA, 0.4).from(Vector2.ONE * CARTA * 1.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		movimento.tween_property(selo, "modulate:a", 1.0, 0.12)
+		movimento.parallel().tween_property(selo, "scale", Vector2.ONE, 0.25).from(Vector2(1.8, 1.8)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		movimento.parallel().tween_property(atacou, "modulate", Color(0.6, 0.6, 0.6), 0.25)
+		movimento.tween_interval(Ritmo.REACAO - Ritmo.ENTRAR - 0.65 - Ritmo.SAIR)
+		movimento.tween_property(self, "modulate:a", 0.0, Ritmo.SAIR)
+		movimento.tween_callback(queue_free)
+
+	func sair() -> void:
+		movimento.kill()
+		movimento = create_tween()
+		movimento.tween_property(self, "modulate:a", 0.0, 0.15)
+		movimento.tween_callback(queue_free)
+
+	func _por_carta(qual: Carta, lado: int) -> CartaVisual:
+		var visual := CartaVisual.new()
+		visual.configurar(qual)
+		visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visual.focus_mode = Control.FOCUS_NONE
+		visual.scale = Vector2.ONE * CARTA
+		visual.position = Vector2(lado * (_meia - 18 - CartaVisual.TAMANHO.x * CARTA / 2), 0) - CartaVisual.TAMANHO / 2
+		add_child(visual)
+		return visual
+
+	func _draw() -> void:
+		var fonte := get_theme_default_font()
+		var area := Rect2(-_meia, -ALTO / 2, _meia * 2, ALTO)
+		draw_style_box(Desenho.placa(Color(Desenho.NOITE, 0.96), 18, Desenho.LUZ, 5), area)
+		Desenho.talhado(self, texto, Vector2(0, -41), 46, Desenho.OSSO, 7.5)
+		for linha in [[frase, 18, _letra, Desenho.OSSO], [fim, 54, _letra + 4, Desenho.LUZ]]:
+			var largura := fonte.get_string_size(linha[0], HORIZONTAL_ALIGNMENT_LEFT, -1, linha[2]).x
+			draw_string(fonte, Vector2(-largura / 2, linha[1]), linha[0], HORIZONTAL_ALIGNMENT_LEFT, -1, linha[2], linha[3])
+
+	func _desenhar_selo() -> void:
+		selo.draw_circle(Vector2.ZERO, 36, Desenho.NOITE)
+		selo.draw_circle(Vector2.ZERO, 31, Desenho.CORES[0])
+		if texto == "BLOCK":
+			for lado in [-1, 1]:
+				selo.draw_line(Vector2(-14 * lado, -14), Vector2(14 * lado, 14), Desenho.OSSO, 8, true)
+		else:  # a seta que faz a volta
+			selo.draw_polyline(PackedVector2Array([Vector2(-12, 12), Vector2(6, 12), Vector2(14, 4), Vector2(14, -2), Vector2(6, -10), Vector2(-4, -10)]), Desenho.OSSO, 7, true)
+			Desenho.poligono(selo, PackedVector2Array([Vector2(-20, -10), Vector2(-3, -23), Vector2(-3, 3)]), Desenho.OSSO)
+
+
 ## Contorno do dado que cresce e some quando a carta bate na mesa.
 class Onda extends Control:
 	var cor := Color.WHITE
@@ -227,6 +313,13 @@ func avisar(texto: String, detalhe: String, cor: Color, dado := 0, espera := 0.0
 		_lancar.call_deferred()
 
 
+## O aviso de uma resposta fica sozinho no meio. Os outros da mesma cena vêm depois dele, no mesmo lugar.
+func reagir(texto: String, frase: String, fim: String, carta: Carta, resposta: Carta, espera: float) -> void:
+	esperando.append([texto, frase, fim, carta, resposta, espera])
+	if esperando.size() == 1:
+		_lancar.call_deferred()
+
+
 func _lancar() -> void:
 	if esperando.is_empty():
 		return
@@ -234,6 +327,18 @@ func _lancar() -> void:
 		if is_instance_valid(velho):
 			velho.sair()
 	avisos = []
+	for pedido in esperando.filter(func(e): return e[3] is Carta):
+		var reacao := Reacao.new()
+		reacao.texto = pedido[0]
+		reacao.frase = pedido[1]
+		reacao.fim = pedido[2]
+		reacao.carta = pedido[3]
+		reacao.resposta = pedido[4]
+		reacao.espera = pedido[5]
+		reacao.position = Vector2(size.x / 2, meio)
+		add_child(reacao)
+		avisos.append(reacao)
+	esperando = esperando.filter(func(e): return not e[3] is Carta)
 	for i in esperando.size():
 		var faixa := Faixa.new()
 		faixa.texto = esperando[i][0]

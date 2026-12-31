@@ -169,5 +169,11 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir(g.lotado,'uma pessoa só não ocupa todas as salas');
 		conferir(!j.fechada&&s.exitCode===null,'o servidor continua de pé');
 	}
+	{ // o leitor de QR Code só aceita o que é de uma sala
+		const window={};new Function('window','navigator',fs.readFileSync(path.join(__dirname,'..','leitor','leitor.js'),'utf8'))(window,{maxTouchPoints:0});
+		const casos={'https://criticaldraw.onrender.com/?sala=2DR5':'2DR5',' ab23 ':'AB23','https://example.com/':'','https://x.y/?sala=AB2':'','https://x.y/?sala=AB10':'','javascript:alert(1)':'','':''};
+		for(const [lido,certo] of Object.entries(casos))conferir(window.codigoDoQR(lido)===certo,'QR Code lido: '+lido);
+		conferir(!window.temLeitorQR(),'sem toque ou câmera, o leitor não aparece');
+	}
 	console.log(`SERVIDOR: ${certos} certos, ${falhas} falhas`);s.kill();fs.rmSync(PASTA,{recursive:true,force:true});fs.rmSync(PASTA+'.json',{force:true});process.exit(falhas?1:0);
 })();

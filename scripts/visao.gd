@@ -53,7 +53,11 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 			if dados.has("alvo"):
 				dados.alvo = visto.call(dados.alvo)
 			return [r[0], visto.call(r[1]), dados]),
-		"eventos": eventos.map(func(e): return [e[0], visto.call(e[1])] + e.slice(2)),
+		"eventos": eventos.map(func(e):
+			var evento: Array = [e[0], visto.call(e[1])] + e.slice(2)
+			if e[-1] is Dictionary:  # uma resposta: diz também quem atacou e com quais cartas
+				evento[-1] = {"carta": guardar(e[-1].carta), "resposta": guardar(e[-1].resposta), "autor": visto.call(e[-1].autor), "alvo": visto.call(e[-1].alvo)}
+			return evento),
 	}
 
 

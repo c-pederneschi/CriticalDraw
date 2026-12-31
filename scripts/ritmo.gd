@@ -9,6 +9,7 @@ const ARRUMAR := 0.35  # a mão se ajeita depois de uma jogada
 const ENTRAR := 0.25  # o aviso aparece
 const LER := 1.2  # o aviso fica parado
 const SAIR := 0.3  # o aviso some
+const REACAO := 3.4  # Block ou Reverse como resposta: tempo para ver as cartas e ler o que aconteceu
 const DADO := 1.0  # o D20 rola
 const VIRADA := 0.3  # no 20 e no 1: o número aparece, e só depois o dado se transforma
 const LER_DADO := 1.5  # o resultado do D20 fica parado
