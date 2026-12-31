@@ -7,6 +7,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),{spawnSync}=require
 const [,,modelo,saida]=process.argv;
 if(!modelo||!saida)throw 'uso: node testes/gerar.js Windows build/CriticalDraw.exe';
 const proj=path.join(__dirname,'..');
+const VERSAO=fs.readFileSync(path.join(proj,'project.godot'),'utf8').match(/^config\/version="(.+)"/m)[1];
 const CONTATO=''; // o e-mail público da página de privacidade. Vazio: a página avisa que ele vem depois
 const godot=process.env.GODOT||path.join(os.homedir(),'Godot','Godot_v4.8-stable_win64_console.exe');
 if(!fs.existsSync(godot))throw 'Godot não encontrado em '+godot;
@@ -24,7 +25,9 @@ try{
 		const achados=[...fs.readFileSync(path.join(proj,'idiomas',f),'utf8').matchAll(/"PAGINA_(\w+)": ("(?:[^"\\]|\\.)*")/g)];
 		const fonte=fs.readFileSync(path.join(proj,'idiomas',f),'utf8');
 		paginas[f.slice(0,-3).replace('_','-')]={nome:fonte.match(/const NOME\s*:?=\s*"(.*?)"/)[1],...Object.fromEntries([...fonte.matchAll(/"PRIVACIDADE_(\w+)": ("(?:[^"\\]|\\.)*")/g)].map(a=>[a[1],JSON.parse(a[2])]))};
-		textos[f.slice(0,-3).replace('_','-')]=Object.fromEntries(achados.map(a=>[a[1],JSON.parse(a[2])]));
+		const l=f.slice(0,-3).replace('_','-'),sobre=fonte.match(/^\t"SOBRE": ("(?:[^"\\]|\\.)*")/m);
+		textos[l]=Object.fromEntries(achados.map(a=>[a[1],JSON.parse(a[2])]));
+		if(sobre)textos[l].SOBRE=JSON.parse(sobre[1]).replace('{versao}',VERSAO); // a marca e a versão
 	}
 	const pagina=path.join(copia,'pagina.html');
 	fs.writeFileSync(pagina,fs.readFileSync(pagina,'utf8').replace('/*TEXTOS*/{}',()=>JSON.stringify(textos)));
@@ -42,7 +45,7 @@ try{
 		const contato=CONTATO.includes('@')?`<a href="mailto:${CONTATO}">${CONTATO}</a>`:CONTATO;
 		const artigos=linguas.filter(l=>paginas[l].TITULO).map(l=>{
 			const t=paginas[l];
-			return `<article id="${l}" lang="${l}">\n<h1>${limpo(t.TITULO)}</h1>\n<p>${limpo(t.DATA)}</p>\n<p>${limpo(t.RESUMO)}</p>\n`+Object.keys(t).filter(c=>c+'_TEXTO' in t).map(c=>`<h2>${limpo(t[c])}</h2>\n<p>${limpo(t[c+'_TEXTO']).replace('{contato}',()=>contato||limpo(t.SEM_CONTATO))}</p>`).join('\n')+'\n</article>';
+			return `<article id="${l}" lang="${l}">\n<h1>${limpo(t.TITULO)}</h1>\n<p>${limpo(t.DATA)}</p>\n<p>${limpo(t.RESUMO)}</p>\n`+Object.keys(t).filter(c=>c+'_TEXTO' in t).map(c=>`<h2>${limpo(t[c])}</h2>\n<p>${limpo(t[c+'_TEXTO']).replace('{contato}',()=>contato||limpo(t.SEM_CONTATO))}</p>`).join('\n')+`\n<p class="sobre">${limpo((textos[l].SOBRE||textos.pt.SOBRE))}</p>\n</article>`;
 		}).join('\n');
 		const elos=linguas.filter(l=>paginas[l].TITULO).map(l=>`<a href="#${l}" hreflang="${l}" lang="${l}">${limpo(paginas[l].nome)}</a>`).join('');
 		fs.writeFileSync(path.join(path.dirname(saida),'privacidade.html'),fs.readFileSync(path.join(proj,'privacidade.html'),'utf8').replace('<!--IDIOMAS-->',()=>elos).replace('<!--TEXTOS-->',()=>artigos));

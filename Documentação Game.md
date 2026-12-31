@@ -432,6 +432,18 @@ No celular, também dá para ler o QR Code sem sair do jogo: a página "Entrar e
 
 **Falta:** testar com celulares de verdade, e fazer o leitor para o aplicativo de Android quando ele existir.
 
+### Marca e versão ✅
+
+O canto de baixo do menu, a tela de carregamento do navegador e a página de privacidade mostram "JakeDev™ 2026" e o número da versão.
+
+| Parte do número | Quando sobe | Exemplo |
+| :--- | :--- | :--- |
+| Primeira | No lançamento na Steam, que será a 1.0.0 | 0.14.1 → 1.0.0 |
+| Do meio | Quando entra uma novidade | 0.14.1 → 0.15.0 |
+| Última | Quando é só ajuste ou correção | 0.14.1 → 0.14.2 |
+
+A lista de todas as versões está em `VERSOES.md`.
+
 ### Arte desenhada à mão 💡
 
 No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em código: cartas, dados, avisos e mesa. Os menus devem continuar como estão. Os modelos e o guia ficam em `desenhos/`.

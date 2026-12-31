@@ -94,6 +94,7 @@ var botoes_modo_sala := {}
 var botoes_ajuste := {}
 var opcoes_critical_sala := VBoxContainer.new()
 var enfeite := Control.new()
+var sobre := Label.new()  # a marca e a versão, no canto de baixo
 var dado := Arte.new("dado", Vector2(330, 330))
 var cartas: Array = []
 var modo_escolhido: Label
@@ -131,6 +132,7 @@ func _init() -> void:
 func _ready() -> void:
 	_carregar_som()
 	_criar_enfeite()
+	_criar_sobre()
 	_criar_inicio()
 	_criar_jogadores()
 	_criar_multijogador()
@@ -174,7 +176,9 @@ func _mostrar(nome: String) -> void:
 	for chave in telas:
 		telas[chave].visible = chave == nome
 	botao_conta.visible = nome == "inicio"
+	_escrever_sobre()
 	enfeite.visible = not nome.begins_with("ajuda") and not nome in ["sala", "convite", "entrar"]
+	sobre.visible = enfeite.visible
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
 	get_meta("primeiro").grab_focus(not teclado)
@@ -1091,6 +1095,7 @@ func _criar_configuracoes() -> void:
 func _escolher_idioma(codigo: String) -> void:
 	Idiomas.escolher(codigo)
 	_marcar_idioma()
+	_escrever_sobre()
 
 
 ## O idioma atual fica dourado.
@@ -1197,6 +1202,21 @@ func _explicar(lado: Control, carta: Carta, texto: String) -> void:
 
 
 # --- Enfeite: cartas saindo de trás do d20 ---
+
+func _criar_sobre() -> void:
+	sobre.add_theme_font_size_override("font_size", 20)
+	sobre.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+	sobre.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	sobre.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 18)
+	sobre.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	sobre.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(sobre)
+
+
+## O número da versão fica só em project.godot.
+func _escrever_sobre() -> void:
+	sobre.text = Idiomas.texto("SOBRE", {"versao": ProjectSettings.get_setting("application/config/version")})
+
 
 func _criar_enfeite() -> void:
 	enfeite.set_anchors_preset(Control.PRESET_CENTER)

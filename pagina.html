@@ -33,6 +33,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 #titulo path { fill: none; stroke-width: 15; stroke-linejoin: miter; }
 #barra { width: min(60vw, 300px); height: 6px; background: #0e1c21; }
 #barra div { height: 100%; background: #d9b26a; transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out; }
+#sobre { position: absolute; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); left: 0; margin: 0; text-align: center; color: #b1c1bf; font: 14px/1.4 "Noto Sans", "Droid Sans", Arial, sans-serif; }
 #aviso {
 	max-width: min(80vw, 460px); padding: 18px 22px; box-sizing: border-box; text-align: center;
 	color: #f3e8cf; background: #0e1c21; border: 2px solid #d9b26a;
@@ -90,6 +91,7 @@ $GODOT_HEAD_INCLUDE
 	</svg>
 	<div id="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div></div></div>
 	<div id="aviso" role="alert" hidden><span></span><button hidden></button></div>
+	<p id="sobre"></p>
 </div>
 <script src="leitor.js"></script>
 <script src="$GODOT_URL"></script>
@@ -108,6 +110,7 @@ $GODOT_HEAD_INCLUDE
 	let acabou = false;
 	document.documentElement.lang = codigo;
 	barra.setAttribute('aria-label', texto.CARREGANDO || '');
+	document.getElementById('sobre').textContent = texto.SOBRE || '';
 
 	// O número no dado, com as mesmas letras talhadas do jogo.
 	function escrever(numero) {

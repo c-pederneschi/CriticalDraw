@@ -10,6 +10,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 - `Documentação Game.md`: documento oficial do jogo, com o que está decidido, provisório, proposto e em aberto. É a referência principal.
 - `README.md`: notas sobre como estruturar um GDD de jogo de cartas.
+- `VERSOES.md`: a regra da numeração e a lista de todas as versões do jogo.
 - `TAREFAS.md`: tarefas aprovadas pelo autor, feitas e a fazer.
 - `scripts/regras.gd`: regras da partida, sem nada visual. Os efeitos especiais do Critical ficam no fim do arquivo.
 - `scripts/numeros.gd`: números do Critical (vida, energia, custo). Mude aqui para balancear.
@@ -27,7 +28,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/retratos.gd` e `scripts/brilho.gd`: deixam as cartas leves no celular. Cada carta é pintada uma vez só, em uma folha; o brilho azul é animado pela placa de vídeo. Não volte a desenhar isso a cada quadro.
 - `pagina.html`: a página do navegador, com a tela de carregamento. Ela só sai quando `scripts/main.gd` avisa que as cartas estão prontas. Os textos são as chaves `PAGINA_` de `idiomas/`, colocadas por `testes/gerar.js`.
 - `abertura.png`: imagem que aparece enquanto o programa de Windows abre.
-- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela e sem `DATABASE_URL`, as contas ficam desligadas, como hoje na internet. O botão da conta fica cinza, com "em breve", enquanto `em_breve` for `true` em `scripts/conta.gd`.
+- `scripts/conta.gd` e `servidor/contas.js`: a conta opcional, com chave única. Para testar aqui, ligue o servidor com a variável `CONTAS=build/contas.json`. Sem ela e sem `DATABASE_URL`, as contas ficam desligadas. Na internet, o servidor já está ligado ao Neon. O botão da conta fica cinza, com "em breve", enquanto `em_breve` for `true` em `scripts/conta.gd`.
 - `servidor/banco.js`: guarda as contas em um Postgres, como o Neon, quando existe a variável `DATABASE_URL`. Precisa de `npm install --prefix servidor`. O endereço tem a senha: fica só no painel do Render e em `servidor/.env`, que não vai para o repositório. Nunca leia nem mostre esse arquivo.
 - `privacidade.html`: a página de privacidade, em `/privacidade.html`. Os textos são as chaves `PRIVACIDADE_` de `idiomas/`, colocadas por `testes/gerar.js`, junto com o contato público (`CONTATO`, vazio por enquanto: o autor vai criar um e-mail). Se mudar o que o jogo guarda, mude antes esta página e a data dela.
 - `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
@@ -96,6 +97,8 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
 - Só pode criar conta quem confirma ter 18 anos ou mais. Convidados jogam com qualquer idade. A idade não é guardada.
 - Publicação: a página do jogo e as salas ficam juntas no Render, ligado ao repositório do GitHub, na branch `claude`. Não usar a Vercel.
+- O menu, a tela de carregamento e a página de privacidade mostram "JakeDev™ 2026" e a versão do jogo.
+- Numeração da versão em três partes: a primeira fica em 0 até o lançamento na Steam, que será a 1.0.0; a do meio sobe com novidades; a última, com ajustes e correções.
 - Engine: Godot 4 desde o início. Plataformas planejadas: Android e computador, com lançamento na Steam.
 - Começar pelo UNO comum e adicionar as novas funções depois.
 
@@ -105,7 +108,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; são precisas pelo menos 2 pessoas; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
 - Mesa: até 4 por sala, em lugares extras, fora dos 2 a 8 jogadores; também marca "Pronto"; mesa e 1 pessoa já bastam para começar; não dá para mudar depois de "Pronto"; só com mesas a partida não começa; se quem criou a sala é uma mesa e sai, a sala fecha.
 - Contra o computador, continuam de 1 a 3 adversários.
-- Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco será o Neon.
+- Conta: nome único de 3 a 12 letras ou números, sem diferença de acento ou maiúscula; chave de 16 letras e números, que não dá para recuperar; excluir apaga tudo e libera o nome; na internet, o banco é o Neon.
 - No dado do começo da vez, 20 e 1 são números comuns, sem Sucesso nem Falha.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de energia e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
 - Tutoriais: partidas curtas contra a Bia, com 6 lições no Clássico e 5 no Critical; só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece o tutorial sozinho.
@@ -131,5 +134,6 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Efeito de carta: uma frase direta, de até cerca de 12 palavras.
 - Prefira a regra mais simples que possa ser testada em papel.
 - Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break e KO dos avisos também têm chave (`AVISO_`), mas são iguais em todos os idiomas. Sucesso e Falha são traduzidas. Depois de mexer em qualquer texto, rode `node testes/teste_textos.js`: ele acusa chave que falta e texto solto no código.
+- Atualize a versão sozinho, sem perguntar, em todo envio que muda o jogo: novidade sobe o número do meio e zera o último (0.14.1 vira 0.15.0); ajuste ou correção sobe o último (0.14.1 vira 0.14.2). Só documentação, testes ou ferramentas não mudam o número. A 1.0.0 só com o autor pedindo. Mude `config/version` em `project.godot`, ponha uma linha no topo da lista de `VERSOES.md`, gere o jogo de novo, rode `node testes/teste_versao.js` antes do commit e diga a versão nova na resposta.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.

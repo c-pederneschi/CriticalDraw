@@ -33,6 +33,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 #titulo path { fill: none; stroke-width: 15; stroke-linejoin: miter; }
 #barra { width: min(60vw, 300px); height: 6px; background: #0e1c21; }
 #barra div { height: 100%; background: #d9b26a; transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out; }
+#sobre { position: absolute; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); left: 0; margin: 0; text-align: center; color: #b1c1bf; font: 14px/1.4 "Noto Sans", "Droid Sans", Arial, sans-serif; }
 #aviso {
 	max-width: min(80vw, 460px); padding: 18px 22px; box-sizing: border-box; text-align: center;
 	color: #f3e8cf; background: #0e1c21; border: 2px solid #d9b26a;
@@ -92,12 +93,13 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	</svg>
 	<div id="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div></div></div>
 	<div id="aviso" role="alert" hidden><span></span><button hidden></button></div>
+	<p id="sobre"></p>
 </div>
 <script src="leitor.js"></script>
 <script src="index.js"></script>
 <script>
 (function () {
-	const TEXTOS = {"en":{"CARREGANDO":"Loading CriticalDraw","ERRO":"The game did not open. Check your internet and try again.","SEM_SUPORTE":"This browser cannot open the game. Update it or try another one, such as Chrome.","TENTAR":"Try again"},"es":{"CARREGANDO":"Cargando CriticalDraw","ERRO":"El juego no se abrió. Revisa tu internet e inténtalo de nuevo.","SEM_SUPORTE":"Este navegador no puede abrir el juego. Actualízalo o usa otro, como Chrome.","TENTAR":"Intentar de nuevo"},"pt":{"CARREGANDO":"Carregando o CriticalDraw","ERRO":"O jogo não abriu. Confira a internet e tente de novo.","SEM_SUPORTE":"Este navegador não consegue abrir o jogo. Atualize-o ou use outro, como o Chrome.","TENTAR":"Tentar de novo"}};
+	const TEXTOS = {"en":{"CARREGANDO":"Loading CriticalDraw","ERRO":"The game did not open. Check your internet and try again.","SEM_SUPORTE":"This browser cannot open the game. Update it or try another one, such as Chrome.","TENTAR":"Try again","SOBRE":"JakeDev™ 2026  ·  Version 0.14.1"},"es":{"CARREGANDO":"Cargando CriticalDraw","ERRO":"El juego no se abrió. Revisa tu internet e inténtalo de nuevo.","SEM_SUPORTE":"Este navegador no puede abrir el juego. Actualízalo o usa otro, como Chrome.","TENTAR":"Intentar de nuevo","SOBRE":"JakeDev™ 2026  ·  Versión 0.14.1"},"pt":{"CARREGANDO":"Carregando o CriticalDraw","ERRO":"O jogo não abriu. Confira a internet e tente de novo.","SEM_SUPORTE":"Este navegador não consegue abrir o jogo. Atualize-o ou use outro, como o Chrome.","TENTAR":"Tentar de novo","SOBRE":"JakeDev™ 2026  ·  Versão 0.14.1"}};
 	const NUMEROS = {"0":[[0.3,0,0.7,0,1,0.2,1,0.8,0.7,1,0.3,1,0,0.8,0,0.2,0.3,0]],"1":[[0.1,0.25,0.55,0,0.55,1],[0.1,1,1,1]],"2":[[0,0.22,0.3,0,0.72,0,1,0.2,1,0.4,0,1,1,1]],"3":[[0,0,1,0,0.45,0.4,0.75,0.42,1,0.6,1,0.8,0.7,1,0.28,1,0,0.82]],"4":[[0.75,1,0.75,0,0,0.7,1.05,0.7]],"5":[[0.95,0,0.08,0,0.05,0.45,0.7,0.42,1,0.6,1,0.8,0.7,1,0.25,1,0,0.85]],"6":[[0.85,0,0.42,0,0,0.35,0,0.8,0.3,1,0.7,1,1,0.8,1,0.62,0.7,0.44,0.3,0.44,0,0.62]],"7":[[0,0,1,0,0.35,1]],"8":[[0.3,0,0.7,0,0.92,0.16,0.92,0.3,0.68,0.46,0.32,0.46,0.08,0.3,0.08,0.16,0.3,0],[0.32,0.46,0.68,0.46,1,0.64,1,0.82,0.7,1,0.3,1,0,0.82,0,0.64,0.32,0.46]],"9":[[0.15,1,0.58,1,1,0.65,1,0.2,0.7,0,0.3,0,0,0.2,0,0.38,0.3,0.56,0.7,0.56,1,0.38]]};
 	const codigo = (navigator.languages || [navigator.language || 'en']).map((c) => c.toLowerCase().split('-')[0]).find((c) => TEXTOS[c]) || 'en';
 	const texto = Object.assign({}, TEXTOS.pt, TEXTOS[codigo]);
@@ -110,6 +112,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	let acabou = false;
 	document.documentElement.lang = codigo;
 	barra.setAttribute('aria-label', texto.CARREGANDO || '');
+	document.getElementById('sobre').textContent = texto.SOBRE || '';
 
 	// O número no dado, com as mesmas letras talhadas do jogo.
 	function escrever(numero) {
@@ -170,7 +173,7 @@ body { background: #1f3a40; overflow: hidden; touch-action: none; }
 	window.addEventListener('unhandledrejection', () => {
 		if (baixando && !acabou) avisar(texto.ERRO, true);
 	});
-	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":324224,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
+	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":320096,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({
 		onProgress(atual, total) {
 			const parte = total > 0 ? Math.min(atual / total, 1) * 0.95 : 0;
 			if (!acabou) mostrar(parte, 1 + Math.floor(parte / 0.95 * 18));

@@ -150,6 +150,7 @@ const TEXTOS := {
 	"DESISTIR_FRASE_SALA": "La computadora juega en tu lugar. No podrás volver.",
 	"DESISTIR_FRASE_DONO": "Creaste la sala: se cierra para todos.",
 	# Menu inicial
+	"SOBRE": "JakeDev™ 2026  ·  Versión {versao}",
 	"MENU_FRASE": "Un juego de cartas de color, número y suerte.",
 	"MENU_JOGAR": "Jugar",
 	"MENU_COMO_JOGAR": "Cómo jugar",

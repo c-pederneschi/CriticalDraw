@@ -40,7 +40,7 @@ for(const [,m] of ler('servidor/servidor.js').matchAll(/recusar\([^;]*?'([A-Z]+)
 for(const m of ['PASSOU','FALHOU'])existe('MENU_REDE_'+m,'servidor.js');
 for(const [,m] of ler('servidor/contas.js').matchAll(/motivo:'([A-Z_]+)'/g))existe('CONTA_'+m,'contas.js');
 for(const [,m] of ler('leitor/leitor.js').matchAll(/textos\.([A-Z]+)/g))existe(m==='VOLTAR'?m:'LEITOR_'+m,'leitor.js');
-for(const [,m] of ler('pagina.html').matchAll(/texto\.([A-Z_]+)/g))existe('PAGINA_'+m,'pagina.html');
+for(const [,m] of ler('pagina.html').matchAll(/texto\.([A-Z_]+)/g))existe(m==='SOBRE'?m:'PAGINA_'+m,'pagina.html');
 // As páginas não podem ter texto escrito nelas.
 for(const f of ['pagina.html','privacidade.html']){
 	const corpo=ler(f).replace(/<(script|style|title)[\s\S]*?<\/\1>/g,'').replace(/<!--[\s\S]*?-->/g,'');

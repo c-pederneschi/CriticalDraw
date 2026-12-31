@@ -551,6 +551,7 @@ func _testar_tamanhos() -> void:
 			await _quadros()
 			var coube: bool = await _ate(func() -> bool: return _fora_do_lugar(nome) == "")
 			_conferir(coube, "%s em %s: %s" % [nome, codigo, _fora_do_lugar(nome)])
+	_conferir(tela.camada.sobre.text.contains(ProjectSettings.get_setting("application/config/version")), "a versão aparece no menu")
 	cheia.free()
 	tela.camada.tem_leitor = tinha
 	tela.conta.nome = ""

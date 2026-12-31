@@ -1,0 +1,39 @@
+# Versões do CriticalDraw
+
+O número tem três partes, como em 0.14.1:
+
+- **Primeira:** fica em 0 durante o desenvolvimento. A 1.0.0 é o lançamento na Steam.
+- **Do meio:** sobe quando entra uma novidade para quem joga. A última volta a 0.
+- **Última:** sobe quando é só ajuste ou correção.
+
+Mudança só de documentação, testes ou ferramentas não muda o número. Vários ajustes no mesmo envio contam como uma versão só. O número fica em `project.godot` (`config/version`), e o jogo e as páginas leem de lá.
+
+As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
+
+| Versão | Data | O que mudou | Commit |
+| :--- | :--- | :--- | :--- |
+| 0.14.1 | 31/12/2026 | Regra de numeração definida e lista de versões | |
+| 0.14.0 | 31/12/2026 | Marca JakeDev™ e versão no menu, no carregamento e na privacidade; servidor ligado ao banco das contas (enviada junto com a 0.14.1) | |
+| 0.13.1 | 31/12/2026 | Todos os textos nos arquivos de idioma | `9285ade` |
+| 0.13.0 | 31/12/2026 | Código e QR Code na mesma página, e troca de câmera | `0f43722` |
+| 0.12.1 | 31/12/2026 | Botão de ler QR Code em Multijogador | `c32bfd7` |
+| 0.12.0 | 31/12/2026 | Aviso das respostas e leitor de QR Code | `f7e5d76` |
+| 0.11.3 | 30/12/2026 | Aviso do +2 com o total da pilha | `a35be93` |
+| 0.11.2 | 30/12/2026 | Tutorial explica as janelas de escolha | `ed32152` |
+| 0.11.1 | 30/12/2026 | Privacidade avisa que o e-mail ainda será criado | `80ed544` |
+| 0.11.0 | 30/12/2026 | Tutorial com pausas e página de privacidade | `95adeec` |
+| 0.10.0 | 30/12/2026 | Tutoriais, QR Code da sala e tela de carregamento | `761d42b` |
+| 0.9.0 | 29/12/2026 | Até 8 jogadores, várias mesas e cartas mais leves | `1163f4f` |
+| 0.8.0 | 29/12/2026 | Conta opcional, ainda desligada | `dd42987` |
+| 0.7.0 | 29/12/2026 | Custo de mana e preços novos | `f50679f` |
+| 0.6.1 | 29/12/2026 | Brilho azul animado | `1460a2b` |
+| 0.6.0 | 29/12/2026 | D20 por vez, Sucesso e Falha | `3745d43` |
+| 0.5.1 | 29/12/2026 | Correção da tela cheia | `5daf53f` |
+| 0.5.0 | 29/12/2026 | Tela cheia no navegador | `296cde6` |
+| 0.4.2 | 29/12/2026 | Windows usa as salas da internet | `0df0489` |
+| 0.4.1 | 29/12/2026 | Jogo publicado na internet | `51e968d` |
+| 0.4.0 | 29/12/2026 | Multijogador com salas | `a1416f3` |
+| 0.3.0 | 29/12/2026 | Modo Critical | `fcba43d` |
+| 0.2.1 | 28/12/2026 | Idiomas novos reconhecidos sozinhos | `9010f86` |
+| 0.2.0 | 28/12/2026 | Menu, modos, idiomas e avisos | `663535b` |
+| 0.1.0 | 28/12/2026 | Primeiro UNO jogável | `af3cec0` |
