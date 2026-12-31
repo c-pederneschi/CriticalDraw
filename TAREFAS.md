@@ -111,6 +111,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 
 - [x] Tutorial interativo do Clássico, na página "Como jogar".
 - [x] Tutorial interativo do Critical, na página "Modo Critical".
+- [x] Página "Tutoriais", com uma aba para cada modo e um tutorial curto para cada assunto.
 - [x] Entrar na sala por link ou QR Code.
 - [x] Ler o QR Code de dentro do jogo, no navegador do celular.
 - [ ] Ler o QR Code com um celular de verdade, pela câmera comum e pelo jogo.

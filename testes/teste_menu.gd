@@ -15,6 +15,7 @@ const CAMINHOS := {
 	"multijogador": ["MENU_JOGAR", "MENU_MULTIJOGADOR"],
 	"entrar": ["MENU_JOGAR", "MENU_MULTIJOGADOR", "MENU_ENTRAR_SALA"],
 	"adversarios": ["MENU_JOGAR", "MENU_UM_JOGADOR", "MENU_CRITICAL"],
+	"tutoriais": ["MENU_TUTORIAIS"],
 	"ajuda": ["MENU_COMO_JOGAR"],
 	"ajuda_critical": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL"],
 	"ajuda_combo": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO"],
@@ -24,6 +25,7 @@ const CAMINHOS := {
 const VOLTAS := {
 	"adversarios": ["modo", "jogadores", "inicio"],
 	"entrar": ["multijogador", "jogadores", "inicio"],
+	"tutoriais": ["inicio"],
 	"ajuda": ["inicio"],
 	"ajuda_critical": ["ajuda", "inicio"],
 	"ajuda_combo": ["ajuda_critical", "ajuda", "inicio"],
@@ -57,6 +59,7 @@ func _ready() -> void:
 	await _testar_escolhas()
 	await _testar_toque()
 	await _testar_teclado()
+	await _testar_tutoriais()
 	await _testar_troca_de_idioma()
 	await _testar_tamanhos()
 	await _testar_aparelho_em_pe()
@@ -563,12 +566,58 @@ func _testar_tamanhos() -> void:
 			await _quadros()
 			var coube: bool = await _ate(func() -> bool: return _fora_do_lugar(nome) == "")
 			_conferir(coube, "%s em %s: %s" % [nome, codigo, _fora_do_lugar(nome)])
+		for aba in tela.camada.abas:
+			tela.camada.abrir_tutoriais(aba)
+			await _quadros()
+			_conferir(await _ate(func() -> bool: return _fora_do_lugar("tutoriais") == ""), "tutoriais %s em %s: %s" % [aba, codigo, _fora_do_lugar("tutoriais")])
+			for item in tela.camada.abas[aba][1].get_children():
+				for letreiro in item.find_children("*", "Label", true, false):
+					_conferir(item.get_global_rect().grow(-3).encloses(letreiro.get_global_rect()), "o texto cabe no botão em %s: %s" % [codigo, letreiro.text])
+		await _conferir_inicio_cheio(codigo)
 	_conferir(tela.camada.sobre.text.contains(ProjectSettings.get_setting("application/config/version")), "a versão aparece no menu")
 	cheia.free()
 	tela.camada.tem_leitor = tinha
 	tela.conta.nome = ""
 	tela.conta.chave = ""
 	tela.camada._mostrar("inicio")
+	await _quadros()
+
+
+## As duas abas, e o Voltar que leva para onde a pessoa estava.
+func _testar_tutoriais() -> void:
+	tela.camada._mostrar("inicio")
+	await _tocar("MENU_TUTORIAIS")
+	var menu = tela.camada
+	_conferir(menu.atual == "tutoriais" and menu.aba == "classico", "Tutoriais abre no Clássico")
+	_conferir(menu.abas.classico[1].get_child_count() == 5 and menu.abas.critical[1].get_child_count() == 8, "cada modo tem a sua lista")
+	await _tocar("MENU_CRITICAL")
+	_conferir(menu.atual == "tutoriais" and menu.aba == "critical" and menu.abas.critical[1].visible and not menu.abas.classico[1].visible, "a aba Critical troca a lista")
+	await _tocar("VOLTAR")
+	_conferir(menu.atual == "inicio", "Voltar vai para o início")
+	menu._mostrar("ajuda_combo")
+	await _quadros()
+	await _tocar("MENU_TUTORIAIS")
+	_conferir(menu.atual == "tutoriais" and menu.aba == "critical", "a ajuda do Critical abre a aba dele")
+	await _tocar("VOLTAR")
+	_conferir(menu.atual == "ajuda_combo", "Voltar traz a página de ajuda de novo")
+	menu._mostrar("inicio")
+	await _quadros()
+
+
+## O menu inicial de quem pode voltar a uma partida tem um botão a mais.
+func _conferir_inicio_cheio(codigo: String) -> void:
+	var menu = tela.camada.get_script().new()
+	menu.conta = tela.conta
+	menu.pode_voltar = true
+	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tela.add_child(menu)
+	await _quadros()
+	var livre := Rect2(0, menu.botao_conta.get_global_rect().end.y, 695, 0)
+	livre.end.y = 712
+	for botao in menu.telas.inicio.find_children("*", "Button", true, false):
+		_conferir(livre.encloses(botao.get_global_rect()), "início com a volta em %s: %s %s" % [codigo, botao.text, botao.get_global_rect()])
+	_conferir(livre.encloses(menu.telas.inicio.get_child(0).get_global_rect()), "início com a volta em %s: o título" % codigo)
+	menu.free()
 	await _quadros()
 
 
@@ -593,7 +642,7 @@ func _conferir_sala_maior(cheia: Node, codigo: String) -> void:
 ## O primeiro problema da tela, ou "" quando tudo cabe.
 func _fora_do_lugar(nome: String) -> String:
 	# Fora da ajuda, os textos não podem chegar às cartas da direita.
-	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome in ["sala", "convite", "entrar"] else 695, 720)
+	var area := Rect2(0, 0, 1280 if nome.begins_with("ajuda") or nome in ["tutoriais", "sala", "convite", "entrar"] else 695, 720)
 	for no in tela.camada.telas[nome].find_children("*", "Control", true, false):
 		if not (no is Label or no is Button or no is PanelContainer):
 			continue
@@ -621,6 +670,6 @@ func _testar_aparelho_em_pe() -> void:
 
 func _mostrar_telas() -> void:
 	tela.camada._escolher_modo("critical")
-	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "ajuda", "ajuda_critical", "ajuda_combo", "inicio"]:
+	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "tutoriais", "ajuda", "ajuda_critical", "ajuda_combo", "inicio"]:
 		tela.camada._mostrar(nome)
 		await _esperar(1.8)

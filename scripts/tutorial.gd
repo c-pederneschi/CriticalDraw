@@ -1,6 +1,6 @@
 extends Control
-## Tutorial interativo: uma partida curta contra a Bia, com cartas e dados já combinados.
-## Aqui ficam o roteiro de cada modo, o balão com a lição e a seta. Quem mostra a partida é main.gd,
+## Tutoriais interativos: um para cada assunto do jogo, com cartas e dados já combinados.
+## Aqui ficam os roteiros, o balão com a lição e a seta. Quem mostra a partida é main.gd,
 ## e as regras são as mesmas de sempre (regras.gd). Os textos são as chaves TUTORIAL_ de idiomas/.
 ## Nas "paradas", a cena congela no meio (dado, barras e avisos) e uma faixa embaixo explica o que está na tela.
 ## Mudou um número do Critical? Rode testes/teste_tutorial.tscn: os dados daqui contam com os custos atuais.
@@ -11,61 +11,172 @@ const Desenho := preload("res://scripts/desenho.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const NUMERO := Carta.Tipo.NUMERO
+const COMPRA_2 := Carta.Tipo.MAIS_DOIS
+const COMPRA_4 := Carta.Tipo.MAIS_QUATRO
+const CORINGA := Carta.Tipo.CORINGA
+const BLOQUEIO := Carta.Tipo.BLOQUEIO
+const INVERTER := Carta.Tipo.INVERTER
+# Um roteiro para cada tutorial, na ordem da lista. Cada carta é [cor, tipo, número].
+#   mesa: a carta que começa na mesa.   suas: as suas, na ordem das lições.   resto: outras da sua mão, que não são jogadas.
+#   outros: as jogadas da Bia (e do Caio, com "jogadores": 3), na ordem.   efeitos: qual delas usa o efeito, e em quem.
+#   guardadas: as que só chegam à mão da Bia na hora, para ela não responder com elas antes.
+#   cores: a cor que cada Coringa deve escolher.   no_monte: a carta sua que o jogo compra.   comeca: quem joga primeiro.
+#   capa: qual das suas aparece na lista do menu (a primeira, se não disser).
+#   respostas: lições em que a carta responde a um ataque.   combo: esta carta e a seguinte são uma lição só.
+#   dados: todos os resultados do D20, na ordem em que rolam.   vida, escudo e energia: [você, Bia].
 # Cada parada é [depois de quantas cartas suas, evento, jogador (ou -1), quando, o que a seta mostra].
 # "carta" é a carta que chega à mesa. No "meio", o dado ainda está rolando; no "fim", o resultado já apareceu.
-# Os textos são TUTORIAL_CLASSICO_VER_1, _2..., nesta ordem. Um evento usa as paradas dele uma vez só.
-const PARADAS := {
-	"classico": [
-		[1, "carta", -1, "fim", ""],
-		[2, "DRAW", -1, "fim", "monte"],
-		[3, "carta", -1, "fim", "cor"],
-		[4, "+2", -1, "fim", "bia"],
-		[5, "BLOCK", -1, "fim", ""],
-	],
-	"critical": [
-		[0, "vez", 0, "fim", "voce"],
-		[1, "energia", 0, "meio", ""],
-		[1, "energia", 0, "fim", "voce"],
-		[1, "vez", 1, "fim", "bia"],
-		[2, "dano", 1, "meio", ""],
-		[2, "dano", 1, "fim", "bia"],
-		[3, "BLOCK", 0, "fim", "voce"],
-		[4, "roxa", 0, "fim", "voce"],
-		[4, "vez", 0, "fim", "voce"],
-		[5, "dano", 1, "fim", "bia"],
-		[6, "escudo", 0, "fim", "voce"],
-	],
-}
-# Cada carta é [cor, tipo, número]. As suas estão na ordem das lições; a Bia também joga nesta ordem.
+# Os textos são TUTORIAL_<NOME>_VER_1, _2..., nesta ordem. Um evento usa as paradas dele uma vez só.
 const ROTEIROS := {
-	"classico": {
+	"combinar": {
+		"modo": "classico",
 		"mesa": [0, NUMERO, 5],
-		"suas": [[0, NUMERO, 2], [1, NUMERO, 8], [4, Carta.Tipo.CORINGA], [3, Carta.Tipo.MAIS_DOIS], [3, Carta.Tipo.BLOQUEIO], [3, NUMERO, 9]],
-		"no_monte": 2,  # esta carta sua começa no monte: é a compra automática
-		"cor": 3,  # a que o Coringa deve escolher
-		"bia": [[0, NUMERO, 8], [1, NUMERO, 3], [3, Carta.Tipo.MAIS_DOIS], [2, NUMERO, 1], [2, NUMERO, 6]],
-		"ataque": -1,
-		"dados": [],
+		"suas": [[0, NUMERO, 2], [1, NUMERO, 8], [1, NUMERO, 6]],
+		"resto": [[3, NUMERO, 1], [2, NUMERO, 4]],
+		"no_monte": 2,
+		"outros": [[0, NUMERO, 8], [1, NUMERO, 3]],
+		"paradas": [[1, "carta", -1, "fim", ""], [2, "DRAW", -1, "fim", "monte"], [3, "carta", -1, "fim", ""]],
 	},
-	"critical": {
+	"coringa": {
+		"modo": "classico",
+		"mesa": [0, NUMERO, 5],
+		"suas": [[4, CORINGA], [4, COMPRA_4], [2, NUMERO, 2]],
+		"resto": [[3, NUMERO, 4], [2, NUMERO, 9]],
+		"cores": {0: 3, 1: 2},
+		"outros": [[3, NUMERO, 7]],
+		"paradas": [[1, "carta", -1, "fim", "cor"], [2, "+4", 1, "fim", "bia"]],
+	},
+	"pilha": {
+		"modo": "classico",
+		"mesa": [0, NUMERO, 3],
+		"capa": 1,
+		"suas": [[0, NUMERO, 6], [3, COMPRA_2], [3, NUMERO, 1], [3, NUMERO, 9]],
+		"resto": [[2, NUMERO, 4], [1, NUMERO, 7]],
+		"outros": [[0, COMPRA_2], [3, COMPRA_2], [3, NUMERO, 5]],
+		"guardadas": [1],
+		"paradas": [[1, "+2", 0, "fim", "voce"], [2, "+2", 1, "fim", "bia"], [3, "+2", 0, "fim", "voce"]],
+	},
+	"acao": {
+		"modo": "classico",
+		"jogadores": 3,
+		"mesa": [2, NUMERO, 4],
+		"suas": [[2, BLOQUEIO], [2, INVERTER], [2, NUMERO, 3]],
+		"resto": [[0, NUMERO, 2], [3, NUMERO, 6]],
+		"outros": [[2, NUMERO, 7], [2, NUMERO, 1], [2, NUMERO, 9]],
+		"paradas": [[1, "BLOCK", 1, "fim", "bia"], [2, "REVERSE", -1, "fim", "caio"]],
+	},
+	"vencer": {
+		"modo": "classico",
+		"mesa": [3, NUMERO, 6],
+		"suas": [[3, NUMERO, 3], [0, NUMERO, 8], [0, NUMERO, 5]],
+		"outros": [[0, NUMERO, 3], [0, NUMERO, 1]],
+		"paradas": [[2, "LAST CARD", 0, "fim", "voce"]],
+	},
+	"mana": {
+		"modo": "critical",
 		"mesa": [1, NUMERO, 1],
-		"suas": [[1, NUMERO, 4], [0, NUMERO, 7], [2, Carta.Tipo.BLOQUEIO], [1, NUMERO, 9], [0, NUMERO, 3], [3, NUMERO, 3], [3, NUMERO, 6]],
-		"combo": 4,  # esta carta e a seguinte são jogadas juntas, em uma lição só
-		"no_monte": -1,
-		"cor": -1,
-		"bia": [[0, NUMERO, 4], [0, NUMERO, 9], [0, NUMERO, 9], [3, NUMERO, 2], [1, NUMERO, 6]],
-		"ataque": 1,  # com esta carta, a Bia usa o efeito em você
-		# Na ordem: sua energia, sua azul, Bia, você, seu ataque, Bia, você, sua azul (Sucesso), a roxa, Bia,
-		# você, o ataque do combo, o escudo do combo (Sucesso), Bia, você.
-		"dados": [5, 11, 8, 6, 12, 10, 7, 20, 15, 9, 12, 10, 20, 7, 14],
+		"suas": [[1, NUMERO, 4], [1, NUMERO, 4]],
+		"resto": [[2, NUMERO, 7], [3, NUMERO, 2]],
+		"outros": [[0, NUMERO, 4], [0, NUMERO, 4], [0, NUMERO, 8]],
+		# Sua vez, sua azul, Bia, você, sua azul (Falha), Bia, Bia de novo, você (Sucesso).
+		"dados": [5, 11, 8, 6, 1, 7, 9, 20],
+		"paradas": [[0, "vez", 0, "fim", "voce"], [1, "energia", 0, "meio", ""], [1, "energia", 0, "fim", "voce"], [1, "vez", 1, "fim", "bia"],
+			[2, "energia", 0, "fim", "voce"], [2, "SKIP", 0, "fim", ""], [2, "encheu", 0, "fim", "voce"]],
+	},
+	"ataque": {
+		"modo": "critical",
+		"mesa": [0, NUMERO, 2],
+		"suas": [[0, NUMERO, 7], [0, NUMERO, 7], [0, NUMERO, 5]],
+		"resto": [[2, NUMERO, 1], [1, NUMERO, 8]],
+		"escudo": [0, 15],
+		"energia": [30, 10],
+		"outros": [[3, NUMERO, 7], [0, NUMERO, 4]],
+		"efeitos": {0: 1},
+		# Você, ataque, Bia, escudo dela, você, ataque (Sucesso), Bia, você, ataque (Falha).
+		"dados": [5, 12, 12, 10, 8, 20, 9, 18, 1],
+		"paradas": [[1, "dano", 1, "meio", ""], [1, "dano", 1, "fim", "bia"], [1, "escudo", 1, "fim", "bia"], [2, "dano", 1, "fim", "bia"], [3, "dano", 0, "fim", "voce"]],
+	},
+	"cura": {
+		"modo": "critical",
+		"mesa": [2, NUMERO, 1],
+		"suas": [[2, NUMERO, 6], [3, NUMERO, 3]],
+		"resto": [[1, NUMERO, 8], [0, NUMERO, 9]],
+		"vida": [15, 40],
+		"energia": [30, 10],
+		"outros": [[2, NUMERO, 3], [0, NUMERO, 3]],
+		"efeitos": {1: 0},
+		# Você, cura, Bia, você, escudo, Bia, ataque dela, você.
+		"dados": [6, 9, 8, 9, 11, 9, 7, 5],
+		"paradas": [[1, "vida", 0, "fim", "voce"], [2, "escudo", 0, "fim", "voce"], [2, "dano", 0, "fim", "voce"]],
+	},
+	"resposta": {
+		"modo": "critical",
+		"comeca": 1,
+		"mesa": [0, NUMERO, 2],
+		"suas": [[3, BLOQUEIO], [0, NUMERO, 4], [2, INVERTER]],
+		"respostas": [0, 2],
+		"resto": [[1, NUMERO, 8], [3, NUMERO, 1]],
+		"energia": [35, 30],
+		"outros": [[0, NUMERO, 9], [2, BLOQUEIO], [0, NUMERO, 6]],
+		"efeitos": {0: 0, 2: 0},
+		# Bia, você, Bia, o ataque dela devolvido, você. O que o Bloqueio cancela não rola.
+		"dados": [12, 8, 13, 11, 7],
+		"paradas": [[1, "BLOCK", 0, "fim", "voce"], [2, "BLOCK", 1, "fim", "bia"], [3, "dano", 1, "fim", "bia"]],
+	},
+	"quebrar": {
+		"modo": "critical",
+		"mesa": [0, NUMERO, 5],
+		"suas": [[4, CORINGA], [4, COMPRA_4], [2, NUMERO, 2]],
+		"resto": [[1, NUMERO, 8], [0, NUMERO, 1]],
+		"escudo": [0, 18],
+		"energia": [30, 20],
+		"cores": {0: 3, 1: 2},
+		"outros": [[3, NUMERO, 6]],
+		"efeitos": {0: 1},
+		# Você, Bia, escudo dela, você, você de novo.
+		"dados": [6, 9, 10, 12, 7],
+		"paradas": [[1, "BREAK", 1, "fim", "bia"], [1, "escudo", 1, "fim", "bia"], [2, "+4", 1, "fim", "bia"]],
+	},
+	"comprar": {
+		"modo": "critical",
+		"comeca": 1,
+		"mesa": [2, NUMERO, 3],
+		"suas": [[0, COMPRA_2], [0, NUMERO, 8]],
+		"resto": [[1, NUMERO, 5], [3, NUMERO, 1]],
+		"energia": [22, 10],
+		"outros": [[2, COMPRA_2]],
+		"dados": [6, 6],  # Bia e você
+		"paradas": [[0, "+2", 0, "fim", "voce"], [1, "+2", 0, "fim", "voce"]],
+	},
+	"roxa": {
+		"modo": "critical",
+		"mesa": [0, NUMERO, 9],
+		"suas": [[1, NUMERO, 9], [0, NUMERO, 5]],
+		"resto": [[2, NUMERO, 2], [3, NUMERO, 8]],
+		"energia": [20, 10],
+		"outros": [[0, NUMERO, 9]],
+		# Você, sua azul (Sucesso), a roxa, Bia, você, seu ataque.
+		"dados": [7, 20, 15, 9, 12, 10],
+		"paradas": [[1, "roxa", 0, "fim", "voce"], [1, "vez", 0, "fim", "voce"], [2, "dano", 1, "fim", "voce"]],
+	},
+	"combo": {
+		"modo": "critical",
+		"mesa": [0, NUMERO, 8],
+		"suas": [[0, NUMERO, 3], [3, NUMERO, 3]],
+		"combo": 0,
+		"resto": [[2, NUMERO, 1], [1, NUMERO, 6]],
+		"energia": [55, 10],
+		"outros": [],
+		"dados": [12, 10, 20],  # você, o ataque e o escudo (Sucesso)
+		"paradas": [[0, "vez", 0, "fim", "voce"], [1, "dano", 1, "fim", "bia"], [2, "escudo", 0, "fim", "voce"]],
 	},
 }
+const CARTAS_DA_BIA := 4  # as que ela tem a mais, e não joga
 
-var modo := ""
-var cor := -1
+var nome := ""
+var roteiro := {}
 var suas: Array = []
-var bia: Array = []
-var ataque := -1
+var outros: Array = []
 var balao := PanelContainer.new()
 var botao := Button.new()  # "Próximo", só nas paradas
 var explicando := false  # a cena está congelada
@@ -108,13 +219,23 @@ func _init() -> void:
 		coluna.add_child(letreiro)
 
 
-## Troca as cartas sorteadas pelas do roteiro. A partida já precisa ter sido iniciada com 2 jogadores.
-func preparar(regras: Regras, novo_modo: String) -> void:
+## Os tutoriais de um modo, na ordem da lista.
+static func do_modo(qual: String) -> Array:
+	return ROTEIROS.keys().filter(func(n): return ROTEIROS[n].modo == qual)
+
+
+## O tutorial seguinte do mesmo modo, ou "" depois do último.
+func seguinte() -> String:
+	var lista := do_modo(roteiro.modo)
+	var lugar := lista.find(nome) + 1
+	return lista[lugar] if lugar < lista.size() else ""
+
+
+## Troca as cartas sorteadas pelas do roteiro. A partida já precisa ter sido iniciada.
+func preparar(regras: Regras, qual: String) -> void:
 	_regras = regras
-	modo = novo_modo
-	var roteiro: Dictionary = ROTEIROS[modo]
-	cor = roteiro.cor
-	ataque = roteiro.ataque
+	nome = qual
+	roteiro = ROTEIROS[qual]
 	var baralho := Regras.criar_baralho()
 	var tirar := func(dados: Array) -> Carta:
 		for carta in baralho:
@@ -123,15 +244,27 @@ func preparar(regras: Regras, novo_modo: String) -> void:
 				return carta
 		return null
 	suas = roteiro.suas.map(tirar)
-	bia = roteiro.bia.map(tirar)
+	outros = roteiro.outros.map(tirar)
 	regras.descarte = [tirar.call(roteiro.mesa)]
 	regras.cor_ativa = regras.topo().cor
-	regras.maos = [suas.duplicate(), bia.duplicate()]
-	regras.monte = baralho
-	if roteiro.no_monte >= 0:
-		regras.maos[0].erase(suas[roteiro.no_monte])
+	var minhas: Array = suas + roteiro.get("resto", []).map(tirar)
+	# Quem comprar durante o tutorial só recebe números.
+	var numeros := baralho.filter(func(c): return c.tipo == NUMERO)
+	regras.monte = baralho.filter(func(c): return c.tipo != NUMERO) + numeros
+	regras.maos = [minhas]
+	for jogador in range(1, roteiro.get("jogadores", 2)):
+		regras.maos.append(range(CARTAS_DA_BIA).map(func(_i): return regras.monte.pop_back()))
+	for i in outros.size():
+		if not roteiro.get("guardadas", []).has(i) and regras.maos.size() == 2:
+			regras.maos[1].append(outros[i])
+	if roteiro.has("no_monte"):
+		minhas.erase(suas[roteiro.no_monte])
 		regras.monte.append(suas[roteiro.no_monte])
-	regras.dados_marcados = roteiro.dados.duplicate()
+	regras.vez = roteiro.get("comeca", 0)
+	for barra in ["vida", "escudo", "energia"]:
+		if roteiro.has(barra):
+			regras.set(barra, roteiro[barra].duplicate())
+	regras.dados_marcados = roteiro.get("dados", []).duplicate()
 
 
 ## Número da lição, a partir de 0. As cartas jogadas contam a história: não é preciso guardar mais nada.
@@ -139,9 +272,14 @@ func licao() -> int:
 	return _jogadas(suas)
 
 
+## Todas as cartas do roteiro já foram para a mesa, e o que elas fazem já aconteceu.
+func terminou() -> bool:
+	return licao() == suas.size() and _jogadas(outros) == outros.size() and _regras.pendente.is_empty() and _regras.combo.is_empty() and not (_regras.vez == 0 and _regras.falta_rolar)
+
+
 ## Quantas cartas o combo do roteiro já juntou em uma lição só.
 func _juntas() -> int:
-	return 1 if licao() > ROTEIROS[modo].get("combo", 99) else 0
+	return 1 if licao() > roteiro.get("combo", 99) else 0
 
 
 ## A única carta que a lição deixa jogar.
@@ -149,9 +287,23 @@ func carta() -> Carta:
 	return suas[mini(licao(), suas.size() - 1)]
 
 
-func jogar_bia() -> void:
-	var qual := _jogadas(bia)
-	_regras.jogar(bia[qual], -1, 0 if qual == ataque else -1)
+## A cor que o Coringa desta lição deve escolher.
+func cor() -> int:
+	return roteiro.get("cores", {}).get(licao(), 0)
+
+
+## A próxima jogada combinada, de quem estiver na vez.
+func jogar_outro() -> void:
+	var qual := _jogadas(outros)
+	var carta_dele: Carta = outros[qual]
+	if not _regras.pendente.is_empty():
+		_regras.responder(carta_dele)
+		return
+	var mao: Array = _regras.maos[_regras.vez]
+	if not mao.has(carta_dele):
+		_regras.monte.push_front(mao.pop_back())
+		mao.append(carta_dele)
+	_regras.jogar(carta_dele, -1, roteiro.get("efeitos", {}).get(qual, -1))
 
 
 func _jogadas(cartas: Array) -> int:
@@ -159,7 +311,7 @@ func _jogadas(cartas: Array) -> int:
 
 
 func texto() -> String:
-	return Idiomas.texto("TUTORIAL_%s_%d" % [modo.to_upper(), licao() + 1])
+	return Idiomas.texto("TUTORIAL_%s_%d" % [nome.to_upper(), licao() + 1])
 
 
 ## Mostra a lição no espaço à esquerda da mesa e aponta para a carta.
@@ -170,7 +322,7 @@ func mostrar(lugar: Rect2, alvo: Control) -> void:
 	_de_lado = false
 	_titulo.visible = true
 	botao.visible = false
-	_titulo.text = Idiomas.texto("TUTORIAL_LICAO", {"numero": licao() + 1 - _juntas(), "total": suas.size() - int(ROTEIROS[modo].has("combo"))})
+	_titulo.text = Idiomas.texto("TUTORIAL_LICAO", {"numero": licao() + 1 - _juntas(), "total": suas.size() - int(roteiro.has("combo"))})
 	_texto.text = texto()
 	z_index = 2
 	_arrumar(lugar.size.x, lugar.size.x - 32)
@@ -191,7 +343,7 @@ func _arrumar(largura: float, do_texto: float) -> void:
 ## quando o dado para. Devolve [segundos, número da parada, dados para o texto], em ordem.
 func marcar(eventos: Array, chegada: float, resultado: float) -> Array:
 	var marcadas := []
-	var lista: Array = PARADAS[modo]
+	var lista: Array = roteiro.paradas
 	var todos := eventos.duplicate()
 	if chegada > 0:
 		todos.append(["carta", -1, 0, 0])
@@ -220,7 +372,7 @@ func marcar(eventos: Array, chegada: float, resultado: float) -> Array:
 
 
 func texto_da_parada(i: int, dados := {}) -> String:
-	return Idiomas.texto("TUTORIAL_%s_VER_%d" % [modo.to_upper(), i + 1], dados)
+	return Idiomas.texto("TUTORIAL_%s_VER_%d" % [nome.to_upper(), i + 1], dados)
 
 
 ## A faixa de baixo, por cima da mão: a mesa, o dado e as barras continuam à vista.
@@ -243,8 +395,9 @@ func orientar(frase: String, alvo: Control, de_lado := true) -> void:
 	_abrir_faixa(frase, false)
 
 
-func texto_da_escolha() -> String:
-	return Idiomas.texto("TUTORIAL_%s_ESCOLHA_%d" % [modo.to_upper(), licao() + 1])
+## "passo" diz qual janela é, quando a lição tem mais de uma.
+func texto_da_escolha(passo := "") -> String:
+	return Idiomas.texto("TUTORIAL_%s_ESCOLHA_%d%s" % [nome.to_upper(), licao() + 1, passo])
 
 
 func _abrir_faixa(frase: String, com_botao: bool) -> void:

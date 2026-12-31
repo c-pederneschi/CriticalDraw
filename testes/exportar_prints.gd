@@ -49,8 +49,7 @@ func _ready() -> void:
 	await _janelas()
 	await _avisos()
 	await _fins()
-	await _tutorial_classico()
-	await _tutorial_critical()
+	await _tutoriais()
 	print("EXPORTADO")
 	get_tree().quit()
 
@@ -183,6 +182,11 @@ func _menu() -> void:
 	await _foto("09-ajuda-modo-critical", MENU)
 	_abrir_menu("ajuda_combo")
 	await _foto("19-ajuda-mana-roxa-e-combo", MENU)
+	_abrir_menu("inicio")
+	tela.camada.abrir_tutoriais("classico")
+	await _foto("106-tutoriais-classico", MENU)
+	tela.camada.abrir_tutoriais("critical")
+	await _foto("107-tutoriais-critical", MENU)
 
 
 ## Como se a pessoa tivesse caído de uma sala há pouco.
@@ -567,12 +571,12 @@ func _navegador() -> void:
 	tela._por_tela_cheia()
 
 
-# --- Tutorial: jogado de verdade, do começo ao fim ---
+# --- Tutoriais: jogados de verdade ---
 
-func _abrir_tutorial(modo: String) -> void:
+func _abrir_tutorial(nome: String) -> void:
 	seed(7)
 	tela.pausa = Ritmo.PAUSA
-	tela.iniciar_tutorial(modo)
+	tela.iniciar_tutorial(nome)
 	regras = tela.regras
 
 
@@ -599,61 +603,55 @@ func _clicar_licao() -> void:
 	tela._clicar_carta(tela.tutorial.carta())
 
 
-func _tutorial_classico() -> void:
-	_abrir_tutorial("classico")
+func _comecar(nome: String) -> void:
+	_abrir_tutorial(nome)
+	await _esperar(0.5)
+	tela._comecar_tutorial()
+
+
+func _tutoriais() -> void:
+	_abrir_tutorial("combinar")
 	await _foto("89-tutorial-classico-abertura", 2.5)
 	tela._comecar_tutorial()
 	await _lendo(_minha_licao, "lição 1")
 	await _foto("90-tutorial-classico-licao", 0.8)
 	_clicar_licao()
 	await _lendo(_minha_licao, "lição 2", {0: "91-tutorial-classico-parada"})
-	_clicar_licao()
-	await _lendo(_minha_licao, "lição 3")
-	await _esperar(0.8)
+	await _comecar("coringa")
+	await _lendo(_minha_licao, "o Coringa")
 	_clicar_licao()
 	await _foto("92-tutorial-classico-escolher-cor", 0.8)
-	tela._jogar_coringa(tela.tutorial.carta(), tela.tutorial.cor)
-	for licao in [4, 5, 6]:
-		await _lendo(_minha_licao, "lição %d" % licao)
+	await _comecar("vencer")
+	for licao in 3:
+		await _lendo(_minha_licao, "lição %d" % (licao + 1))
+		await _esperar(0.8)
 		_clicar_licao()
-		await get_tree().process_frame
-		if licao < 6 and tela.tutorial.licao() != licao:
-			tela.livre_em = 0
-			tela._jogar_com_efeito(tela.tutorial.carta(), -1, -1, false)
 	await _lendo(func(): return tela.camada != null, "fim do clássico")
 	await _foto("93-tutorial-classico-fim", 1.4)
 
-
-func _tutorial_critical() -> void:
-	_abrir_tutorial("critical")
+	_abrir_tutorial("mana")
 	await _foto("94-tutorial-critical-abertura", 2.5)
 	tela._comecar_tutorial()
 	await _lendo(_minha_licao, "lição 1")
 	await _foto("95-tutorial-critical-licao", 0.8)
 	_clicar_licao()
 	await _lendo(_minha_licao, "lição 2", {1: "96-tutorial-critical-parada-dado"})
+	await _comecar("ataque")
+	await _lendo(_minha_licao, "o ataque")
 	await _esperar(0.8)
 	_clicar_licao()
 	await _foto("97-tutorial-critical-escolher-alvo", 0.8)
-	tela.livre_em = 0
-	tela._jogar_com_efeito(tela.tutorial.carta(), -1, 1, false)
+	await _comecar("resposta")
 	await _lendo(func(): return tela.camada != null and tela._minha_resposta(), "a resposta")
 	await _foto("98-tutorial-critical-resposta", 1.2)
-	tela.livre_em = 0
-	tela._responder(tela.tutorial.carta())
-	await _lendo(_minha_licao, "lição 4")
-	tela.livre_em = 0
-	_clicar_licao()  # a azul
-	await _lendo(_minha_licao, "lição 5")
-	await _esperar(0.8)
+	await _comecar("combo")
+	await _lendo(_minha_licao, "o combo")
 	await _foto("100-tutorial-critical-combo", 0.8)
 	var suas: Array = tela.tutorial.suas
 	tela.livre_em = 0
-	tela._oferecer_combo(suas[4], 1)
+	tela._oferecer_combo(suas[0], 1)
 	await _foto("101-tutorial-critical-fazer-combo", 0.8)
 	tela.livre_em = 0
-	tela._jogar_combo(suas[4], 1, suas[5], 0)
-	await _lendo(_minha_licao, "lição 6")
-	_clicar_licao()
+	tela._jogar_combo(suas[0], 1, suas[1], 0)
 	await _lendo(func(): return tela.camada != null, "fim do critical")
 	await _foto("99-tutorial-critical-fim", 1.4)

@@ -349,7 +349,7 @@ Tem também a barra "Custo de mana", sem número, com uma seta de cada lado. Vai
 - Vale igual para todos na partida, também para o computador.
 - Na sala, só quem criou muda, e todos veem a barra.
 
-O menu também tem Como jogar, Configurações (idioma e som) e Sair.
+O menu também tem Como jogar, Tutoriais, Configurações (idioma e som) e Sair.
 
 ### Histórico da partida ✅
 
@@ -452,33 +452,36 @@ Um aparelho pode ser só a mesa, como uma TV ou um computador. Ele mostra as bar
 
 A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as faces acendem conforme o jogo baixa, e o 20 só aparece quando as cartas estão prontas. Se a internet falhar, um aviso oferece tentar de novo.
 
-### Tutorial interativo ✅
+### Tutoriais interativos ✅
 
-Há um tutorial para cada modo. O do Clássico abre na página "Como jogar", e o do Critical, nas páginas "Modo Critical" e "Mana roxa e combo". Cada um é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a mana, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha (atacar, bloquear, recuperar escudo e escolher a cor), a faixa diz o que fazer e a seta mostra a opção certa.
+O botão "Tutoriais", no menu inicial, abre uma página com duas abas: Clássico e Critical. Cada aba é uma lista de tutoriais curtos, um por assunto, com o nome e uma frase sobre o que ele ensina. As páginas de ajuda também levam para lá, já na aba do modo.
 
-**Clássico, 6 lições**
+Cada tutorial é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a mana, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha, a faixa diz o que fazer e a seta mostra a opção certa. No fim, uma janela resume a regra.
 
-| Lição | A pessoa faz | O que aprende |
-| :--- | :--- | :--- |
-| 1 | Joga o 2 vermelho | Combinar a cor |
-| 2 | Joga o 8 azul sobre o 8 vermelho | Combinar o número |
-| 3 | Joga o Coringa que o jogo comprou | Compra automática e escolha da cor |
-| 4 | Responde ao +2 da Bia com outro +2 | A pilha de +2 |
-| 5 | Joga o Bloqueio | Tirar a vez |
-| 6 | Joga a última carta | Aviso de 1 carta e vitória |
+**Clássico**
 
-**Critical, 6 lições**
+| Tutorial | O que ensina |
+| :--- | :--- |
+| 1. Cor e número | Combinar a cor ou o número, e a compra automática |
+| 2. Coringa e +4 | Cartas que servem sempre, escolha da cor e as 4 cartas |
+| 3. +2 e a pilha | Responder com outro +2, e o que acontece sem ele |
+| 4. Bloqueio e Inverter | Tirar a vez e mudar o sentido, com três jogadores |
+| 5. Última carta | O aviso de 1 carta e a vitória |
 
-| Lição | A pessoa faz | O que aprende |
-| :--- | :--- | :--- |
-| 1 | Joga a azul | As barras, o D20 e a mana |
-| 2 | Ataca a Bia com a vermelha | O brilho azul, gastar mana e escolher o alvo |
-| 3 | Cancela o ataque da Bia com o Bloqueio | Responder fora da vez |
-| 4 | Joga outra azul e tira 20 | Sucesso, a mana roxa e o dado roxo da vez |
-| 5 | Faz um combo: ataca a Bia e recupera escudo | O brilho roxo, as duas cartas e os dois alvos |
-| 6 | Joga a última carta | Vitória |
+**Critical**
 
-Provisório 🧪: só a carta da lição pode ser jogada, dá para sair a qualquer momento, e o jogo não oferece o tutorial sozinho. O Inverter, o +4 e os outros efeitos ficam nas páginas de ajuda.
+| Tutorial | O que ensina |
+| :--- | :--- |
+| 1. Barras e mana | As barras, o D20 do começo da vez, as azuis, Sucesso e Falha |
+| 2. Atacar | As vermelhas, o alvo, o escudo da Bia, Sucesso e Falha |
+| 3. Cura e escudo | As verdes, as amarelas, e o escudo recebendo o dano |
+| 4. Responder a um ataque | Bloqueio e Inverter fora da vez, e a Bia também respondendo |
+| 5. Quebrar o escudo | O efeito do Coringa e do +4, e quem compra as 4 cartas |
+| 6. +2 com mana | Levar a pilha sem perder a vez |
+| 7. Mana roxa | De onde ela vem, o dado roxo da vez, e que ela é gasta primeiro |
+| 8. Combo | O brilho roxo, as duas cartas e os dois alvos |
+
+Provisório 🧪: a divisão dos assuntos; todos ficam abertos, em qualquer ordem; o jogo não guarda quais já foram feitos; no fim, um botão leva ao seguinte; só a carta da lição pode ser jogada; dá para sair a qualquer momento; e o jogo não oferece um tutorial sozinho.
 
 ### Entrar por link ou QR Code ✅
 

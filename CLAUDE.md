@@ -33,7 +33,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `servidor/banco.js`: guarda as contas em um Postgres, como o Neon, quando existe a variável `DATABASE_URL`. Precisa de `npm install --prefix servidor`. O endereço tem a senha: fica só no painel do Render e em `servidor/.env`, que não vai para o repositório. Nunca leia nem mostre esse arquivo.
 - `privacidade.html`: a página de privacidade, em `/privacidade.html`. Os textos são as chaves `PRIVACIDADE_` de `idiomas/`, colocadas por `testes/gerar.js`, junto com o contato público (`CONTATO`, vazio por enquanto: o autor vai criar um e-mail). Se mudar o que o jogo guarda, mude antes esta página e a data dela.
 - `Plano de contas e ranking.md`: o plano das contas, do ranking e das skins.
-- `scripts/tutorial.gd`: roteiro dos dois tutoriais interativos (cartas, dados e jogadas da Bia já combinados), o balão, a seta e as `PARADAS`, em que a cena congela e explica o dado e as barras. Se mudar `scripts/numeros.gd`, rode `testes/teste_tutorial.tscn`: os dados do roteiro contam com os custos atuais.
+- `scripts/tutorial.gd`: os `ROTEIROS` dos tutoriais, um para cada assunto (modo, cartas, dados, jogadas da Bia e `paradas`, em que a cena congela e explica o dado e as barras), o balão e a seta. A lista do menu sai daqui: para um tutorial novo, basta o roteiro e os textos `TUTORIAL_<NOME>_`. Se mudar `scripts/numeros.gd`, rode `testes/teste_tutorial.tscn`: os roteiros contam com os custos atuais.
 - `scripts/qr.gd`: desenha o QR Code da sala.
 - `leitor/`: o leitor de QR Code da página. `leitor.js` abre a câmera por cima do jogo e só aceita códigos de sala; `jsQR.js` é uma biblioteca livre que lê a imagem no próprio aparelho. `testes/gerar.js` copia os arquivos para junto do jogo.
 - `scripts/robo.gd`: decisões dos adversários do computador.
@@ -90,7 +90,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O código da sala pode ser selecionado, e um botão ao lado copia.
 - Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
 - "Entrar em uma sala" abre uma página só, com as duas formas lado a lado e o passo a passo de cada uma: escrever o código ou, no celular, ler o QR Code. O botão "Ler QR Code" abre a câmera dentro do jogo e leva direto para a sala. Ao lado do quadrado, um botão troca entre a câmera de trás e a da frente, quando há mais de uma. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
-- Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, nas páginas "Modo Critical" e "Mana roxa e combo", a terceira da ajuda. Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a mana, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
+- Tutoriais interativos: o botão "Tutoriais", no menu inicial, abre uma página com duas abas, Clássico e Critical. Cada aba é uma lista de tutoriais curtos, um por assunto. As páginas de ajuda também levam para lá, na aba do modo. Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a mana, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto". Não há mínimo de pessoas: uma só, ou uma mesa sozinha, já começa, e o computador ocupa os lugares vazios. Com uma mesa sozinha, a partida é só entre bots.
 - Quem cai tem 5 minutos para voltar ao mesmo lugar e continuar a partida. Vale também para quem criou a sala.
@@ -99,7 +99,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Na sala de espera, cada pessoa pode escrever o próprio apelido.
 - Na sala de espera, qualquer pessoa pode marcar "Só assistir (mesa)", inclusive quem criou a sala. Esse aparelho vira uma mesa: só mostra o jogo, sem cartas e sem vez. Pode haver mais de uma.
 - Salas de 2 a 8 jogadores, além das mesas.
-- Os computadores têm nomes sorteados, sempre com [BOT] na frente. Às vezes, o nome é o de um jogador. No tutorial, a adversária continua sendo a Bia.
+- Os computadores têm nomes sorteados, sempre com [BOT] na frente. Às vezes, o nome é o de um jogador. Nos tutoriais, a adversária continua sendo a Bia.
 - Navegador: um botão abre e fecha a tela cheia, no menu e na partida.
 - Conta opcional: quem não quer joga tudo como convidado, sem guardar nada. Por enquanto, a pessoa entra com uma chave única, sem e-mail. Depois, com o Google no navegador e no Android, e com a Steam no computador.
 - Só pode criar conta quem confirma ter 18 anos ou mais. Convidados jogam com qualquer idade. A idade não é guardada.
@@ -122,7 +122,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - A palavra do aviso Skip. Quem já perderia a vez por Block, +4 ou pilha de +2 não perde duas. Quem vai perder a vez não pode responder a uma pilha de +2.
 - A barra "Custo de mana" também muda o custo roxo do combo. Se a primeira carta do combo for bloqueada ou devolvida, a segunda acontece mesmo assim; se quem jogou for eliminado, o combo para; se a segunda for a última da mão, vence na hora; se o alvo da segunda já saiu, ou a mana não dá mais, ela vai sem efeito e sem custo. O aviso Combo aparece quando a segunda chega à mesa. O computador também faz combos.
 - Números de teste do Critical, para confirmar depois de jogar: 40 de vida, 10 de mana e 0 de escudo no começo; barras de até 40; custo de 20 no efeito das cartas de número, do Coringa e do +4, e de 10 no do Block, do Reverse e do +2 (em uma pilha, 10 para cada +2 dela). Cada passo da barra do custo muda 25% do preço, arredondando para cima.
-- Tutoriais: partidas curtas contra a Bia, com 6 lições em cada modo; a quinta do Critical ensina o combo; só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece o tutorial sozinho.
+- Tutoriais: 5 no Clássico (cor e número; Coringa e +4; +2 e a pilha; Bloqueio e Inverter; última carta) e 8 no Critical (barras e mana; atacar; cura e escudo; responder a um ataque; quebrar o escudo; +2 com mana; mana roxa; combo). São partidas curtas contra a Bia; o Caio só entra no de Bloqueio e Inverter. Todos ficam abertos, em qualquer ordem, e o jogo não guarda quais já foram feitos. No fim, um botão leva ao seguinte. Só a carta da lição pode ser jogada; dá para sair a qualquer momento; o jogo não oferece um tutorial sozinho.
 
 ### Proposto, ainda não confirmado
 

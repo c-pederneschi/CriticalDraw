@@ -148,23 +148,25 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `87-fim-voce-foi-eliminado.png` | Você foi eliminado | Ficar sem vida |
 | `88-fim-na-tela-de-mesa.png` | Fim na tela de mesa | A partida acaba, no aparelho que é a mesa |
 
-## Tutorial
+## Tutoriais
 
 | Arquivo | Tela | Como se chega nela |
 |---|---|---|
-| `89-tutorial-classico-abertura.png` | Abertura do tutorial do Clássico | Como jogar > Tutorial |
+| `106-tutoriais-classico.png` | Lista de tutoriais, aba Clássico | Menu inicial > Tutoriais |
+| `107-tutoriais-critical.png` | Lista de tutoriais, aba Critical | Tutoriais > Critical |
+| `89-tutorial-classico-abertura.png` | Abertura do primeiro tutorial do Clássico | Tutoriais > Clássico > Cor e número |
 | `90-tutorial-classico-licao.png` | Lição | Começar |
 | `91-tutorial-classico-parada.png` | Parada com o botão Próximo | Jogar a carta da lição 1 |
-| `92-tutorial-classico-escolher-cor.png` | Escolha da cor, com a faixa e a seta | Lição 3 |
-| `93-tutorial-classico-fim.png` | Fim do tutorial do Clássico | Terminar as lições |
-| `94-tutorial-critical-abertura.png` | Abertura do tutorial do Critical | Modo Critical > Tutorial |
+| `92-tutorial-classico-escolher-cor.png` | Escolha da cor, com a faixa e a seta | Tutoriais > Clássico > Coringa e +4 |
+| `93-tutorial-classico-fim.png` | Fim do último tutorial do Clássico | Tutoriais > Clássico > Última carta |
+| `94-tutorial-critical-abertura.png` | Abertura do primeiro tutorial do Critical | Tutoriais > Critical > Barras e mana |
 | `95-tutorial-critical-licao.png` | Lição | Começar |
 | `96-tutorial-critical-parada-dado.png` | Parada com o dado rolando | Jogar a carta da lição 1 |
-| `97-tutorial-critical-escolher-alvo.png` | Escolha do alvo, com a faixa e a seta | Lição 2 |
-| `98-tutorial-critical-resposta.png` | Resposta a um ataque, com a faixa e a seta | Lição 3 |
-| `100-tutorial-critical-combo.png` | Tutorial do Critical, lição do combo | Quinta lição |
-| `101-tutorial-critical-fazer-combo.png` | Tutorial do Critical, pergunta do combo | Jogar a carta vermelha da quinta lição |
-| `99-tutorial-critical-fim.png` | Fim do tutorial do Critical | Terminar as lições |
+| `97-tutorial-critical-escolher-alvo.png` | Escolha do alvo, com a faixa e a seta | Tutoriais > Critical > Atacar |
+| `98-tutorial-critical-resposta.png` | Resposta a um ataque, com a faixa e a seta | Tutoriais > Critical > Responder a um ataque |
+| `100-tutorial-critical-combo.png` | Lição do combo | Tutoriais > Critical > Combo |
+| `101-tutorial-critical-fazer-combo.png` | Pergunta do combo | Jogar a carta vermelha |
+| `99-tutorial-critical-fim.png` | Fim do último tutorial do Critical | Terminar o tutorial do combo |
 
 ## O que não está aqui
 

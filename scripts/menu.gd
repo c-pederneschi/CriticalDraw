@@ -4,7 +4,7 @@ extends Control
 
 signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: "classico" ou "critical"
 
-signal tutorial(modo: String)
+signal tutorial(nome: String)  # um dos roteiros de tutorial.gd
 signal virar_mesa(valor: bool)  # este aparelho só mostra o jogo
 signal criar_sala(quantidade: int, modo: String, escolhas: Dictionary)
 signal ajustar_sala(quantidade: int, modo: String, escolhas: Dictionary)  # só quem criou
@@ -26,6 +26,7 @@ const Numeros := preload("res://scripts/numeros.gd")
 const Conta := preload("res://scripts/conta.gd")
 const Visao := preload("res://scripts/visao.gd")
 const QR := preload("res://scripts/qr.gd")
+const Tutorial := preload("res://scripts/tutorial.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
 # Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
@@ -51,12 +52,16 @@ const ANTERIOR := {
 	"conta_excluir": "conta_dentro",
 	"modo": "jogadores",
 	"adversarios": "modo",
+	"tutoriais": "inicio",  # ou a página de ajuda de onde a pessoa veio
 	"ajuda": "inicio",
 	"ajuda_critical": "ajuda",
 	"ajuda_combo": "ajuda_critical",
 	"configuracoes": "inicio",
 }
 
+var abas := {}  # dos tutoriais: modo -> [botão, lista]
+var aba := "classico"
+var antes_dos_tutoriais := "inicio"
 var telas := {}  # "inicio" e as telas de ANTERIOR
 var atual := "inicio"
 var modo := "classico"
@@ -144,6 +149,7 @@ func _ready() -> void:
 	_criar_ajustes()
 	_criar_modo()
 	_criar_adversarios()
+	_criar_tutoriais()
 	_criar_ajuda()
 	_criar_ajuda_critical()
 	_criar_ajuda_combo()
@@ -168,7 +174,7 @@ func voltar() -> bool:
 		return false
 	if atual in ["entrar", "conexao", "sala"]:
 		sair_da_sala.emit()
-	_mostrar(ANTERIOR[atual])
+	_mostrar(antes_dos_tutoriais if atual == "tutoriais" else ANTERIOR[atual])
 	return true
 
 
@@ -179,7 +185,7 @@ func _mostrar(nome: String) -> void:
 		telas[chave].visible = chave == nome
 	botao_conta.visible = nome == "inicio"
 	_escrever_sobre()
-	enfeite.visible = not nome.begins_with("ajuda") and not nome in ["sala", "convite", "entrar"]
+	enfeite.visible = not nome.begins_with("ajuda") and not nome in ["tutoriais", "sala", "convite", "entrar"]
 	sobre.visible = enfeite.visible
 	# main.gd usa "primeiro" para saber onde o teclado começa.
 	set_meta("primeiro", telas[nome].get_meta("primeiro"))
@@ -209,9 +215,16 @@ func _criar_inicio() -> void:
 	if pode_voltar:
 		espaco.custom_minimum_size.y = 0
 		_criar_botao(coluna, "MENU_VOLTAR_PARTIDA", voltar_partida.emit, Vector2(360, 70), true)
-	var botao_jogar := _criar_botao(coluna, "MENU_JOGAR", _mostrar.bind("jogadores"), Vector2(360, 88), true)
+	var linha_de_ajuda := HBoxContainer.new()
+	var linha_de_baixo := HBoxContainer.new()
+	for linha in [linha_de_ajuda, linha_de_baixo]:
+		linha.add_theme_constant_override("separation", 16)
+	var botao_jogar := _criar_botao(coluna, "MENU_JOGAR", _mostrar.bind("jogadores"), Vector2(560, 88), true)
 	botao_jogar.add_theme_font_size_override("font_size", 38)
-	_criar_botao(coluna, "MENU_COMO_JOGAR", _mostrar.bind("ajuda"), Vector2(360, 70))
+	# Dois por linha: assim todos cabem, mesmo com o de voltar para a partida.
+	coluna.add_child(linha_de_ajuda)
+	_criar_botao(linha_de_ajuda, "MENU_COMO_JOGAR", _mostrar.bind("ajuda"), Vector2(272, 70))
+	_criar_botao(linha_de_ajuda, "MENU_TUTORIAIS", abrir_tutoriais.bind("classico"), Vector2(272, 70))
 	# No canto de cima, à esquerda. A coluna começa mais abaixo, para o título não encostar nele.
 	coluna.offset_top = 90
 	botao_conta = _criar_botao(self, "", _abrir_conta, Vector2(320, 66))
@@ -220,10 +233,12 @@ func _criar_inicio() -> void:
 	botao_conta.name = "CONTA"
 	botao_conta.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # pode ser o nome da pessoa
 	botao_conta.clip_text = true
-	_criar_botao(coluna, "MENU_CONFIGURACOES", _mostrar.bind("configuracoes"), Vector2(360, 70))
+	coluna.add_child(linha_de_baixo)
+	_criar_botao(linha_de_baixo, "MENU_CONFIGURACOES", _mostrar.bind("configuracoes"), Vector2(272, 70))
 	# No navegador, quem fecha o jogo é a aba.
 	if not OS.has_feature("web"):
-		_criar_botao(coluna, "MENU_SAIR", get_tree().quit, Vector2(360, 70))
+		_criar_botao(linha_de_baixo, "MENU_SAIR", get_tree().quit, Vector2(272, 70))
+	botao_jogar.focus_neighbor_bottom = botao_jogar.get_path_to(linha_de_ajuda.get_child(0))
 	coluna.set_meta("primeiro", botao_jogar)
 
 
@@ -1180,15 +1195,87 @@ func _criar_moldura(nome: String) -> VBoxContainer:
 	return coluna
 
 
-## Depois do tutorial: a ajuda daquele modo ou, para jogar de verdade, a escolha dos adversários.
+## A lista de tutoriais: uma aba para cada modo.
+func _criar_tutoriais() -> void:
+	var coluna := _criar_moldura("tutoriais")
+	coluna.add_theme_constant_override("separation", 14)
+	var alto := HBoxContainer.new()
+	alto.add_theme_constant_override("separation", 16)
+	coluna.add_child(alto)
+	var titulo := _criar_texto("MENU_TUTORIAIS", 44)
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	alto.add_child(titulo)
+	for qual in ["classico", "critical"]:
+		abas[qual] = [_criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), Vector2(210, 70))]
+	_criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70))
+	for qual in abas:
+		var lista := GridContainer.new()
+		lista.columns = 2
+		lista.add_theme_constant_override("h_separation", 16)
+		lista.add_theme_constant_override("v_separation", 10)
+		lista.custom_minimum_size.y = 4 * 122 + 30  # a janela não muda de tamanho ao trocar de aba
+		coluna.add_child(lista)
+		abas[qual].append(lista)
+		for nome in Tutorial.do_modo(qual):
+			_criar_item(lista, nome, lista.get_child_count() + 1)
+	_mostrar_aba("classico")
+
+
+## Um tutorial da lista: uma carta dele, o nome e o que ele ensina.
+func _criar_item(lista: Control, nome: String, numero: int) -> void:
+	var botao := _criar_botao(lista, "", tutorial.emit.bind(nome), Vector2(540, 122))
+	botao.name = nome.to_upper()
+	var roteiro: Dictionary = Tutorial.ROTEIROS[nome]
+	var dados: Array = roteiro.suas[roteiro.get("capa", 0)]
+	var visual := _criar_carta(Carta.new(dados[0], dados[1], dados[2] if dados.size() > 2 else -1))
+	visual.scale = Vector2(0.55, 0.55)
+	visual.pivot_offset = Vector2.ZERO
+	visual.position = Vector2(20, 15)
+	botao.add_child(visual)
+	var textos := VBoxContainer.new()
+	textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	textos.alignment = BoxContainer.ALIGNMENT_CENTER
+	textos.add_theme_constant_override("separation", 0)
+	textos.position = Vector2(98, 4)
+	textos.size = Vector2(430, 108)
+	botao.add_child(textos)
+	var linha := HBoxContainer.new()
+	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	linha.add_theme_constant_override("separation", 8)
+	textos.add_child(linha)
+	for texto in [str(numero) + ".", "TUTORIAL_%s_NOME" % nome.to_upper()]:
+		var letreiro := _criar_texto(texto, 26)
+		letreiro.add_theme_color_override("font_color", Desenho.LUZ)
+		linha.add_child(letreiro)
+	var frase := _criar_frase("TUTORIAL_%s_FRASE" % nome.to_upper(), 430)
+	frase.add_theme_font_size_override("font_size", 20)
+	textos.add_child(frase)
+
+
+## A aba aberta fica dourada.
+func _mostrar_aba(qual: String) -> void:
+	aba = qual
+	for outra in abas:
+		_pintar_botao(abas[outra][0], outra == qual)
+		abas[outra][1].visible = outra == qual
+	telas["tutoriais"].set_meta("primeiro", abas[qual][1].get_child(0))
+
+
+func abrir_tutoriais(qual: String) -> void:
+	antes_dos_tutoriais = atual if atual.begins_with("ajuda") else "inicio"
+	_mostrar_aba(qual)
+	_mostrar("tutoriais")
+
+
+## Depois do tutorial: a lista dos outros ou, para jogar de verdade, a escolha dos adversários.
 func depois_do_tutorial(qual: String, vai_jogar: bool) -> void:
 	if vai_jogar:
 		_escolher_modo(qual)
 	else:
-		_mostrar("ajuda_critical" if qual == "critical" else "ajuda")
+		abrir_tutoriais(qual)
 
 
-## Painel com título, o tutorial daquele modo e Voltar. Devolve a linha onde entram as colunas de texto.
+## Painel com título, os tutoriais daquele modo e Voltar. Devolve a linha onde entram as colunas de texto.
 func _criar_painel(nome: String, texto: String, qual: String, seguinte := "", tela_seguinte := "") -> HBoxContainer:
 	var coluna := _criar_moldura(nome)
 	var alto := HBoxContainer.new()
@@ -1199,8 +1286,8 @@ func _criar_painel(nome: String, texto: String, qual: String, seguinte := "", te
 	alto.add_theme_constant_override("separation", 16)
 	if seguinte != "":
 		_criar_botao(alto, seguinte, _mostrar.bind(tela_seguinte), Vector2(312, 70), true)
-	_criar_botao(alto, "TUTORIAL", func(): tutorial.emit(qual), Vector2(330 if seguinte == "" else 290, 70), true)
-	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190 if seguinte == "" else 140, 70)))
+	_criar_botao(alto, "MENU_TUTORIAIS", abrir_tutoriais.bind(qual), Vector2(230, 70), true)
+	telas[nome].set_meta("primeiro", _criar_botao(alto, "VOLTAR", voltar, Vector2(190 if seguinte == "" else 170, 70)))
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 48)
 	coluna.add_child(lados)

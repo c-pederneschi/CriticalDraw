@@ -347,7 +347,8 @@ func _limpar_partida() -> void:
 
 
 func _seguir() -> void:
-	comprando = _minha_vez() and regras.comprada == null and regras.cartas_jogaveis().is_empty()
+	var aprendeu := tutorial != null and tutorial.terminou()
+	comprando = not aprendeu and _minha_vez() and regras.comprada == null and regras.cartas_jogaveis().is_empty()
 	if comprando:
 		eventos.append(["DRAW", HUMANO, 1])
 	_atualizar()
@@ -359,7 +360,7 @@ func _seguir() -> void:
 	if rede.ligada and regras.vencedor >= 0:
 		rede.terminar()
 	# No multijogador, quem é eliminado assiste até o fim.
-	var acabou := regras.vencedor >= 0 or (not regras.vivo(HUMANO) and not rede.ligada)
+	var acabou := aprendeu or regras.vencedor >= 0 or (not regras.vivo(HUMANO) and not rede.ligada)
 	if not acabou and _minha_resposta():
 		_pedir_resposta(reacao)
 		return
@@ -370,7 +371,7 @@ func _seguir() -> void:
 		dado_rolou = false
 		return
 	var esta_partida := partida
-	var espera := _espera_do_fim() if acabou else pausa * _calma()
+	var espera := _espera_do_fim() if acabou and not aprendeu else pausa * _calma()
 	recebeu = false
 	dado_rolou = false
 	await get_tree().create_timer(espera, false).timeout  # no tutorial, congela junto com a cena
@@ -389,7 +390,7 @@ func _seguir() -> void:
 	elif comprando:
 		regras.comprar()
 	elif tutorial != null:
-		tutorial.jogar_bia()
+		tutorial.jogar_outro()
 	else:
 		Robo.jogar(regras)
 	_seguir()
@@ -483,8 +484,10 @@ func _abrir_historico() -> void:
 # --- Tutorial interativo ---
 
 func iniciar_tutorial(qual: String) -> void:
-	_preparar_partida(1, qual, {"ajudar_outros": false})  # as amarelas só perguntam por você
-	regras.iniciar(2)
+	var roteiro: Dictionary = Tutorial.ROTEIROS[qual]
+	var jogadores: int = roteiro.get("jogadores", 2)
+	_preparar_partida(jogadores - 1, roteiro.modo, {"ajudar_outros": false})  # as amarelas só perguntam por você
+	regras.iniciar(jogadores)
 	tutorial = Tutorial.new()
 	add_child(tutorial)
 	tutorial.preparar(regras, qual)
@@ -499,7 +502,7 @@ func iniciar_tutorial(qual: String) -> void:
 	var arte := Arte.new("dado", Vector2(220, 220))
 	arte.texto = "20"
 	arte.pintar(Desenho.CORES[regras.cor_ativa])
-	_abrir_camada("TUTORIAL", "TUTORIAL_ABERTURA_" + qual.to_upper(), [["TUTORIAL_COMECAR", _comecar_tutorial, true]], arte, Color(Desenho.NOITE, 0.6))
+	_abrir_camada("TUTORIAL_%s_NOME" % qual.to_upper(), "TUTORIAL_%s_ABERTURA" % qual.to_upper(), [["TUTORIAL_COMECAR", _comecar_tutorial, true]], arte, Color(Desenho.NOITE, 0.6))
 
 
 func _comecar_tutorial() -> void:
@@ -518,7 +521,7 @@ func _tirar_tutorial() -> void:
 		botao_menu.z_index = 0
 
 
-## Volta para a página de ajuda de onde o tutorial saiu, ou vai escolher uma partida de verdade.
+## Volta para a lista de tutoriais, na aba deste modo, ou vai escolher uma partida de verdade.
 func _sair_do_tutorial(jogar := false) -> void:
 	var qual := modo
 	_abrir_menu()
@@ -542,11 +545,13 @@ func _marcar_paradas() -> void:
 
 func _explicar(qual: int, dados: Dictionary) -> void:
 	var area := Rect2()
-	match Tutorial.PARADAS[modo][qual][4]:
+	match tutorial.roteiro.paradas[qual][4]:
 		"voce":
 			area = Rect2(placa_voce.position, placa_voce.size)
 		"bia":
 			area = linha_adversarios.get_child(0).get_global_rect()
+		"caio":
+			area = linha_adversarios.get_child(1).get_global_rect()
 		"monte":
 			area = Rect2(_lugar_do_monte(), CartaVisual.TAMANHO)
 		"cor":
@@ -1461,7 +1466,7 @@ func _perguntar_desistir() -> void:
 
 ## Vitória é um 20 no dado; derrota é um 1.
 func _abrir_fim() -> void:
-	var venceu := regras.vencedor == HUMANO or _sou_mesa()  # a mesa comemora com quem ganhou
+	var venceu := regras.vencedor == HUMANO or _sou_mesa() or tutorial != null  # a mesa comemora com quem ganhou
 	var arte := Arte.new("dado", Vector2(300, 300))
 	arte.texto = "20" if venceu else "1"
 	arte.pintar(Desenho.CORES[regras.cor_ativa] if venceu else Desenho.AMEIXA)
@@ -1488,8 +1493,9 @@ func _abrir_fim() -> void:
 		botoes[0][1] = _jogar_outra
 	if tutorial != null:
 		titulo = "TUTORIAL_FIM"
-		texto = "TUTORIAL_FIM_" + modo.to_upper()
-		botoes = [["TUTORIAL_JOGAR", _sair_do_tutorial.bind(true), true], ["VOLTAR", _sair_do_tutorial, false]]
+		texto = "TUTORIAL_%s_FIM" % tutorial.nome.to_upper()
+		var seguinte := tutorial.seguinte()
+		botoes = [["TUTORIAL_JOGAR", _sair_do_tutorial.bind(true), true] if seguinte == "" else ["TUTORIAL_SEGUINTE", iniciar_tutorial.bind(seguinte), true], ["VOLTAR", _sair_do_tutorial, false]]
 		botao_menu.visible = false
 	_abrir_camada(titulo, texto, botoes, arte, Color(Desenho.NOITE, 0.8))
 	# O dado rola antes de parar no resultado.
@@ -1525,7 +1531,7 @@ func _abrir_cores(carta: Carta) -> void:
 		nome.size = Vector2(140, 38)
 		botao.add_child(nome)
 		linha.add_child(botao)
-		if tutorial != null and cor != tutorial.cor:
+		if tutorial != null and cor != tutorial.cor():
 			botao.disabled = true
 			botao.add_theme_stylebox_override("disabled", botao.get_theme_stylebox("normal"))
 			botao.modulate.a = 0.3
@@ -1535,9 +1541,9 @@ func _abrir_cores(carta: Carta) -> void:
 	voltar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	voltar.pressed.connect(_voltar)
 	coluna.add_child(voltar)
-	camada.set_meta("primeiro", linha.get_child(tutorial.cor if tutorial != null else 0))
+	camada.set_meta("primeiro", linha.get_child(tutorial.cor() if tutorial != null else 0))
 	if tutorial != null:
-		tutorial.orientar(tutorial.texto_da_escolha(), camada.get_meta("primeiro"), false)
+		tutorial.orientar(tutorial.texto_da_escolha("_COR"), camada.get_meta("primeiro"), false)
 	_focar()
 
 
@@ -1644,7 +1650,7 @@ func _jogar_combo(carta: Carta, alvo: int, segunda: Carta, outro: int) -> void:
 
 func _orientar_combo(passo: String, linha: Control) -> void:
 	if tutorial != null:
-		tutorial.orientar(Idiomas.texto("TUTORIAL_CRITICAL_ESCOLHA_" + passo), linha.get_child(0))
+		tutorial.orientar(Idiomas.texto("TUTORIAL_COMBO_ESCOLHA_" + passo), linha.get_child(0))
 
 
 ## Segunda pergunta do +4 com efeito.
@@ -1656,6 +1662,8 @@ func _abrir_quem_compra(carta: Carta, cor: int, alvo: int) -> void:
 	_criar_escolha(linha, regras.nomes[regras.proximo()], _jogar_com_efeito.bind(carta, cor, alvo, false))
 	_criar_escolha(linha, regras.nomes[HUMANO], _jogar_com_efeito.bind(carta, cor, alvo, true))
 	_terminar_escolha(linha)
+	if tutorial != null:
+		tutorial.orientar(tutorial.texto_da_escolha("_QUEM"), linha.get_child(0))
 
 
 func _jogar_com_efeito(carta: Carta, cor: int, alvo: int, eu_compro: bool) -> void:
@@ -1692,7 +1700,7 @@ func _abrir_resposta() -> void:
 	var titulo := Idiomas.texto("DEVOLVIDO" if devolvido else "ATACADO", {"jogador": regras.nomes[autor], "carta": regras.pendente.carta.nome()})
 	var linha := _abrir_escolha(titulo, false)
 	_por_frase(linha, "RESPONDER_FRASE")
-	for carta in regras.respostas():
+	for carta in regras.respostas() if tutorial == null else [tutorial.carta()]:
 		_por_carta(linha, carta, _responder.bind(carta))
 	_terminar_escolha(linha, "RECEBER" if tutorial == null else "", _responder.bind(null))
 	if tutorial != null:
