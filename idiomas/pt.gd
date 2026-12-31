@@ -278,7 +278,7 @@ const TEXTOS := {
 	"CONVITE_FRASE": "Aponte a câmera do celular, ou use \"Ler QR Code\" dentro do jogo. Os dois abrem direto nesta sala. O link faz o mesmo.",
 	"CONVITE_COPIAR": "Copiar link",
 	"LEITOR_BOTAO": "Ler QR Code",
-	"LEITOR_BOTAO_FRASE": "Aponte a câmera para o QR Code da sala.",
+	"LEITOR_BOTAO_FRASE": "Use o código da sala ou leia o QR Code dela.",
 	"LEITOR_FRASE": "Aponte para o QR Code da sala.",
 	"LEITOR_OUTRO": "Esse QR Code não é de uma sala do CriticalDraw.",
 	"LEITOR_NEGADA": "A câmera não foi liberada. Permita o uso dela nas configurações do navegador, ou entre com o código da sala.",

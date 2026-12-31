@@ -232,9 +232,16 @@ func _criar_multijogador() -> void:
 	var coluna := _criar_coluna("multijogador", 24)
 	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRIAR_SALA", "MENU_CRIAR_SALA_FRASE", _criar_sala))
-	_criar_opcao(coluna, "MENU_ENTRAR_SALA", "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
-	if _tem_leitor():
-		_criar_opcao(coluna, "LEITOR_BOTAO", "LEITOR_BOTAO_FRASE", _ler_qr)
+	var leitor := _tem_leitor()
+	var entrar := _criar_opcao(coluna, "MENU_ENTRAR_SALA", "LEITOR_BOTAO_FRASE" if leitor else "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
+	if leitor:  # as duas formas de entrar ficam lado a lado
+		var opcao := entrar.get_parent()
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 14)
+		opcao.add_child(linha)
+		opcao.move_child(linha, 0)
+		entrar.reparent(linha)
+		_criar_botao(linha, "LEITOR_BOTAO", _ler_qr, Vector2(210, 80), true).add_theme_font_size_override("font_size", 24)
 	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
 
 

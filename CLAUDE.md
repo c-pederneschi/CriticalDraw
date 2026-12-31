@@ -82,7 +82,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".
 - O código da sala pode ser selecionado, e um botão ao lado copia.
 - Na sala de espera, um botão mostra um QR Code grande e copia o link da sala. Os dois abrem o jogo no navegador, direto na sala.
-- No celular, o botão "Ler QR Code", no menu Multijogador, abre a câmera dentro do jogo e leva direto para a sala. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
+- No celular, o botão "Ler QR Code", ao lado de "Entrar em uma sala", abre a câmera dentro do jogo e leva direto para a sala. O QR Code continua sendo um endereço, para a câmera comum também funcionar.
 - Tutorial interativo: um para cada modo. O do Clássico abre na página "Como jogar"; o do Critical, na página "Modo Critical". Nos momentos importantes, a cena congela, explica o que está na tela (o dado, a energia, o dano) e só continua no botão "Próximo". Nas janelas de escolha, uma faixa diz o que fazer e a seta mostra a opção certa.
 - Navegador: a tela de carregamento é do CriticalDraw, e o jogo só aparece com as cartas prontas.
 - Na sala de espera, a partida só começa quando todos marcarem "Pronto".

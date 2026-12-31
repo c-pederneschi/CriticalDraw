@@ -278,7 +278,7 @@ const TEXTOS := {
 	"CONVITE_FRASE": "Point your phone camera, or use \"Scan QR Code\" inside the game. Both open right in this room. The link does the same.",
 	"CONVITE_COPIAR": "Copy link",
 	"LEITOR_BOTAO": "Scan QR Code",
-	"LEITOR_BOTAO_FRASE": "Point the camera at the room's QR Code.",
+	"LEITOR_BOTAO_FRASE": "Use the room code or scan its QR Code.",
 	"LEITOR_FRASE": "Point at the room's QR Code.",
 	"LEITOR_OUTRO": "This QR Code is not from a CriticalDraw room.",
 	"LEITOR_NEGADA": "The camera was not allowed. Allow it in the browser settings, or join with the room code.",
