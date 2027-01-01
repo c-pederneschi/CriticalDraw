@@ -1,6 +1,6 @@
 // Gera o jogo com o Godot instalado neste computador. Uso:
 //   node testes/gerar.js Windows build/CriticalDraw.exe
-//   node testes/gerar.js Navegador build/web/index.html    (são vários arquivos: abra com testes/servir.js)
+//   node testes/gerar.js Navegador build/web/index.html    (são vários arquivos: abra com servidor/servidor.js)
 // O primeiro nome é o de um modelo em export_presets.cfg. O Godot fica na pasta Godot do usuário,
 // ou no caminho da variável GODOT. O trabalho é feito em uma cópia, sem mexer no projeto.
 const fs=require('fs'),os=require('os'),path=require('path'),{spawnSync}=require('child_process');

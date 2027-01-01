@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.21.2 | 31/12/2026 | O quadro de quem foi eliminado não volta a acender | |
+| 0.21.3 | 01/01/2027 | Código mais organizado por dentro; nada muda para quem joga | |
+| 0.21.2 | 31/12/2026 | O quadro de quem foi eliminado não volta a acender | `37ea3c7` |
 | 0.21.1 | 31/12/2026 | iPhone parado no 19 ao abrir: avisa quando o iOS é antigo, abre mesmo se o armazenamento não responder e mostra um código se travar | `ac9a4bd` |
 | 0.21.0 | 31/12/2026 | A tela do aparelho não apaga sozinha enquanto o jogo está aberto, também no navegador | `79c0aaa` |
 | 0.20.0 | 31/12/2026 | Modo Arena, sozinho e online: só vence quem eliminar todos; com página de ajuda e 3 tutoriais | `830a56f` |

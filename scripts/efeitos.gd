@@ -6,6 +6,7 @@ const Ritmo := preload("res://scripts/ritmo.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const Carta := preload("res://scripts/carta.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
+const Pecas := preload("res://scripts/pecas.gd")
 const LINHA := 112.0  # distância entre avisos que aparecem juntos
 
 var meio := 285.0  # altura dos avisos no meio da mesa
@@ -252,10 +253,7 @@ class Reacao extends Control:
 		movimento.tween_callback(queue_free)
 
 	func _por_carta(qual: Carta, lado: int) -> CartaVisual:
-		var visual := CartaVisual.new()
-		visual.configurar(qual)
-		visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		visual.focus_mode = Control.FOCUS_NONE
+		var visual := Pecas.carta_parada(qual)
 		visual.scale = Vector2.ONE * CARTA
 		visual.position = Vector2(lado * (_meia - 18 - CartaVisual.TAMANHO.x * CARTA / 2), 0) - CartaVisual.TAMANHO / 2
 		add_child(visual)

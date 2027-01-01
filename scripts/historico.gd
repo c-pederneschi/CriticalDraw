@@ -3,6 +3,7 @@ extends ColorRect
 ## Cada carta jogada tem um número e a cor dela. O que aconteceu por causa da carta fica logo embaixo.
 
 const Desenho := preload("res://scripts/desenho.gd")
+const Pecas := preload("res://scripts/pecas.gd")
 const PASSO := 60  # quanto as setas do teclado andam
 
 var painel := PanelContainer.new()
@@ -24,9 +25,7 @@ func _init() -> void:
 	painel.add_child(coluna)
 	var alto := HBoxContainer.new()
 	coluna.add_child(alto)
-	var titulo := Label.new()
-	titulo.text = "HISTORICO_TITULO"
-	titulo.add_theme_font_size_override("font_size", 40)
+	var titulo := Pecas.criar_texto("HISTORICO_TITULO", 40)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
 	fechar.custom_minimum_size = Vector2(170, 66)
@@ -45,10 +44,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var fundo := Desenho.placa(Desenho.PEDRA_ESCURA, 28, Desenho.LATAO, 3, 36)
-	fundo.content_margin_top = 24
-	fundo.content_margin_bottom = 28
-	painel.add_theme_stylebox_override("panel", fundo)
+	painel.add_theme_stylebox_override("panel", Pecas.janela())
 	resized.connect(_arrumar)
 	_arrumar()
 
@@ -115,7 +111,7 @@ func _por_linha(texto: String, cor: int) -> void:
 		marca.add_theme_stylebox_override("normal", Desenho.placa(Desenho.CORES[cor].darkened(0.15), 8, Desenho.NOITE, 2))
 	else:
 		frase.add_theme_font_size_override("font_size", 22)
-		frase.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+		frase.add_theme_color_override("font_color", Desenho.discreto)
 	lista.add_child(linha)
 
 

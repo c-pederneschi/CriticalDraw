@@ -3,8 +3,8 @@ extends RefCounted
 ## Para adicionar um idioma: copie idiomas/pt.gd com o código do idioma no nome (como fr.gd),
 ## troque o NOME e traduza os textos. O jogo encontra o arquivo sozinho.
 
+const Opcoes := preload("res://scripts/opcoes.gd")
 const PASTA := "res://idiomas/"
-const OPCOES := "user://opcoes.cfg"
 
 static var lista := _procurar()  # código do idioma -> arquivo com NOME e TEXTOS
 
@@ -39,9 +39,7 @@ static func carregar() -> void:
 			for chave in textos:
 				traducao.add_message(chave, textos[chave])
 			TranslationServer.add_translation(traducao)
-	var opcoes := ConfigFile.new()
-	opcoes.load(OPCOES)
-	for idioma in [opcoes.get_value("idioma", "codigo", ""), OS.get_locale(), OS.get_locale_language(), "en"]:
+	for idioma in [Opcoes.ler("idioma", "codigo", ""), OS.get_locale(), OS.get_locale_language(), "en"]:
 		if lista.has(idioma):
 			TranslationServer.set_locale(idioma)
 			return
@@ -54,10 +52,7 @@ static func atual() -> String:
 ## Troca o idioma e guarda a escolha.
 static func escolher(codigo: String) -> void:
 	TranslationServer.set_locale(codigo)
-	var opcoes := ConfigFile.new()
-	opcoes.load(OPCOES)  # mantém as outras opções do arquivo
-	opcoes.set_value("idioma", "codigo", codigo)
-	opcoes.save(OPCOES)
+	Opcoes.guardar("idioma", "codigo", codigo)
 
 
 ## Texto no idioma atual. "dados" preenche as partes entre chaves, como {total}.

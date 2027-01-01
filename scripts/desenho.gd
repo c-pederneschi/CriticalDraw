@@ -15,6 +15,11 @@ const LUZ := Color("ffe08a")
 const MANA := Color("4fb4ff")
 const ROXO := Color("b266ff")  # a energia roxa
 const AMEIXA := Color("4b2142")
+# Botões que não podem ser usados agora
+const FUNDO_DESATIVADO := Color("474b4c")
+const BORDA_DESATIVADA := Color("35393a")
+const LETRA_DESATIVADA := Color("a3a3a3")
+const SETA_DESATIVADA := Color("7d8384")
 # Vermelho, azul, verde, amarelo e coringa
 const CORES := [Color("c8402f"), Color("2f6fc4"), Color("2f9457"), Color("e2a92b"), Color("2c3a45")]
 const FUNDAS := [Color("4e1217"), Color("122b5c"), Color("0e3d29"), Color("5c3a08"), Color("121c24")]
@@ -59,9 +64,11 @@ const TALHOS := {
 }
 const LARGURAS := {"I": 0.12, "M": 0.8, "W": 0.85, "+": 0.5, "-": 0.4}
 
+static var discreto := ESTANHO.lightened(0.3)  # letras de menor importância
 
-## Placa de cantos cortados, usada em cartas, painéis e botões.
-static func placa(fundo: Color, corte: int, borda := Color.TRANSPARENT, grossura := 0, margem := 0) -> StyleBoxFlat:
+
+## Placa de cantos cortados, usada em cartas, painéis e botões. Sem "alto", a margem é igual em volta.
+static func placa(fundo: Color, corte: int, borda := Color.TRANSPARENT, grossura := 0, margem := 0, alto := -1) -> StyleBoxFlat:
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = fundo
 	estilo.border_color = borda
@@ -69,6 +76,9 @@ static func placa(fundo: Color, corte: int, borda := Color.TRANSPARENT, grossura
 	estilo.set_corner_radius_all(corte)
 	estilo.corner_detail = 1
 	estilo.set_content_margin_all(margem)
+	if alto >= 0:
+		estilo.content_margin_top = alto
+		estilo.content_margin_bottom = alto
 	return estilo
 
 

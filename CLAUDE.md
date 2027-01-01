@@ -12,11 +12,13 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `README.md`: notas sobre como estruturar um GDD de jogo de cartas.
 - `VERSOES.md`: a regra da numeração e a lista de todas as versões do jogo.
 - `TAREFAS.md`: tarefas aprovadas pelo autor, feitas e a fazer.
-- `scripts/regras.gd`: regras da partida, sem nada visual. Os efeitos especiais do Critical ficam no fim do arquivo.
+- `scripts/regras.gd`: regras da partida, sem nada visual. Os efeitos especiais do Critical ficam no fim do arquivo. O que muda em cada modo é respondido em `tem_vida()`, `zerar_vence()` e `quem_joga_compra()`.
 - `scripts/numeros.gd`: números do Critical (vida, mana, custo). Mude aqui para balancear.
 - `scripts/main.gd`: tela do jogo.
 - `scripts/menu.gd`: menu inicial, escolha do modo, ajuda e configurações.
 - `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
+- `scripts/pecas.gd`: botões, textos, janelas e cartas paradas, iguais no menu, na partida e no histórico.
+- `scripts/opcoes.gd`: lê e guarda as opções deste aparelho (idioma, som, apelido e escolhas da partida).
 - `scripts/tela_cheia.gd`: botão de tela cheia, só na versão de navegador.
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
 - `scripts/ritmo.gd`: velocidade das animações. Mude aqui para deixar o jogo mais calmo ou mais rápido.
@@ -153,5 +155,13 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Prefira a regra mais simples que possa ser testada em papel.
 - Nenhum texto visível fica no código: crie a chave em todos os arquivos de `idiomas/`. As palavras Draw, Last Card, Block, Reverse, Break, Skip, KO e Combo dos avisos também têm chave (`AVISO_`), mas são iguais em todos os idiomas. Sucesso e Falha são traduzidas. Depois de mexer em qualquer texto, rode `node testes/teste_textos.js`: ele acusa chave que falta e texto solto no código.
 - Atualize a versão sozinho, sem perguntar, em todo envio que muda o jogo: novidade sobe o número do meio e zera o último (0.14.1 vira 0.15.0); ajuste ou correção sobe o último (0.14.1 vira 0.14.2). Só documentação, testes ou ferramentas não mudam o número. A 1.0.0 só com o autor pedindo. Mude `config/version` em `project.godot`, ponha uma linha no topo da lista de `VERSOES.md`, gere o jogo de novo, rode `node testes/teste_versao.js` antes do commit e diga a versão nova na resposta.
+- Convenções do código:
+  - Nomes em português e claros, como `cartas_jogaveis`. Funções e variáveis em minúsculas com `_`; constantes em maiúsculas.
+  - Função usada só dentro do próprio arquivo começa com `_`. Variável interna nova também; as antigas mudam quando o arquivo for dividido.
+  - Ordem no arquivo: descrição, sinais, constantes, variáveis, funções. Arquivo grande tem seções `# --- Nome ---`.
+  - Comentário explica o porquê, não repete o código. `##` antes de arquivo, sinal ou função; `#` no resto. Mudou o código, confira o comentário.
+  - Cada arquivo cuida de uma coisa só. As regras não conhecem a tela nem a rede; a tela não decide regra.
+  - Nunca pergunte qual é o modo fora de `scripts/regras.gd`: faça a pergunta sobre a regra, como `regras.zerar_vence()`.
+  - Botão, texto, janela ou carta parada: use `scripts/pecas.gd`. Opção guardada: use `scripts/opcoes.gd`. Cor repetida: dê um nome em `scripts/desenho.gd`.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.

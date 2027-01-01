@@ -7,6 +7,10 @@ const Regras := preload("res://scripts/regras.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const COMPUTADOR := ["Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida", "Nina", "Léo", "Rita", "Gil", "Eva", "Davi", "Sol", "Ugo", "Malu", "Raul", "Dora", "Tito", "Lola", "Juca", "Mel", "Otto", "Pilar", "Nico", "Cora", "Ravi", "Zoé", "Tonho", "Gael", "Ísis", "Quim", "Fefa", "Chico", "Amora", "Pipo", "Merlin", "Pandora", "Trovão", "Faísca", "Runa", "Pixel", "Bardo", "Nêmesis", "Ogro", "Fênix", "Cometa", "Pipoca", "Biscoito", "Paçoca", "Tapioca", "Abacate", "Farofa", "Kraken", "Dadinho", "Goblin"]
 const CHANCE_DE_JOGADOR := 0.35  # de um computador usar o nome de uma pessoa, se houver algum
+# O que é copiado das regras sem mudar. Um campo novo e simples das regras entra em uma destas listas.
+# O que todos podem ver também precisa de uma linha em tirar(); com cartas dentro, em salvar() e restaurar().
+const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]
+const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez"]
 
 
 ## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
@@ -62,7 +66,7 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 
 ## Monta a partida do convidado. "cartas" lembra as cartas já vistas, para a tela animar as mesmas.
 static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apelidos: Array) -> void:
-	for chave in ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]:
+	for chave in PARA_TODOS:
 		regras.set(chave, visao[chave])
 	regras.nomes = nomes(visao.pessoas, visao.eu, apelidos, visao.mesas, visao.robos)
 	regras.maos = [visao.mao.map(abrir.bind(cartas))]
@@ -78,8 +82,6 @@ static func aplicar(visao: Dictionary, regras: Regras, cartas: Dictionary, apeli
 
 
 ## A partida inteira, para o servidor guardar. Só o juiz recebe de volta.
-const GUARDADOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia", "castigo", "ultimo_ferido", "dado_da_vez"]
-
 static func salvar(regras: Regras) -> Dictionary:
 	var tudo := {
 		"maos": regras.maos.map(func(mao): return mao.map(guardar)),
@@ -93,14 +95,14 @@ static func salvar(regras: Regras) -> Dictionary:
 		tudo.pendente.carta = guardar(regras.pendente.carta)
 	if not regras.combo.is_empty():
 		tudo.combo.carta = guardar(regras.combo.carta)
-	for chave in GUARDADOS:
+	for chave in PARA_TODOS + SO_DO_JUIZ:
 		tudo[chave] = regras.get(chave)
 	return tudo
 
 
 static func restaurar(tudo: Dictionary, regras: Regras) -> void:
 	var cartas := {}
-	for chave in GUARDADOS:
+	for chave in PARA_TODOS + SO_DO_JUIZ:
 		regras.set(chave, tudo[chave])
 	regras.maos = tudo.maos.map(func(mao): return mao.map(abrir.bind(cartas)))
 	regras.monte = tudo.monte.map(abrir.bind(cartas))

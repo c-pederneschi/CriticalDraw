@@ -21,6 +21,8 @@ const Visao := preload("res://scripts/visao.gd")
 const TelaCheia := preload("res://scripts/tela_cheia.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
+const Opcoes := preload("res://scripts/opcoes.gd")
+const Pecas := preload("res://scripts/pecas.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "cheia": 1, "vida": 2, "escudo": 3}
 const AVISOS_DA_VEZ := {"encheu": "SUCESSO_ENERGIA", "esvaziou": "FALHA_VEZ", "sem_roxa": "PERDEU_ROXA"}  # o 20 e o 1 do dado da vez
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
@@ -49,7 +51,7 @@ var cor_mostrada := -1
 var quantidades: Array = []  # cartas de cada jogador na última vez que a tela mudou
 var teclado := false  # mostra a seleção só para quem usa o teclado
 var comprando := false  # o jogo está comprando por você
-var barras_antes: Array = []  # as três barras de cada jogador na última vez que a tela mudou
+var barras_antes: Array = []  # vida, energia, escudo e roxa de cada jogador na última vez que a tela mudou
 var dado_rolou := false  # a janela final espera o resultado
 var reacao_em := 0.0  # quando aparece o aviso de uma resposta; o que ela causou vem depois
 var chegada := 0.0  # segundos até a carta jogada chegar à mesa; os avisos vêm depois
@@ -59,7 +61,6 @@ var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
 var tutorial: Tutorial = null  # só durante o tutorial interativo
 var paradas: Tween = null  # as explicações marcadas para esta cena do tutorial
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
-
 var apagados := {}  # eliminados cujo quadro já se apagou: ele não volta a acender
 
 # Só no multijogador.
@@ -124,7 +125,7 @@ func _ready() -> void:
 	registro.add_theme_font_size_override("font_size", 20)
 	registro.add_theme_constant_override("line_spacing", 0)
 	registro.clip_text = true
-	registro.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+	registro.add_theme_color_override("font_color", Desenho.discreto)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 0)
 	coluna.add_child(nome_voce)
@@ -156,9 +157,7 @@ func _ready() -> void:
 	add_child(rede)
 	conta.servidor = rede.servidor
 	add_child(conta)
-	var opcoes := ConfigFile.new()
-	opcoes.load(Idiomas.OPCOES)
-	rede.nome = str(opcoes.get_value("partida", "apelido", ""))
+	rede.nome = str(Opcoes.ler("partida", "apelido", ""))
 	rede.entrou.connect(_entrei_na_sala)
 	rede.mudou.connect(_sala_mudou)
 	rede.comecar.connect(_comecar_da_sala)
@@ -929,7 +928,7 @@ func _mostrar_eventos() -> void:
 			"LAST CARD":
 				detalhe = _frase("ULTIMA_CARTA", jogador)
 				cor = Desenho.LUZ
-				efeitos.tremer(self, _espera_do_dado() if nome == "KO" else chegada)
+				efeitos.tremer(self, chegada)
 			"+2", "+4", "+7":
 				detalhe = _frase("CARTAS_PARA", jogador, {"total": evento[2]})
 				if nome == "+7":
@@ -940,7 +939,7 @@ func _mostrar_eventos() -> void:
 			"KO":
 				detalhe = _frase("ELIMINADO", jogador)
 				cor = Desenho.CORES[0]
-				efeitos.tremer(self, _espera_do_dado() if nome == "KO" else chegada)
+				efeitos.tremer(self, _espera_do_dado())
 			"BLOCK", "REVERSE" when resposta:
 				detalhe = _frase("BLOQUEOU" if nome == "BLOCK" else "DEVOLVEU", jogador)
 				cor = Desenho.LUZ
@@ -1099,7 +1098,7 @@ func _atualizar() -> void:
 	_mostrar_mao()
 	_mostrar_textos(mudou_vez)
 	_mostrar_compras()
-	if modo != Regras.CLASSICO:
+	if regras.tem_vida():
 		barras_antes = range(regras.maos.size()).map(func(j): return Barras.ler(regras, j))
 	vez_mostrada = regras.vez
 	if tutorial != null:
@@ -1123,7 +1122,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	var minha := _minha_vez()
 	_escrever_aviso()
 	aviso.add_theme_color_override("font_color", Desenho.NOITE if minha else Desenho.OSSO)
-	aviso.add_theme_stylebox_override("normal", _placa(Desenho.LUZ if minha else Desenho.NOITE, 12, Desenho.NOITE, 3, 24, 4))
+	aviso.add_theme_stylebox_override("normal", Desenho.placa(Desenho.LUZ if minha else Desenho.NOITE, 12, Desenho.NOITE, 3, 24, 4))
 	_centrar_aviso()
 	if mudou_vez and minha:
 		_pulsar(aviso)
@@ -1144,8 +1143,8 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	registro.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var quantidade: int = regras.maos[HUMANO].size()
 	nome_voce.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[HUMANO]})
-	placa_voce.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 16, 8))
-	var critical := modo != Regras.CLASSICO
+	placa_voce.add_theme_stylebox_override("panel", Desenho.placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 16, 8))
+	var critical := regras.tem_vida()
 	espaco_voce.visible = not critical
 	barras_voce.visible = critical
 	if critical:
@@ -1174,7 +1173,7 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 
 ## Acesa para quem está na vez; vermelha para quem está com 1 carta.
 func _borda(quantidade: int, da_vez: bool) -> Color:
-	if quantidade == 1 and modo != Regras.ARENA:  # lá, a última carta não vence
+	if quantidade == 1 and regras.zerar_vence():
 		return Desenho.CORES[0]
 	return Desenho.LUZ if da_vez else Desenho.PEDRA_CLARA
 
@@ -1208,7 +1207,7 @@ func _mostrar_compras() -> void:
 		novas.append(regras.maos[jogador].size())
 		var tinha: int = 0 if quantidades.is_empty() else quantidades[jogador]
 		var ganhou: int = novas[jogador] - tinha
-		if modo == Regras.ARENA:  # quem joga a carta já compra, e a conta acima vem com uma a menos
+		if regras.quem_joga_compra() or not regras.zerar_vence():  # quem joga a carta já compra, e a conta acima vem com uma a menos
 			for evento in eventos:
 				if evento[0] in ["+2", "+4", "+7"] and evento[1] == jogador:
 					ganhou = evento[2]
@@ -1220,10 +1219,7 @@ func _mostrar_compras() -> void:
 		if jogador == HUMANO:
 			continue
 		for i in clampi(ganhou, 0, 4):
-			var verso := CartaVisual.new()
-			verso.configurar(null, true)
-			verso.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			verso.focus_mode = Control.FOCUS_NONE
+			var verso := Pecas.carta_parada(null)
 			verso.position = _lugar_do_monte()
 			verso.modulate.a = 0.0
 			efeitos.add_child(verso)
@@ -1302,7 +1298,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 		var da_vez: bool = regras.vez == jogador and regras.vencedor < 0
 		var painel := PanelContainer.new()
 		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		painel.add_theme_stylebox_override("panel", _placa(Desenho.NOITE, 14, _borda(quantidade, da_vez), 4 if da_vez or quantidade == 1 else 3, 10 if estreito else 14, 8))
+		painel.add_theme_stylebox_override("panel", Desenho.placa(Desenho.NOITE, 14, _borda(quantidade, da_vez), 4 if da_vez or quantidade == 1 else 3, 10 if estreito else 14, 8))
 		painel.custom_minimum_size.x = largura
 		painel.pivot_offset = Vector2(largura / 2, 55)
 		var coluna := VBoxContainer.new()
@@ -1327,10 +1323,10 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 			verso.add_theme_stylebox_override("panel", Desenho.placa(Desenho.AMEIXA, 5, Desenho.LATAO, 2))
 			cartas.add_child(verso)
 		if estreito and quantidade > 0:
-			cartas.add_child(_criar_titulo(str(quantidade), 26))
+			cartas.add_child(Pecas.criar_texto(str(quantidade), 26))
 		coluna.add_child(nome)
 		coluna.add_child(cartas)
-		var critical := modo != Regras.CLASSICO
+		var critical := regras.tem_vida()
 		var baixo: Control = Barras.new() if critical else Control.new()
 		if not critical:
 			baixo.custom_minimum_size.y = 12
@@ -1402,11 +1398,8 @@ func _clicar_monte() -> void:
 
 
 func _carta_da_mesa(carta: Carta) -> CartaVisual:
-	var visual := CartaVisual.new()
-	visual.configurar(carta)
+	var visual := Pecas.carta_parada(carta)
 	visual.position = _centro() - CartaVisual.TAMANHO / 2
-	visual.focus_mode = Control.FOCUS_NONE
-	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mesa.add_child(visual)
 	return visual
 
@@ -1459,10 +1452,10 @@ func _perguntar_desistir() -> void:
 	var coluna := _criar_camada(Color(Desenho.NOITE, 0.6), 0)
 	camada.set_meta("voltar", true)
 	camada.set_meta("desistir", true)
-	var titulo := _criar_titulo("DESISTIR_PERGUNTA", 40)
+	var titulo := Pecas.criar_texto("DESISTIR_PERGUNTA", 40)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(titulo)
-	var frase := _criar_titulo("DESISTIR_FRASE", 24)
+	var frase := Pecas.criar_texto("DESISTIR_FRASE", 24)
 	if rede.ligada:
 		frase.text = "DESISTIR_FRASE_DONO" if rede.dono else ("DESISTIR_FRASE_MESA" if _sou_mesa() else "DESISTIR_FRASE_SALA")
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1501,7 +1494,7 @@ func _abrir_fim() -> void:
 		titulo = _frase("VENCEU", regras.vencedor)
 		texto = Idiomas.contar("SOBRARAM", sobraram)
 		if venceu:
-			texto = Idiomas.texto("VITORIA" if sobraram == 0 and modo != Regras.ARENA else "VITORIA_ELIMINOU")
+			texto = Idiomas.texto("VITORIA" if sobraram == 0 and regras.zerar_vence() else "VITORIA_ELIMINOU")
 	var botoes := [["JOGAR_DE_NOVO", nova_partida.bind(adversarios, modo, escolhas), true], ["MENU", _abrir_menu, false], ["HISTORICO", _abrir_historico, false]]
 	if rede.ligada:
 		botoes[0][1] = _jogar_outra
@@ -1523,13 +1516,13 @@ func _abrir_fim() -> void:
 func _abrir_cores(carta: Carta) -> void:
 	var coluna := _criar_camada(Color(Desenho.NOITE, 0.45), size.y - 470)
 	camada.set_meta("voltar", true)
-	var titulo := _criar_titulo("ESCOLHA_COR", 36)
+	var titulo := Pecas.criar_texto("ESCOLHA_COR", 36)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(titulo)
 	var linha := _criar_linha(coluna)
 	for cor in 4:
 		var botao := Button.new()
-		_pintar_botao(botao, Desenho.CORES[cor], Desenho.FUNDAS[cor], Desenho.OSSO)
+		Pecas.pintar_com_cores(botao, Desenho.CORES[cor], Desenho.FUNDAS[cor], Desenho.OSSO)
 		botao.custom_minimum_size = Vector2(164, 164)
 		botao.pressed.connect(_jogar_coringa.bind(carta, cor))
 		var figura := Arte.new("emblema", Vector2(84, 84))
@@ -1572,7 +1565,7 @@ func _jogar_coringa(carta: Carta, cor: int) -> void:
 ## Pergunta se você quer gastar energia. Sem energia ou sem efeito, a carta é jogada direto.
 func _oferecer_efeito(carta: Carta, cor: int) -> void:
 	var alvos := []
-	if _minha_vez() and (regras.maos[HUMANO].size() > 1 or modo == Regras.ARENA) and regras.pode_ativar(carta):
+	if _minha_vez() and (regras.maos[HUMANO].size() > 1 or not regras.zerar_vence()) and regras.pode_ativar(carta):
 		alvos = regras.alvos(carta)
 		if carta.tipo == Carta.Tipo.CORINGA or regras.eu_que_compro(carta):
 			alvos = alvos.filter(func(j): return regras.escudo[j] > 0)
@@ -1742,7 +1735,7 @@ func _abrir_escolha(titulo: String, pode_voltar := true) -> HBoxContainer:
 	var coluna := _criar_camada(Color(Desenho.NOITE, 0.45), size.y - 470)
 	if pode_voltar:
 		camada.set_meta("voltar", true)
-	var letreiro := _criar_titulo(titulo, 32)
+	var letreiro := Pecas.criar_texto(titulo, 32)
 	letreiro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(letreiro)
 	return _criar_linha(coluna)
@@ -1858,7 +1851,7 @@ func _permitir_selecao(pode: bool) -> void:
 		no.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if pode else Control.FOCUS_BEHAVIOR_DISABLED
 
 
-## Janela com o dado à esquerda e o texto à direita (fim da partida).
+## Janela com o dado à esquerda e o texto à direita: o fim da partida e a abertura de um tutorial.
 func _abrir_camada(titulo: String, texto: String, botoes: Array, arte: Control, fundo: Color) -> void:
 	var fora := _criar_camada(fundo, 0)
 	var lados := HBoxContainer.new()
@@ -1869,7 +1862,7 @@ func _abrir_camada(titulo: String, texto: String, botoes: Array, arte: Control, 
 	coluna.alignment = BoxContainer.ALIGNMENT_CENTER
 	coluna.add_theme_constant_override("separation", 24)
 	lados.add_child(coluna)
-	coluna.add_child(_criar_titulo(titulo, 52))
+	coluna.add_child(Pecas.criar_texto(titulo, 52))
 	var corpo := Label.new()
 	corpo.text = texto
 	coluna.add_child(corpo)
@@ -1908,7 +1901,7 @@ func _criar_camada(fundo: Color, embaixo: float) -> VBoxContainer:
 	meio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	meio.offset_bottom = -embaixo
 	var painel := PanelContainer.new()
-	painel.add_theme_stylebox_override("panel", _placa(Desenho.PEDRA_ESCURA, 28, Desenho.LATAO, 3, 36, 24))
+	painel.add_theme_stylebox_override("panel", Pecas.janela(24))
 	meio.add_child(painel)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 18)
@@ -1924,13 +1917,6 @@ func _caber(no: Control, letra: int, largura: float) -> void:
 	no.add_theme_font_size_override("font_size", letra)
 
 
-func _criar_titulo(texto: String, tamanho: int) -> Label:
-	var titulo := Label.new()
-	titulo.text = texto
-	titulo.add_theme_font_size_override("font_size", tamanho)
-	return titulo
-
-
 func _criar_linha(coluna: VBoxContainer) -> HBoxContainer:
 	var linha := HBoxContainer.new()
 	linha.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1943,31 +1929,7 @@ func _criar_linha(coluna: VBoxContainer) -> HBoxContainer:
 
 func _estilizar(botao: Button, texto: String, principal := false) -> void:
 	botao.text = texto
-	if principal:
-		_pintar_botao(botao, Desenho.LATAO, Desenho.LATAO.darkened(0.45), Desenho.NOITE)
-	else:
-		_pintar_botao(botao, Desenho.PEDRA_CLARA.lightened(0.06), Desenho.NOITE, Desenho.OSSO)
-
-
-func _pintar_botao(botao: Button, cor: Color, borda: Color, letra: Color) -> void:
-	for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		botao.add_theme_color_override(estado, letra)
-	for estado in [["normal", cor], ["hover", cor.lightened(0.12)], ["pressed", cor.darkened(0.15)]]:
-		var estilo := _placa(estado[1], 12, borda, 3, 16, 8)
-		# A borda de baixo grossa dá altura à peça; apertada, ela afunda.
-		estilo.border_width_bottom = 3 if estado[0] == "pressed" else 7
-		botao.add_theme_stylebox_override(estado[0], estilo)
-	var foco := _placa(Color.TRANSPARENT, 15, Color.WHITE, 4, 0, 0)
-	foco.set_expand_margin_all(6)
-	foco.draw_center = false
-	botao.add_theme_stylebox_override("focus", foco)
-
-
-func _placa(fundo: Color, corte: int, borda: Color, grossura: int, lados: int, alto: int) -> StyleBoxFlat:
-	var estilo := Desenho.placa(fundo, corte, borda, grossura, lados)
-	estilo.content_margin_top = alto
-	estilo.content_margin_bottom = alto
-	return estilo
+	Pecas.pintar_botao(botao, principal)
 
 
 ## Um toque curto, feito em código.

@@ -1,13 +1,15 @@
 extends RefCounted
 ## Regras da partida. Nada visual entra aqui.
-## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do Critical, que valem também na Arena, ficam no fim do arquivo.
+## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do Critical, que valem também na Arena,
+## ficam no fim do arquivo; o dado do começo da vez fica junto da troca de vez.
+## O que muda de um modo para outro é perguntado em tem_vida(), zerar_vence() e quem_joga_compra().
 
-signal aconteceu(texto: String)
-## O mesmo que "aconteceu", ainda sem idioma. No multijogador, cada um lê no seu.
+## Algo aconteceu, ainda sem idioma: cada pessoa lê no seu. narrar() monta a frase.
 signal contou(chave: String, jogador: int, dados: Dictionary)
 ## Momentos que merecem um aviso grande: +2, +4, BLOCK, REVERSE e LAST CARD.
 ## "jogador" é quem foi atingido (-1 se ninguém) ou quem ficou com 1 carta.
-## No Critical também há BREAK (escudo quebrado), KO (jogador eliminado) e COMBO (a segunda carta entrou).
+## No Critical também há BREAK (escudo quebrado), KO (jogador eliminado), SKIP (perdeu a vez pela Falha da azul)
+## e COMBO (a segunda carta entrou). O dado da vez usa "encheu", "esvaziou" e "sem_roxa".
 ## Na Arena, "+7" é quem ficou sem cartas e recebeu uma mão nova.
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
@@ -74,7 +76,7 @@ static func criar_baralho() -> Array:
 
 
 ## Use uma semente a partir de 0 para repetir sempre o mesmo sorteio.
-func iniciar(jogadores: int, semente := -1) -> void:
+func iniciar(quantos: int, semente := -1) -> void:
 	if semente >= 0:
 		sorteio.seed = semente
 	else:
@@ -84,7 +86,7 @@ func iniciar(jogadores: int, semente := -1) -> void:
 		monte[i].id = i
 	_embaralhar(monte)
 	maos = []
-	for jogador in jogadores:
+	for jogador in quantos:
 		maos.append([])
 		if not mesas.has(jogador):
 			_dar_cartas(jogador, CARTAS_INICIAIS)
@@ -110,16 +112,37 @@ func iniciar(jogadores: int, semente := -1) -> void:
 	castigo = []
 	falta_rolar = false
 	if tem_vida():
-		for jogador in jogadores:
+		for jogador in quantos:
 			vida.append(Numeros.VIDA)
 			escudo.append(Numeros.ESCUDO_INICIAL)
 			energia.append(Numeros.ENERGIA_INICIAL)
 		_comecar_vez()
 
 
-## O Critical e a Arena têm vida, escudo, energia e efeitos.
+# --- O que muda em cada modo ---
+# Um modo novo responde aqui. O resto do jogo faz estas perguntas, e não qual é o modo.
+
+## Vida, escudo, energia e efeitos especiais.
 func tem_vida() -> bool:
-	return modo != CLASSICO
+	return modo_tem_vida(modo)
+
+
+## A mesma pergunta antes de existir uma partida, para o menu.
+static func modo_tem_vida(qual: String) -> bool:
+	return qual != CLASSICO
+
+
+## Ficar com 0 cartas vence. Na Arena, não: a pessoa recebe uma mão nova.
+func zerar_vence() -> bool:
+	return modo != ARENA
+
+
+## Quem joga um +2 ou um +4 é quem compra, sem pilha e sem ninguém perder a vez.
+func quem_joga_compra() -> bool:
+	return modo == ARENA
+
+
+# --- A mesa e as jogadas ---
 
 
 func topo() -> Carta:
@@ -204,15 +227,15 @@ func _por_na_mesa(carta: Carta, cor_escolhida: int, alvo: int, eu_compro: bool, 
 		_aplicar_efeito(carta)
 
 
-## Na Arena, quem joga um +2 ou um +4 é quem compra.
+## Esta carta faz comprar quem a joga (veja quem_joga_compra()).
 func eu_que_compro(carta: Carta) -> bool:
-	return modo == ARENA and carta.tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO]
+	return quem_joga_compra() and carta.tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO]
 
 
 ## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa. "avisar" é falso para quem ainda vai comprar.
 ## Na Arena ninguém vence assim: a pessoa recebe uma mão nova, e o efeito da carta acontece.
 func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
-	if modo == ARENA:
+	if not zerar_vence():
 		if avisar and maos[jogador].is_empty():
 			var total := _dar_cartas(jogador, CARTAS_INICIAIS).size()
 			_contar("NOVA_MAO", jogador, {"total": total})
@@ -253,10 +276,9 @@ func passar() -> bool:
 	return true
 
 
-## Avisa o que um jogador fez, no idioma atual.
+## Avisa o que um jogador fez.
 func _contar(chave: String, jogador: int, dados := {}) -> void:
 	contou.emit(chave, jogador, dados)
-	aconteceu.emit(narrar(chave, jogador, dados))
 
 
 ## Troca a carta, a cor e o alvo pelos nomes no idioma atual. Jogador -1: a frase não é de ninguém.
@@ -410,7 +432,7 @@ func tem_efeito(carta: Carta) -> bool:
 		return false
 	if carta.tipo == Carta.Tipo.NUMERO:
 		return carta.cor != Carta.Cor.AZUL
-	return carta.eh_coringa() or (carta.tipo == Carta.Tipo.MAIS_DOIS and modo != ARENA)
+	return carta.eh_coringa() or (carta.tipo == Carta.Tipo.MAIS_DOIS and not quem_joga_compra())
 
 
 ## O preço com o ajuste da partida, arredondado para cima.
@@ -502,7 +524,7 @@ func _ativar(carta: Carta, alvo: int, eu_compro: bool) -> void:
 				_avancar(1)
 		Carta.Tipo.MAIS_QUATRO:
 			_quebrar_escudo(alvo)
-			if eu_compro or modo == ARENA:
+			if eu_compro or quem_joga_compra():
 				_eu_compro(carta)
 			else:
 				_aplicar_efeito(carta)

@@ -136,6 +136,17 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Botão "Histórico", com a lista completa da partida.
 - [ ] Separar o site de teste (branch `claude`) do site de verdade (branch `main`). Só quando o domínio .com for comprado; cada site com o próprio banco de contas.
 
+### Organização do código
+
+Nada muda para quem joga. Cada etapa tem o próprio envio, com todos os testes antes.
+
+- [x] 1. Limpeza: sobras, comentários e convenções escritas no `CLAUDE.md`.
+- [x] 2. Peças comuns (`scripts/pecas.gd`) e opções guardadas (`scripts/opcoes.gd`).
+- [x] 3. Perguntas sobre a regra no lugar do nome do modo.
+- [ ] 4. Dividir `scripts/main.gd`: salas online, avisos e janelas.
+- [ ] 5. Dividir `scripts/menu.gd`: ajuda, conta e, por último, a sala de espera.
+- [ ] 6. Preparar times e a entrada de bots no meio da partida, junto com a Sobrevivência.
+
 ### Arte desenhada à mão
 
 - [x] Exportar em PNG tudo o que o jogo desenha, com um guia em `desenhos/`.

@@ -31,7 +31,7 @@ static func jogar(regras: Regras) -> void:
 
 ## Com poucas cartas, a pessoa está perto de vencer. Na Arena, não: ela só compraria outras.
 static func _quase_vence(regras: Regras, jogador: int) -> bool:
-	return regras.modo != Regras.ARENA and regras.maos[jogador].size() <= 2
+	return regras.zerar_vence() and regras.maos[jogador].size() <= 2
 
 
 static func _nota(carta: Carta, regras: Regras) -> int:
@@ -87,7 +87,7 @@ static func _responder(regras: Regras) -> void:
 	var eu: int = regras.pendente.respondendo
 	var carta: Carta = regras.pendente.carta
 	var ruim: bool = carta.cor == Carta.Cor.VERMELHO or (carta.eh_coringa() and regras.escudo[eu] >= 10)
-	if opcoes.is_empty() or not (ruim or (regras.maos[eu].size() == 1 and regras.modo != Regras.ARENA)):
+	if opcoes.is_empty() or not (ruim or (regras.maos[eu].size() == 1 and regras.zerar_vence())):
 		regras.nao_responder()
 		return
 	# Prefere devolver o efeito a só cancelar.

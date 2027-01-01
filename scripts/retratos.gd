@@ -2,14 +2,14 @@ extends Node
 ## Pinta cada carta uma vez só, em uma folha guardada na placa de vídeo.
 ## Depois, mostrar uma carta é copiar um pedaço da folha: bem mais leve no celular.
 
+signal pronta  # as cartas já podem aparecer
+
 const Carta := preload("res://scripts/carta.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
 const Brilho := preload("res://scripts/brilho.gd")
 const COLUNAS := 10
 const TOTAL := 55  # 13 de cada cor, os 2 coringas e o verso
 const CASA := CartaVisual.TAMANHO + Vector2(4, 4)  # uma sobra em volta, para uma carta não manchar a outra
-
-signal pronta  # as cartas já podem aparecer
 
 static var folha: Texture2D = null  # sem folha, a carta se desenha sozinha
 static var medida := Vector2.ONE

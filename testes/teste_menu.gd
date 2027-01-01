@@ -5,6 +5,7 @@ extends Node
 
 const Main := preload("res://main.tscn")
 const Idiomas := preload("res://scripts/idiomas.gd")
+const Opcoes := preload("res://scripts/opcoes.gd")
 const Rede := preload("res://scripts/rede.gd")
 const Desenho := preload("res://scripts/desenho.gd")
 const QR := preload("res://scripts/qr.gd")
@@ -42,7 +43,7 @@ var fechando := false
 
 func _ready() -> void:
 	var opcoes := ConfigFile.new()
-	opcoes.load(Idiomas.OPCOES)
+	opcoes.load(Opcoes.ARQUIVO)
 	tela = Main.instantiate()
 	tela.conta.arquivo = "user://teste_conta.cfg"  # não mexe na conta de quem joga
 	DirAccess.remove_absolute(tela.conta.arquivo)
@@ -66,7 +67,7 @@ func _ready() -> void:
 	await _testar_tamanhos()
 	await _testar_aparelho_em_pe()
 	# Deixa as opções de quem joga como estavam.
-	opcoes.save(Idiomas.OPCOES)
+	opcoes.save(Opcoes.ARQUIVO)
 	TranslationServer.set_locale(idioma)
 	await _reabrir_menu()
 	print("MENU: %d certos, %d falhas" % [certos, falhas])

@@ -7,6 +7,7 @@ const Robo := preload("res://scripts/robo.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Numeros := preload("res://scripts/numeros.gd")
+const Opcoes := preload("res://scripts/opcoes.gd")
 const VERMELHO := 0
 const AZUL := 1
 const VERDE := 2
@@ -42,6 +43,8 @@ func _ready() -> void:
 	_testar_respostas()
 	_testar_eliminacao()
 	_testar_alvos_do_computador()
+	_testar_perguntas_do_modo()
+	_testar_opcoes()
 	_testar_arena()
 	_testar_partidas_critical()
 	_testar_partidas_arena()
@@ -54,6 +57,27 @@ func _conferir(condicao: bool, nome: String) -> void:
 	else:
 		falhas += 1
 		push_error("FALHOU: " + nome)
+
+
+## O resto do jogo pergunta pela regra, e não pelo nome do modo.
+func _testar_perguntas_do_modo() -> void:
+	for caso in [[Regras.CLASSICO, false, true, false], [Regras.CRITICAL, true, true, false], [Regras.ARENA, true, false, true]]:
+		var r := Regras.new()
+		r.modo = caso[0]
+		_conferir(r.tem_vida() == caso[1] and Regras.modo_tem_vida(caso[0]) == caso[1], caso[0] + ": vida")
+		_conferir(r.zerar_vence() == caso[2], caso[0] + ": zerar a mão vence")
+		_conferir(r.quem_joga_compra() == caso[3], caso[0] + ": quem joga compra")
+
+
+## Guardar uma opção não mexe nas outras, e o que não existe volta no padrão.
+func _testar_opcoes() -> void:
+	_conferir(Opcoes.ler("teste", "nada", 7) == 7, "opção que não existe usa o padrão")
+	Opcoes.guardar("teste", "a", 1)
+	Opcoes.guardar("teste", "b", false)
+	_conferir(Opcoes.ler("teste", "a", 0) == 1 and Opcoes.ler("teste", "b", true) == false, "guardar uma opção mantém a outra")
+	Opcoes.guardar("teste", "a", null)  # null apaga a opção
+	Opcoes.guardar("teste", "b", null)
+	_conferir(Opcoes.ler("teste", "a", 0) == 0 and Opcoes.ler("teste", "b", true) == true, "a opção de teste foi apagada")
 
 
 ## Mesa controlada: topo é 5 vermelho e cada jogador tem dois 1 azuis.

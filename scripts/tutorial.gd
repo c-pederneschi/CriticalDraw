@@ -29,7 +29,7 @@ const INVERTER := Carta.Tipo.INVERTER
 # Os textos são TUTORIAL_<NOME>_VER_1, _2..., nesta ordem. Um evento usa as paradas dele uma vez só.
 const ROTEIROS := {
 	"combinar": {
-		"modo": "classico",
+		"modo": Regras.CLASSICO,
 		"mesa": [0, NUMERO, 5],
 		"suas": [[0, NUMERO, 2], [1, NUMERO, 8], [1, NUMERO, 6]],
 		"resto": [[3, NUMERO, 1], [2, NUMERO, 4]],
@@ -38,7 +38,7 @@ const ROTEIROS := {
 		"paradas": [[1, "carta", -1, "fim", ""], [2, "DRAW", -1, "fim", "monte"], [3, "carta", -1, "fim", ""]],
 	},
 	"coringa": {
-		"modo": "classico",
+		"modo": Regras.CLASSICO,
 		"mesa": [0, NUMERO, 5],
 		"suas": [[4, CORINGA], [4, COMPRA_4], [2, NUMERO, 2]],
 		"resto": [[3, NUMERO, 4], [2, NUMERO, 9]],
@@ -47,7 +47,7 @@ const ROTEIROS := {
 		"paradas": [[1, "carta", -1, "fim", "cor"], [2, "+4", 1, "fim", "bia"]],
 	},
 	"pilha": {
-		"modo": "classico",
+		"modo": Regras.CLASSICO,
 		"mesa": [0, NUMERO, 3],
 		"capa": 1,
 		"suas": [[0, NUMERO, 6], [3, COMPRA_2], [3, NUMERO, 1], [3, NUMERO, 9]],
@@ -57,7 +57,7 @@ const ROTEIROS := {
 		"paradas": [[1, "+2", 0, "fim", "voce"], [2, "+2", 1, "fim", "bia"], [3, "+2", 0, "fim", "voce"]],
 	},
 	"acao": {
-		"modo": "classico",
+		"modo": Regras.CLASSICO,
 		"jogadores": 3,
 		"mesa": [2, NUMERO, 4],
 		"suas": [[2, BLOQUEIO], [2, INVERTER], [2, NUMERO, 3]],
@@ -66,14 +66,14 @@ const ROTEIROS := {
 		"paradas": [[1, "BLOCK", 1, "fim", "bia"], [2, "REVERSE", -1, "fim", "caio"]],
 	},
 	"vencer": {
-		"modo": "classico",
+		"modo": Regras.CLASSICO,
 		"mesa": [3, NUMERO, 6],
 		"suas": [[3, NUMERO, 3], [0, NUMERO, 8], [0, NUMERO, 5]],
 		"outros": [[0, NUMERO, 3], [0, NUMERO, 1]],
 		"paradas": [[2, "LAST CARD", 0, "fim", "voce"]],
 	},
 	"mana": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"mesa": [1, NUMERO, 1],
 		"suas": [[1, NUMERO, 4], [1, NUMERO, 4]],
 		"resto": [[2, NUMERO, 7], [3, NUMERO, 2]],
@@ -84,7 +84,7 @@ const ROTEIROS := {
 			[2, "energia", 0, "fim", "voce"], [2, "SKIP", 0, "fim", ""], [2, "encheu", 0, "fim", "voce"]],
 	},
 	"ataque": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"mesa": [0, NUMERO, 2],
 		"suas": [[0, NUMERO, 7], [0, NUMERO, 7], [0, NUMERO, 5]],
 		"resto": [[2, NUMERO, 1], [1, NUMERO, 8]],
@@ -97,7 +97,7 @@ const ROTEIROS := {
 		"paradas": [[1, "dano", 1, "meio", ""], [1, "dano", 1, "fim", "bia"], [1, "escudo", 1, "fim", "bia"], [2, "dano", 1, "fim", "bia"], [3, "dano", 0, "fim", "voce"]],
 	},
 	"cura": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"mesa": [2, NUMERO, 1],
 		"suas": [[2, NUMERO, 6], [3, NUMERO, 3]],
 		"resto": [[1, NUMERO, 8], [0, NUMERO, 9]],
@@ -110,7 +110,7 @@ const ROTEIROS := {
 		"paradas": [[1, "vida", 0, "fim", "voce"], [2, "escudo", 0, "fim", "voce"], [2, "dano", 0, "fim", "voce"]],
 	},
 	"resposta": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"comeca": 1,
 		"mesa": [0, NUMERO, 2],
 		"suas": [[3, BLOQUEIO], [0, NUMERO, 4], [2, INVERTER]],
@@ -124,7 +124,7 @@ const ROTEIROS := {
 		"paradas": [[1, "BLOCK", 0, "fim", "voce"], [2, "BLOCK", 1, "fim", "bia"], [3, "dano", 1, "fim", "bia"]],
 	},
 	"quebrar": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"mesa": [0, NUMERO, 5],
 		"suas": [[4, CORINGA], [4, COMPRA_4], [2, NUMERO, 2]],
 		"resto": [[1, NUMERO, 8], [0, NUMERO, 1]],
@@ -138,7 +138,7 @@ const ROTEIROS := {
 		"paradas": [[1, "BREAK", 1, "fim", "bia"], [1, "escudo", 1, "fim", "bia"], [2, "+4", 1, "fim", "bia"]],
 	},
 	"comprar": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"comeca": 1,
 		"mesa": [2, NUMERO, 3],
 		"suas": [[0, COMPRA_2], [0, NUMERO, 8]],
@@ -149,7 +149,7 @@ const ROTEIROS := {
 		"paradas": [[0, "+2", 0, "fim", "voce"], [1, "+2", 0, "fim", "voce"]],
 	},
 	"roxa": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"mesa": [0, NUMERO, 9],
 		"suas": [[1, NUMERO, 9], [0, NUMERO, 5]],
 		"resto": [[2, NUMERO, 2], [3, NUMERO, 8]],
@@ -160,7 +160,7 @@ const ROTEIROS := {
 		"paradas": [[1, "roxa", 0, "fim", "voce"], [1, "vez", 0, "fim", "voce"], [2, "dano", 1, "fim", "voce"]],
 	},
 	"combo": {
-		"modo": "critical",
+		"modo": Regras.CRITICAL,
 		"mesa": [0, NUMERO, 8],
 		"suas": [[0, NUMERO, 3], [3, NUMERO, 3]],
 		"combo": 0,
@@ -171,7 +171,7 @@ const ROTEIROS := {
 		"paradas": [[0, "vez", 0, "fim", "voce"], [1, "dano", 1, "fim", "bia"], [2, "escudo", 0, "fim", "voce"]],
 	},
 	"mao": {
-		"modo": "arena",
+		"modo": Regras.ARENA,
 		"mesa": [0, NUMERO, 5],
 		"suas": [[0, NUMERO, 4], [0, NUMERO, 8]],
 		"no_monte": 1,  # chega com a mão nova
@@ -181,7 +181,7 @@ const ROTEIROS := {
 		"paradas": [[1, "+7", 0, "fim", "voce"], [1, "dano", 1, "fim", "bia"]],
 	},
 	"compras": {
-		"modo": "arena",
+		"modo": Regras.ARENA,
 		"mesa": [0, NUMERO, 3],
 		"capa": 1,
 		"suas": [[0, COMPRA_2], [4, COMPRA_4]],
@@ -194,7 +194,7 @@ const ROTEIROS := {
 		"paradas": [[1, "+2", 0, "fim", "voce"], [2, "BREAK", 1, "fim", "bia"]],
 	},
 	"eliminar": {
-		"modo": "arena",
+		"modo": Regras.ARENA,
 		"jogadores": 3,
 		"mesa": [0, NUMERO, 2],
 		"suas": [[0, NUMERO, 7], [0, NUMERO, 6]],

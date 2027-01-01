@@ -27,10 +27,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var placa := Desenho.placa(Desenho.PEDRA_ESCURA, 14, Desenho.LATAO, 3, 20)
-	placa.content_margin_top = 14
-	placa.content_margin_bottom = 14
-	dica.add_theme_stylebox_override("normal", placa)
+	dica.add_theme_stylebox_override("normal", Desenho.placa(Desenho.PEDRA_ESCURA, 14, Desenho.LATAO, 3, 20, 14))
 	dica.size = Vector2(440, 0)
 	dica.position = Vector2(LADO - 440, LADO + 10)
 	atualizar()

@@ -3,7 +3,6 @@ extends Control
 ## Os textos são chaves da pasta idiomas/: o Godot traduz sozinho.
 
 signal jogar(quantidade: int, modo: String, escolhas: Dictionary)  # modo: um dos MODOS
-
 signal tutorial(nome: String)  # um dos roteiros de tutorial.gd
 signal virar_mesa(valor: bool)  # este aparelho só mostra o jogo
 signal criar_sala(quantidade: int, modo: String, escolhas: Dictionary)
@@ -27,14 +26,20 @@ const Conta := preload("res://scripts/conta.gd")
 const Visao := preload("res://scripts/visao.gd")
 const QR := preload("res://scripts/qr.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
+const Regras := preload("res://scripts/regras.gd")
+const Opcoes := preload("res://scripts/opcoes.gd")
+const Pecas := preload("res://scripts/pecas.gd")
 const REGRAS := ["MENU_REGRA_INICIO", "MENU_REGRA_COMBINAR", "MENU_REGRA_NENHUMA", "MENU_REGRA_COMPRAR", "MENU_REGRA_VENCER", "MENU_REGRA_CONTROLES"]
-# Opções do Critical, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
-const MODOS := ["critical", "arena", "classico"]
+const MODOS := [Regras.CRITICAL, Regras.ARENA, Regras.CLASSICO]
+# Opções do Critical e da Arena, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
 const MAXIMO_ADVERSARIOS := 3  # contra o computador
 const MAXIMO_SALA := 8  # o mesmo do servidor
 const MAXIMO_MESAS := 4
-const SALA_PADRAO := {"modo": "critical", "alvo_livre": true, "ajudar_outros": true, "ajuste_custo": 0}  # com 4 lugares
+const MAIOR_NOME := 12  # letras no apelido e na conta; o mesmo do servidor
+const BOTAO_PEQUENO := Vector2(190, 70)
+const MARGEM_BOTAO := 8
+const SALA_PADRAO := {"modo": Regras.CRITICAL, "alvo_livre": true, "ajudar_outros": true, "ajuste_custo": 0}  # com 4 lugares
 # Para onde o Voltar leva em cada tela. O início não tem para onde voltar.
 const ANTERIOR := {
 	"jogadores": "inicio",
@@ -62,17 +67,16 @@ const ANTERIOR := {
 }
 
 var abas := {}  # dos tutoriais: modo -> [botão, lista]
-var aba := "classico"
+var aba := Regras.CLASSICO
 var antes_dos_tutoriais := "inicio"
 var telas := {}  # "inicio" e as telas de ANTERIOR
 var atual := "inicio"
-var modo := "classico"
+var modo := Regras.CLASSICO
 var teclado := false  # mostra a seleção só para quem usa o teclado
 var pode_voltar := false  # caiu de uma partida há pouco: a tela inicial oferece a volta
 var codigo := LineEdit.new()
 var aviso_entrar: Label
 var apelido := LineEdit.new()
-var linha_apelido := HBoxContainer.new()
 var espera_apelido := Timer.new()  # manda o nome um pouco depois da última letra
 var apelido_mudou := false
 var texto_conexao: Label
@@ -209,8 +213,8 @@ func _criar_inicio() -> void:
 	titulo.texto = "CRITICALDRAW"
 	titulo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	coluna.add_child(titulo)
-	var frase := _criar_texto("MENU_FRASE", 24)
-	frase.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+	var frase := Pecas.criar_texto("MENU_FRASE", 24)
+	frase.add_theme_color_override("font_color", Desenho.discreto)
 	coluna.add_child(frase)
 	var espaco := Control.new()
 	espaco.custom_minimum_size.y = 12
@@ -227,7 +231,7 @@ func _criar_inicio() -> void:
 	# Dois por linha: assim todos cabem, mesmo com o de voltar para a partida.
 	coluna.add_child(linha_de_ajuda)
 	_criar_botao(linha_de_ajuda, "MENU_COMO_JOGAR", _mostrar.bind("ajuda"), Vector2(272, 70))
-	_criar_botao(linha_de_ajuda, "MENU_TUTORIAIS", abrir_tutoriais.bind("classico"), Vector2(272, 70))
+	_criar_botao(linha_de_ajuda, "MENU_TUTORIAIS", abrir_tutoriais.bind(Regras.CLASSICO), Vector2(272, 70))
 	# No canto de cima, à esquerda. A coluna começa mais abaixo, para o título não encostar nele.
 	coluna.offset_top = 90
 	botao_conta = _criar_botao(self, "", _abrir_conta, Vector2(320, 66))
@@ -247,18 +251,18 @@ func _criar_inicio() -> void:
 
 func _criar_jogadores() -> void:
 	var coluna := _criar_coluna("jogadores", 24)
-	coluna.add_child(_criar_texto("MENU_QUEM_JOGA", 48))
+	coluna.add_child(Pecas.criar_texto("MENU_QUEM_JOGA", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_UM_JOGADOR", "MENU_UM_JOGADOR_FRASE", _mostrar.bind("modo")))
 	_criar_opcao(coluna, "MENU_MULTIJOGADOR", "MENU_MULTIJOGADOR_FRASE", _mostrar.bind("multijogador"))
-	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+	_criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO)
 
 
 func _criar_multijogador() -> void:
 	var coluna := _criar_coluna("multijogador", 24)
-	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
+	coluna.add_child(Pecas.criar_texto("MENU_MULTIJOGADOR", 48))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRIAR_SALA", "MENU_CRIAR_SALA_FRASE", _criar_sala))
 	_criar_opcao(coluna, "MENU_ENTRAR_SALA", "LEITOR_BOTAO_FRASE" if tem_leitor else "MENU_ENTRAR_SALA_FRASE", _abrir_entrar)
-	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+	_criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO)
 
 
 ## Só no navegador de um aparelho com toque e câmera. O leitor fica na página, em leitor/leitor.js.
@@ -287,10 +291,10 @@ func _criar_entrar() -> void:
 	var coluna := _criar_moldura("entrar")
 	var alto := HBoxContainer.new()
 	coluna.add_child(alto)
-	var titulo := _criar_texto("MENU_ENTRAR_SALA", 44)
+	var titulo := Pecas.criar_texto("MENU_ENTRAR_SALA", 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
-	_criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70))
+	_criar_botao(alto, "VOLTAR", voltar, BOTAO_PEQUENO)
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 24)
 	coluna.add_child(lados)
@@ -322,7 +326,7 @@ func _criar_passos(lados: Control, chave: String) -> VBoxContainer:
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 12)
 		lado.add_child(linha)
-		var numero := _criar_texto(str(i + 1), 26)
+		var numero := Pecas.criar_texto(str(i + 1), 26)
 		numero.add_theme_color_override("font_color", Desenho.LUZ)
 		numero.custom_minimum_size.x = 20
 		numero.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -368,11 +372,11 @@ func _entrar() -> void:
 ## Só um recado: conectando, ou por que não deu certo.
 func _criar_conexao() -> void:
 	var coluna := _criar_coluna("conexao", 32)
-	coluna.add_child(_criar_texto("MENU_MULTIJOGADOR", 48))
+	coluna.add_child(Pecas.criar_texto("MENU_MULTIJOGADOR", 48))
 	texto_conexao = _criar_frase("", 560)
 	texto_conexao.add_theme_font_size_override("font_size", 26)
 	coluna.add_child(texto_conexao)
-	coluna.set_meta("primeiro", _criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70)))
+	coluna.set_meta("primeiro", _criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO))
 
 
 ## Painel com o código em cima, os jogadores à esquerda, e o seu nome e as configurações à direita.
@@ -381,11 +385,11 @@ func _criar_sala_de_espera() -> void:
 	var alto := HBoxContainer.new()
 	alto.add_theme_constant_override("separation", 20)
 	coluna.add_child(alto)
-	var titulo := _criar_texto("MENU_SALA_TITULO", 44)
+	var titulo := Pecas.criar_texto("MENU_SALA_TITULO", 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
-	var legenda := _criar_texto("MENU_SALA_CODIGO", 24)
-	legenda.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+	var legenda := Pecas.criar_texto("MENU_SALA_CODIGO", 24)
+	legenda.add_theme_color_override("font_color", Desenho.discreto)
 	alto.add_child(legenda)
 	var placa := _criar_placa(Desenho.NOITE, Desenho.LATAO, 24, 0)
 	alto.add_child(placa)
@@ -408,7 +412,7 @@ func _criar_sala_de_espera() -> void:
 		codigo_sala.add_theme_stylebox_override(estado, StyleBoxEmpty.new())
 	codigo_sala.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	placa.add_child(codigo_sala)
-	botao_codigo = _criar_botao(alto, "COPIAR", _copiar_codigo, Vector2(190, 70))
+	botao_codigo = _criar_botao(alto, "COPIAR", _copiar_codigo, BOTAO_PEQUENO)
 	botao_codigo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	botao_codigo.add_theme_font_size_override("font_size", 24)
 	var botao_qr := _criar_botao(alto, "CONVITE_BOTAO", _mostrar.bind("convite"), Vector2(160, 70), true)
@@ -422,8 +426,8 @@ func _criar_sala_de_espera() -> void:
 	var direita := VBoxContainer.new()
 	direita.add_theme_constant_override("separation", 12)
 	lados.add_child(direita)
-	direita.add_child(_criar_texto("MENU_APELIDO", 24))
-	apelido.max_length = 12  # o mesmo limite do servidor
+	direita.add_child(Pecas.criar_texto("MENU_APELIDO", 24))
+	apelido.max_length = MAIOR_NOME
 	apelido.placeholder_text = "MENU_APELIDO_VAZIO"
 	_preparar_campo(apelido, Vector2(420, 64), 28)
 	apelido.text_changed.connect(func(_texto):
@@ -440,11 +444,11 @@ func _criar_sala_de_espera() -> void:
 	direita.add_child(quadro)
 	var resumo := VBoxContainer.new()
 	quadro.add_child(resumo)
-	resumo_sala = _criar_texto("", 24)
+	resumo_sala = Pecas.criar_texto("", 24)
 	resumo.add_child(resumo_sala)
 	linha_resumo.add_theme_constant_override("separation", 12)
 	resumo.add_child(linha_resumo)
-	linha_resumo.add_child(_criar_texto("MENU_CUSTO", 24))
+	linha_resumo.add_child(Pecas.criar_texto("MENU_CUSTO", 24))
 	regua_resumo = Regua.new()
 	regua_resumo.custom_minimum_size = Vector2(150, 20)
 	linha_resumo.add_child(regua_resumo)
@@ -471,7 +475,7 @@ func _criar_sala_de_espera() -> void:
 ## A caixa do botão da mesa: vazia, ou cheia com um "certo".
 func _marcar_caixa() -> void:
 	var caixa := Rect2(18, botao_mesa.size.y / 2 - 17, 30, 30)
-	var cor := Color("a3a3a3") if botao_mesa.disabled else Desenho.OSSO
+	var cor := Desenho.LETRA_DESATIVADA if botao_mesa.disabled else Desenho.OSSO
 	botao_mesa.draw_rect(caixa, Desenho.NOITE)
 	botao_mesa.draw_rect(caixa, cor, false, 3)
 	if sou_mesa:
@@ -480,10 +484,7 @@ func _marcar_caixa() -> void:
 
 func _criar_placa(fundo: Color, borda: Color, lados: int, alto: int) -> PanelContainer:
 	var placa := PanelContainer.new()
-	var estilo := Desenho.placa(fundo, 12, borda, 3, lados)
-	estilo.content_margin_top = alto
-	estilo.content_margin_bottom = alto
-	placa.add_theme_stylebox_override("panel", estilo)
+	placa.add_theme_stylebox_override("panel", Desenho.placa(fundo, 12, borda, 3, lados, alto))
 	return placa
 
 
@@ -513,7 +514,7 @@ func _criar_lugar(nome: String, estado: String, tom: Color, meu: bool, vazio: bo
 		textos.alignment = BoxContainer.ALIGNMENT_CENTER
 		textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(textos)
-	var letreiro := _criar_texto(nome, 20 if apertado else 26)
+	var letreiro := Pecas.criar_texto(nome, 20 if apertado else 26)
 	letreiro.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	letreiro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if vazio:
@@ -521,7 +522,7 @@ func _criar_lugar(nome: String, estado: String, tom: Color, meu: bool, vazio: bo
 	else:
 		letreiro.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # é o nome de uma pessoa
 	textos.add_child(letreiro)
-	var situacao := _criar_texto(estado, 16 if apertado else 22)
+	var situacao := Pecas.criar_texto(estado, 16 if apertado else 22)
 	situacao.add_theme_color_override("font_color", tom)
 	textos.add_child(situacao)
 
@@ -538,7 +539,7 @@ func _guardar_apelido() -> void:
 	apelido_mudou = false
 	espera_apelido.stop()
 	var nome := apelido.text.strip_edges()
-	_guardar("partida", "apelido", nome)
+	Opcoes.guardar("partida", "apelido", nome)
 	renomear.emit(nome)
 
 
@@ -606,9 +607,9 @@ func _criar_convite() -> void:
 	coluna.alignment = BoxContainer.ALIGNMENT_CENTER
 	coluna.add_theme_constant_override("separation", 20)
 	lados.add_child(coluna)
-	coluna.add_child(_criar_texto("CONVITE_TITULO", 44))
+	coluna.add_child(Pecas.criar_texto("CONVITE_TITULO", 44))
 	coluna.add_child(_criar_frase("CONVITE_FRASE", 420))
-	codigo_convite = _criar_texto("", 72)
+	codigo_convite = Pecas.criar_texto("", 72)
 	codigo_convite.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	codigo_convite.add_theme_color_override("font_color", Desenho.LUZ)
 	coluna.add_child(codigo_convite)
@@ -626,7 +627,7 @@ func _copiar_link() -> void:
 
 func _criar_ajustes() -> void:
 	var coluna := _criar_coluna("ajustes", 16)
-	coluna.add_child(_criar_texto("MENU_SALA_AJUSTES", 44))
+	coluna.add_child(Pecas.criar_texto("MENU_SALA_AJUSTES", 44))
 	var modos := HBoxContainer.new()
 	modos.add_theme_constant_override("separation", 16)
 	coluna.add_child(modos)
@@ -636,7 +637,7 @@ func _criar_ajustes() -> void:
 	linha.add_theme_constant_override("separation", 16)
 	coluna.add_child(linha)
 	menos_sala = _criar_seta(linha, "SALA_MENOS", -1, _mudar_total.bind(-1))
-	numero_sala = _criar_texto("", 34)
+	numero_sala = Pecas.criar_texto("", 34)
 	numero_sala.custom_minimum_size.x = 210
 	numero_sala.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	linha.add_child(numero_sala)
@@ -677,7 +678,7 @@ func _mandar_ajustes() -> void:
 
 ## Escreve as configurações nas duas telas: o resumo, que todos veem, e os botões de quem criou.
 func _escrever_ajustes() -> void:
-	var critical: bool = ajustes.modo != "classico"
+	var critical := Regras.modo_tem_vida(ajustes.modo)
 	var jogadores := Idiomas.texto("MENU_SALA_JOGADORES", {"total": total_sala})
 	var linhas := [Idiomas.texto("MENU_MODO_" + ajustes.modo.to_upper()) + " · " + jogadores]
 	for qual in ESCOLHAS:
@@ -698,6 +699,8 @@ func _escrever_ajustes() -> void:
 		_pintar_botao(botoes_modo_sala[qual], qual == ajustes.modo)
 
 
+# --- Conexão ---
+
 func mostrar_conexao(texto: String) -> void:
 	texto_conexao.text = texto
 	if atual != "conexao":
@@ -717,36 +720,38 @@ func avisar_rede(motivo: String) -> void:
 	_mostrar("entrar")
 
 
+# --- Um jogador: modo, adversários e opções ---
+
 func _criar_modo() -> void:
 	var coluna := _criar_coluna("modo", 18)
-	coluna.add_child(_criar_texto("MENU_ESCOLHA_MODO", 48))
-	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRITICAL", "MENU_CRITICAL_FRASE", _escolher_modo.bind("critical")))
-	_criar_opcao(coluna, "MENU_ARENA", "MENU_ARENA_FRASE", _escolher_modo.bind("arena"))
-	_criar_opcao(coluna, "MENU_CLASSICO", "MENU_CLASSICO_FRASE", _escolher_modo.bind("classico"))
-	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+	coluna.add_child(Pecas.criar_texto("MENU_ESCOLHA_MODO", 48))
+	coluna.set_meta("primeiro", _criar_opcao(coluna, "MENU_CRITICAL", "MENU_CRITICAL_FRASE", _escolher_modo.bind(Regras.CRITICAL)))
+	_criar_opcao(coluna, "MENU_ARENA", "MENU_ARENA_FRASE", _escolher_modo.bind(Regras.ARENA))
+	_criar_opcao(coluna, "MENU_CLASSICO", "MENU_CLASSICO_FRASE", _escolher_modo.bind(Regras.CLASSICO))
+	_criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO)
 
 
 func _escolher_modo(novo: String) -> void:
 	modo = novo
 	modo_escolhido.text = "MENU_MODO_" + modo.to_upper()
-	lugar_escolhas.visible = modo != "classico"
-	frase_adversarios.visible = modo == "classico"  # dá lugar às opções
+	lugar_escolhas.visible = Regras.modo_tem_vida(modo)
+	frase_adversarios.visible = not lugar_escolhas.visible  # dá lugar às opções
 	_mostrar("adversarios")
 
 
 func _criar_adversarios() -> void:
 	var coluna := _criar_coluna("adversarios", 16)
-	modo_escolhido = _criar_texto("MENU_MODO_CLASSICO", 26)
+	modo_escolhido = Pecas.criar_texto("MENU_MODO_CLASSICO", 26)
 	modo_escolhido.add_theme_color_override("font_color", Desenho.LUZ)
 	coluna.add_child(modo_escolhido)
-	coluna.add_child(_criar_texto("MENU_ADVERSARIOS", 48))
-	frase_adversarios = _criar_texto("MENU_ADVERSARIOS_FRASE", 24)
+	coluna.add_child(Pecas.criar_texto("MENU_ADVERSARIOS", 48))
+	frase_adversarios = Pecas.criar_texto("MENU_ADVERSARIOS_FRASE", 24)
 	coluna.add_child(frase_adversarios)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 20)
 	coluna.add_child(linha)
 	seta_menos = _criar_seta(linha, "SETA_MENOS", -1, _mudar_adversarios.bind(-1))
-	numero_adversarios = _criar_texto("", 72)
+	numero_adversarios = Pecas.criar_texto("", 72)
 	numero_adversarios.custom_minimum_size.x = 110
 	numero_adversarios.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	linha.add_child(numero_adversarios)
@@ -760,23 +765,21 @@ func _criar_adversarios() -> void:
 	lugar_escolhas.add_theme_constant_override("separation", 16)
 	lugar_escolhas.visible = false
 	coluna.add_child(lugar_escolhas)
-	var opcoes := ConfigFile.new()
-	opcoes.load(Idiomas.OPCOES)
-	adversarios = clampi(opcoes.get_value("partida", "adversarios", 1), 1, MAXIMO_ADVERSARIOS)
+	adversarios = clampi(Opcoes.ler("partida", "adversarios", 1), 1, MAXIMO_ADVERSARIOS)
 	_escrever_adversarios()
 	for qual in ESCOLHAS:
-		escolhas[qual] = opcoes.get_value("critical", qual, true)
+		escolhas[qual] = Opcoes.ler("critical", qual, true)
 		botoes_escolha[qual] = _criar_opcao(lugar_escolhas, "", ESCOLHAS[qual] + "_FRASE", _trocar_escolha.bind(qual))
 		botoes_escolha[qual].custom_minimum_size = Vector2(440, 66)
 		_escrever_escolha(qual)
-	escolhas.ajuste_custo = _somar_custo(opcoes.get_value("critical", "ajuste_custo", 0), 0)
+	escolhas.ajuste_custo = _somar_custo(Opcoes.ler("critical", "ajuste_custo", 0), 0)
 	regua_custo = _criar_custo(lugar_escolhas, "CUSTO", _mudar_custo)
 	regua_custo.mostrar(escolhas.ajuste_custo)
 	var baixo := HBoxContainer.new()
 	baixo.add_theme_constant_override("separation", 20)
 	coluna.add_child(baixo)
 	coluna.set_meta("primeiro", _criar_botao(baixo, "MENU_COMECAR", _comecar, Vector2(320, 80), true))
-	var botao_voltar := _criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70))
+	var botao_voltar := _criar_botao(baixo, "VOLTAR", voltar, BOTAO_PEQUENO)
 	botao_voltar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
@@ -791,7 +794,7 @@ func _criar_seta(linha: Control, nome: String, lado: int, acao: Callable, tamanh
 	seta.draw.connect(func() -> void:
 		var meio := seta.size / 2 - Vector2(0, 2)
 		var pontos := PackedVector2Array([meio + Vector2(16 * lado, 0), meio + Vector2(-12 * lado, -20), meio + Vector2(-12 * lado, 20)])
-		seta.draw_colored_polygon(pontos, Color("7d8384") if seta.disabled else Desenho.NOITE))
+		seta.draw_colored_polygon(pontos, Desenho.SETA_DESATIVADA if seta.disabled else Desenho.NOITE))
 	return seta
 
 
@@ -831,7 +834,7 @@ func _criar_custo(pai: Control, nome: String, mudar: Callable) -> Regua:
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 14)
 	pai.add_child(linha)
-	linha.add_child(_criar_texto("MENU_CUSTO", 24))
+	linha.add_child(Pecas.criar_texto("MENU_CUSTO", 24))
 	var regua := Regua.new()
 	regua.custom_minimum_size = Vector2(190, 34)
 	regua.menos = _criar_seta(linha, nome + "_MENOS", -1, mudar.bind(-1), Vector2(80, 60))
@@ -851,13 +854,13 @@ func _somar_custo(valor: int, quanto: int) -> int:
 func _mudar_custo(quanto: int) -> void:
 	escolhas.ajuste_custo = _somar_custo(escolhas.ajuste_custo, quanto)
 	regua_custo.mostrar(escolhas.ajuste_custo)
-	_guardar("critical", "ajuste_custo", escolhas.ajuste_custo)
+	Opcoes.guardar("critical", "ajuste_custo", escolhas.ajuste_custo)
 
 
 func _mudar_adversarios(quanto: int) -> void:
 	adversarios = clampi(adversarios + quanto, 1, MAXIMO_ADVERSARIOS)
 	_escrever_adversarios()
-	_guardar("partida", "adversarios", adversarios)
+	Opcoes.guardar("partida", "adversarios", adversarios)
 
 
 ## No menor e no maior número, a seta daquele lado fica cinza.
@@ -867,18 +870,10 @@ func _escrever_adversarios() -> void:
 	seta_mais.disabled = adversarios == MAXIMO_ADVERSARIOS
 
 
-## Guarda uma opção sem mexer nas outras do arquivo.
-func _guardar(parte: String, chave: String, valor: Variant) -> void:
-	var opcoes := ConfigFile.new()
-	opcoes.load(Idiomas.OPCOES)
-	opcoes.set_value(parte, chave, valor)
-	opcoes.save(Idiomas.OPCOES)
-
-
 func _trocar_escolha(qual: String) -> void:
 	escolhas[qual] = not escolhas[qual]
 	_escrever_escolha(qual)
-	_guardar("critical", qual, escolhas[qual])
+	Opcoes.guardar("critical", qual, escolhas[qual])
 
 
 ## Dourado quando está ligado.
@@ -891,17 +886,17 @@ func _escrever_escolha(qual: String) -> void:
 
 func _criar_conta() -> void:
 	var coluna := _criar_coluna("conta", 24)
-	coluna.add_child(_criar_texto("CONTA_TITULO", 48))
+	coluna.add_child(Pecas.criar_texto("CONTA_TITULO", 48))
 	coluna.add_child(_criar_frase("CONTA_FRASE", 580))
 	coluna.set_meta("primeiro", _criar_opcao(coluna, "CONTA_CRIAR", "CONTA_CRIAR_FRASE", _abrir_campo.bind("conta_criar", campo_nome)))
 	_criar_opcao(coluna, "CONTA_ENTRAR", "CONTA_ENTRAR_FRASE", _abrir_campo.bind("conta_entrar", campo_chave))
 	avisos_conta.conta = _criar_aviso_conta(coluna)
-	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+	_criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO)
 
 	coluna = _criar_coluna("conta_criar", 20)
-	coluna.add_child(_criar_texto("CONTA_CRIAR", 48))
+	coluna.add_child(Pecas.criar_texto("CONTA_CRIAR", 48))
 	coluna.add_child(_criar_frase("CONTA_NOME_FRASE", 580))
-	campo_nome.max_length = 12  # o mesmo limite do servidor
+	campo_nome.max_length = MAIOR_NOME
 	_por_campo(coluna, campo_nome, 36, func(): conta.criar(campo_nome.text, maior))
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 20)
@@ -911,7 +906,7 @@ func _criar_conta() -> void:
 	_por_botoes(coluna, "conta_criar", "CONTA_CRIAR", func(): conta.criar(campo_nome.text, maior))
 
 	coluna = _criar_coluna("conta_entrar", 20)
-	coluna.add_child(_criar_texto("CONTA_ENTRAR", 48))
+	coluna.add_child(Pecas.criar_texto("CONTA_ENTRAR", 48))
 	coluna.add_child(_criar_frase("CONTA_CHAVE_PEDIR", 580))
 	campo_chave.max_length = 40
 	campo_chave.placeholder_text = "AB23-CD45-EF67-GH89"
@@ -924,17 +919,17 @@ func _criar_conta() -> void:
 	_criar_botao(coluna, "CONTA_SAIR", _mostrar.bind("conta_sair"), Vector2(360, 70))
 	_criar_botao(coluna, "CONTA_EXCLUIR", _mostrar.bind("conta_excluir"), Vector2(360, 70))
 	avisos_conta.conta_dentro = _criar_aviso_conta(coluna)
-	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+	_criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO)
 
 	coluna = _criar_coluna("conta_chave", 20)
-	coluna.add_child(_criar_texto("CONTA_CHAVE", 48))
+	coluna.add_child(Pecas.criar_texto("CONTA_CHAVE", 48))
 	_criar_texto_chave(coluna)
 	coluna.add_child(_criar_frase("CONTA_CHAVE_AVISO", 580))
 	botao_copiar = _criar_botao(coluna, "CONTA_COPIAR", _copiar_chave, Vector2(360, 70))
 	coluna.set_meta("primeiro", _criar_botao(coluna, "CONTA_ANOTEI", voltar, Vector2(360, 76), true))
 
 	coluna = _criar_coluna("conta_sair", 20)
-	coluna.add_child(_criar_texto("CONTA_SAIR", 48))
+	coluna.add_child(Pecas.criar_texto("CONTA_SAIR", 48))
 	coluna.add_child(_criar_frase("CONTA_SAIR_FRASE", 580))
 	_criar_texto_chave(coluna)
 	_por_botoes(coluna, "conta_sair", "CONTA_SAIR", func(): conta.sair())
@@ -966,7 +961,7 @@ func _por_botoes(coluna: Control, tela: String, texto: String, acao: Callable) -
 	var botao := _criar_botao(baixo, texto, _falar_conta.bind(acao), Vector2(340, 80), true)
 	botoes_conta.append(botao)
 	coluna.set_meta("primeiro", botao)
-	var volta := _criar_botao(baixo, "VOLTAR", voltar, Vector2(190, 70))
+	var volta := _criar_botao(baixo, "VOLTAR", voltar, BOTAO_PEQUENO)
 	volta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coluna.set_meta("voltar", volta)
 
@@ -979,7 +974,7 @@ func _criar_aviso_conta(coluna: Control) -> Label:
 
 
 func _criar_nome_conta(coluna: Control, tela: String) -> void:
-	nomes_conta[tela] = _criar_texto("", 36)
+	nomes_conta[tela] = Pecas.criar_texto("", 36)
 	nomes_conta[tela].auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # tem o nome da pessoa
 	coluna.add_child(nomes_conta[tela])
 
@@ -988,7 +983,7 @@ func _criar_texto_chave(coluna: Control) -> void:
 	var placa := _criar_placa(Desenho.NOITE, Desenho.LATAO, 24, 8)
 	placa.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	coluna.add_child(placa)
-	var letreiro := _criar_texto("", 34)
+	var letreiro := Pecas.criar_texto("", 34)
 	letreiro.add_theme_color_override("font_color", Desenho.LUZ)
 	letreiro.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	placa.add_child(letreiro)
@@ -1028,7 +1023,7 @@ func _avisar_conta(texto: String) -> void:
 
 ## Escreve o nome e a chave nas telas. Ao trocar de tela, os recados antigos somem.
 func _escrever_conta(limpar := true) -> void:
-	if conta == null or botao_copiar == null:
+	if conta == null or botao_copiar == null:  # as telas da conta ainda estão sendo criadas
 		return
 	botao_conta.text = conta.nome if conta.ligada() else Idiomas.texto("CONTA_CONVIDADO")
 	if conta.em_breve:
@@ -1095,8 +1090,8 @@ func _conta_mudou() -> void:
 
 func _criar_configuracoes() -> void:
 	var coluna := _criar_coluna("configuracoes", 24)
-	coluna.add_child(_criar_texto("MENU_CONFIGURACOES", 48))
-	var idioma := _criar_texto("MENU_IDIOMA", 26)
+	coluna.add_child(Pecas.criar_texto("MENU_CONFIGURACOES", 48))
+	var idioma := Pecas.criar_texto("MENU_IDIOMA", 26)
 	idioma.add_theme_color_override("font_color", Desenho.LUZ)
 	coluna.add_child(idioma)
 	# Os botões passam para a linha de baixo quando não cabem mais.
@@ -1104,29 +1099,29 @@ func _criar_configuracoes() -> void:
 	linha.add_theme_constant_override("h_separation", 16)
 	linha.add_theme_constant_override("v_separation", 16)
 	coluna.add_child(linha)
-	for codigo in Idiomas.lista:
-		botoes_idioma[codigo] = _criar_botao(linha, Idiomas.lista[codigo].NOME, _escolher_idioma.bind(codigo), Vector2(190, 70))
+	for idioma_dele in Idiomas.lista:
+		botoes_idioma[idioma_dele] = _criar_botao(linha, Idiomas.lista[idioma_dele].NOME, _escolher_idioma.bind(idioma_dele), BOTAO_PEQUENO)
 	_marcar_idioma()
 	botao_som = _criar_botao(coluna, "", _trocar_som, Vector2(360, 70))
 	_escrever_som()
-	_criar_botao(coluna, "VOLTAR", voltar, Vector2(190, 70))
+	_criar_botao(coluna, "VOLTAR", voltar, BOTAO_PEQUENO)
 	coluna.set_meta("primeiro", linha.get_child(0))
 
 
-func _escolher_idioma(codigo: String) -> void:
-	Idiomas.escolher(codigo)
+func _escolher_idioma(qual: String) -> void:
+	Idiomas.escolher(qual)
 	_marcar_idioma()
 	_escrever_sobre()
 
 
 ## O idioma atual fica dourado.
 func _marcar_idioma() -> void:
-	for codigo in botoes_idioma:
-		_pintar_botao(botoes_idioma[codigo], codigo == Idiomas.atual())
+	for qual in botoes_idioma:
+		_pintar_botao(botoes_idioma[qual], qual == Idiomas.atual())
 
 
 func _criar_ajuda() -> void:
-	var lados := _criar_painel("ajuda", "MENU_COMO_JOGAR", "classico")
+	var lados := _criar_painel("ajuda", "MENU_COMO_JOGAR", Regras.CLASSICO)
 	var partida := _criar_lado(lados, "MENU_A_PARTIDA", 14)
 	for regra in REGRAS:
 		partida.add_child(_criar_frase(regra, 480))
@@ -1154,7 +1149,7 @@ func _criar_ajuda_critical() -> void:
 
 ## A terceira página: a mana roxa e o combo.
 func _criar_ajuda_combo() -> void:
-	var lados := _criar_painel("ajuda_combo", "MENU_AJUDA_COMBO", "critical", "MENU_AJUDA_ARENA", "ajuda_arena")
+	var lados := _criar_painel("ajuda_combo", "MENU_AJUDA_COMBO", Regras.CRITICAL, "MENU_AJUDA_ARENA", "ajuda_arena")
 	var esquerda := _criar_lado(lados, "MENU_A_ROXA", 14)
 	var barras := Barras.new(54.0)
 	barras.mostrar([0.8, 1.0, 0.3, 0.4])
@@ -1167,7 +1162,7 @@ func _criar_ajuda_combo() -> void:
 	for cor in [0, 3]:
 		var lugar := Control.new()
 		lugar.custom_minimum_size = CartaVisual.TAMANHO / 2
-		var visual := _criar_carta(Carta.new(cor, Carta.Tipo.NUMERO, 7))
+		var visual := Pecas.carta_parada(Carta.new(cor, Carta.Tipo.NUMERO, 7))
 		visual.com_combo = true
 		visual.pivot_offset = Vector2.ZERO
 		visual.scale = Vector2(0.5, 0.5)
@@ -1183,7 +1178,7 @@ func _criar_ajuda_combo() -> void:
 
 ## A quarta página: o que muda na Arena.
 func _criar_ajuda_arena() -> void:
-	var lados := _criar_painel("ajuda_arena", "MENU_AJUDA_ARENA", "arena")
+	var lados := _criar_painel("ajuda_arena", "MENU_AJUDA_ARENA", Regras.ARENA)
 	var esquerda := _criar_lado(lados, "MENU_ARENA_VENCER", 14)
 	for frase in ["ELIMINAR", "EFEITOS", "MAO", "ULTIMA"]:
 		esquerda.add_child(_criar_frase("MENU_ARENA_" + frase, 480))
@@ -1200,10 +1195,7 @@ func _criar_moldura(nome: String) -> VBoxContainer:
 	add_child(meio)
 	telas[nome] = meio
 	var painel := PanelContainer.new()
-	var fundo := Desenho.placa(Desenho.PEDRA_ESCURA, 28, Desenho.LATAO, 3, 36)
-	fundo.content_margin_top = 24
-	fundo.content_margin_bottom = 28
-	painel.add_theme_stylebox_override("panel", fundo)
+	painel.add_theme_stylebox_override("panel", Pecas.janela())
 	meio.add_child(painel)
 	var coluna := VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 20)
@@ -1218,12 +1210,12 @@ func _criar_tutoriais() -> void:
 	var alto := HBoxContainer.new()
 	alto.add_theme_constant_override("separation", 16)
 	coluna.add_child(alto)
-	var titulo := _criar_texto("MENU_TUTORIAIS", 44)
+	var titulo := Pecas.criar_texto("MENU_TUTORIAIS", 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
-	for qual in ["classico", "critical", "arena"]:
-		abas[qual] = [_criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), Vector2(190, 70))]
-	_criar_botao(alto, "VOLTAR", voltar, Vector2(190, 70))
+	for qual in [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA]:
+		abas[qual] = [_criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), BOTAO_PEQUENO)]
+	_criar_botao(alto, "VOLTAR", voltar, BOTAO_PEQUENO)
 	for qual in abas:
 		var lista := GridContainer.new()
 		lista.columns = 2
@@ -1234,7 +1226,7 @@ func _criar_tutoriais() -> void:
 		abas[qual].append(lista)
 		for nome in Tutorial.do_modo(qual):
 			_criar_item(lista, nome, lista.get_child_count() + 1)
-	_mostrar_aba("classico")
+	_mostrar_aba(Regras.CLASSICO)
 
 
 ## Um tutorial da lista: uma carta dele, o nome e o que ele ensina.
@@ -1243,7 +1235,7 @@ func _criar_item(lista: Control, nome: String, numero: int) -> void:
 	botao.name = nome.to_upper()
 	var roteiro: Dictionary = Tutorial.ROTEIROS[nome]
 	var dados: Array = roteiro.suas[roteiro.get("capa", 0)]
-	var visual := _criar_carta(Carta.new(dados[0], dados[1], dados[2] if dados.size() > 2 else -1))
+	var visual := Pecas.carta_parada(Carta.new(dados[0], dados[1], dados[2] if dados.size() > 2 else -1))
 	visual.scale = Vector2(0.55, 0.55)
 	visual.pivot_offset = Vector2.ZERO
 	visual.position = Vector2(20, 15)
@@ -1260,7 +1252,7 @@ func _criar_item(lista: Control, nome: String, numero: int) -> void:
 	linha.add_theme_constant_override("separation", 8)
 	textos.add_child(linha)
 	for texto in [str(numero) + ".", "TUTORIAL_%s_NOME" % nome.to_upper()]:
-		var letreiro := _criar_texto(texto, 26)
+		var letreiro := Pecas.criar_texto(texto, 26)
 		letreiro.add_theme_color_override("font_color", Desenho.LUZ)
 		linha.add_child(letreiro)
 	var frase := _criar_frase("TUTORIAL_%s_FRASE" % nome.to_upper(), 430)
@@ -1296,7 +1288,7 @@ func _criar_painel(nome: String, texto: String, qual: String, seguinte := "", te
 	var coluna := _criar_moldura(nome)
 	var alto := HBoxContainer.new()
 	coluna.add_child(alto)
-	var titulo := _criar_texto(texto, 44)
+	var titulo := Pecas.criar_texto(texto, 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
 	alto.add_theme_constant_override("separation", 16)
@@ -1314,7 +1306,7 @@ func _criar_lado(lados: Control, titulo: String, vao: int) -> VBoxContainer:
 	var lado := VBoxContainer.new()
 	lado.add_theme_constant_override("separation", vao)
 	lados.add_child(lado)
-	var nome := _criar_texto(titulo, 26)
+	var nome := Pecas.criar_texto(titulo, 26)
 	nome.add_theme_color_override("font_color", Desenho.LUZ)
 	lado.add_child(nome)
 	return lado
@@ -1328,7 +1320,7 @@ func _explicar(lado: Control, carta: Carta, texto: String) -> void:
 	var lugar := Control.new()
 	lugar.custom_minimum_size = CartaVisual.TAMANHO / 2
 	linha.add_child(lugar)
-	var visual := _criar_carta(carta)
+	var visual := Pecas.carta_parada(carta)
 	visual.pivot_offset = Vector2.ZERO
 	visual.scale = Vector2(0.5, 0.5)
 	lugar.add_child(visual)
@@ -1337,11 +1329,11 @@ func _explicar(lado: Control, carta: Carta, texto: String) -> void:
 	linha.add_child(frase)
 
 
-# --- Enfeite: cartas saindo de trás do d20 ---
+# --- Marca e versão, no canto de baixo ---
 
 func _criar_sobre() -> void:
 	sobre.add_theme_font_size_override("font_size", 20)
-	sobre.add_theme_color_override("font_color", Desenho.ESTANHO.lightened(0.3))
+	sobre.add_theme_color_override("font_color", Desenho.discreto)
 	sobre.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sobre.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 18)
 	sobre.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1354,6 +1346,8 @@ func _escrever_sobre() -> void:
 	sobre.text = Idiomas.texto("SOBRE", {"versao": ProjectSettings.get_setting("application/config/version")})
 
 
+# --- Enfeite: cartas saindo de trás do d20 ---
+
 func _criar_enfeite() -> void:
 	enfeite.set_anchors_preset(Control.PRESET_CENTER)
 	enfeite.offset_left = 345
@@ -1364,7 +1358,7 @@ func _criar_enfeite() -> void:
 	add_child(enfeite)
 	for carta in [Carta.new(0, Carta.Tipo.NUMERO, 7), Carta.new(1, Carta.Tipo.MAIS_DOIS), Carta.new(4, Carta.Tipo.CORINGA),
 			Carta.new(2, Carta.Tipo.INVERTER), Carta.new(3, Carta.Tipo.BLOQUEIO)]:
-		var visual := _criar_carta(carta)
+		var visual := Pecas.carta_parada(carta)
 		cartas.append(visual)
 		enfeite.add_child(visual)
 	var c: Array = Desenho.CORES
@@ -1373,14 +1367,6 @@ func _criar_enfeite() -> void:
 	dado.position = -dado.size / 2
 	dado.pivot_offset = dado.size / 2
 	enfeite.add_child(dado)
-
-
-func _criar_carta(carta: Carta) -> CartaVisual:
-	var visual := CartaVisual.new()
-	visual.configurar(carta)
-	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visual.focus_mode = Control.FOCUS_NONE
-	return visual
 
 
 ## O dado rola e as cartas se abrem. Os botões já funcionam durante a animação.
@@ -1401,15 +1387,13 @@ func _abrir_cartas(quanto: float) -> void:
 # --- Som ---
 
 func _carregar_som() -> void:
-	var opcoes := ConfigFile.new()
-	if opcoes.load(Idiomas.OPCOES) == OK:
-		AudioServer.set_bus_mute(0, not opcoes.get_value("som", "ligado", true))
+	AudioServer.set_bus_mute(0, not Opcoes.ler("som", "ligado", true))
 
 
 func _trocar_som() -> void:
 	AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 	_escrever_som()
-	_guardar("som", "ligado", not AudioServer.is_bus_mute(0))
+	Opcoes.guardar("som", "ligado", not AudioServer.is_bus_mute(0))
 
 
 func _escrever_som() -> void:
@@ -1433,15 +1417,8 @@ func _criar_coluna(nome: String, vao: int) -> VBoxContainer:
 	return coluna
 
 
-func _criar_texto(texto: String, tamanho: int) -> Label:
-	var letreiro := Label.new()
-	letreiro.text = texto
-	letreiro.add_theme_font_size_override("font_size", tamanho)
-	return letreiro
-
-
 func _criar_frase(texto: String, largura: float) -> Label:
-	var frase := _criar_texto(texto, 22)
+	var frase := Pecas.criar_texto(texto, 22)
 	frase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	frase.custom_minimum_size.x = largura
 	return frase
@@ -1472,20 +1449,6 @@ func _criar_botao(lugar: Control, texto: String, acao: Callable, tamanho: Vector
 	return botao
 
 
-## Mesma aparência dos botões da partida (veja _pintar_botao em main.gd).
 func _pintar_botao(botao: Button, principal: bool) -> void:
-	var cor := Desenho.LATAO if principal else Desenho.PEDRA_CLARA.lightened(0.06)
-	var borda := Desenho.LATAO.darkened(0.45) if principal else Desenho.NOITE
-	for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		botao.add_theme_color_override(estado, Desenho.NOITE if principal else Desenho.OSSO)
-	for estado in [["normal", cor], ["hover", cor.lightened(0.12)], ["pressed", cor.darkened(0.15)]]:
-		var estilo := Desenho.placa(estado[1], 12, borda, 3, 8)
-		estilo.border_width_bottom = 3 if estado[0] == "pressed" else 7
-		botao.add_theme_stylebox_override(estado[0], estilo)
-	# Desativado: cinza e sem relevo.
-	botao.add_theme_color_override("font_disabled_color", Color("a3a3a3"))
-	botao.add_theme_stylebox_override("disabled", Desenho.placa(Color("474b4c"), 12, Color("35393a"), 3, 8))
-	var foco := Desenho.placa(Color.TRANSPARENT, 15, Color.WHITE, 4)
-	foco.set_expand_margin_all(6)
-	foco.draw_center = false
-	botao.add_theme_stylebox_override("focus", foco)
+	Pecas.pintar_botao(botao, principal, MARGEM_BOTAO)
+	Pecas.pintar_desativado(botao, MARGEM_BOTAO)
