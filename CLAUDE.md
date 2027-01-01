@@ -14,7 +14,10 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `TAREFAS.md`: tarefas aprovadas pelo autor, feitas e a fazer.
 - `scripts/regras.gd`: regras da partida, sem nada visual. Os efeitos especiais do Critical ficam no fim do arquivo. O que muda em cada modo é respondido em `tem_vida()`, `zerar_vence()` e `quem_joga_compra()`.
 - `scripts/numeros.gd`: números do Critical (vida, mana, custo). Mude aqui para balancear.
-- `scripts/main.gd`: tela do jogo.
+- `scripts/main.gd`: tela do jogo: conduz a partida, desenha a mesa e recebe os toques. Três partes dela ficam em arquivos próprios, e cada uma chega às outras por `tela`:
+  - `scripts/salas.gd`: o multijogador dentro da partida (criar e entrar, mandar e receber jogadas, quedas e voltas).
+  - `scripts/avisos.gd`: o que vira aviso grande ou dado, e quanto tempo cada coisa leva.
+  - `scripts/janelas.gd`: as janelas de cor, alvo, combo, resposta, desistir e fim.
 - `scripts/menu.gd`: menu inicial, escolha do modo, ajuda e configurações.
 - `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
 - `scripts/pecas.gd`: botões, textos, janelas e cartas paradas, iguais no menu, na partida e no histórico.

@@ -27,7 +27,7 @@ for(const f of fs.readdirSync(path.join(proj,'scripts')).filter(f=>f.endsWith('.
 				if(!INTERNOS.has(v))conferir(Object.keys(pt).some(c=>c===v||c.startsWith(v+'_')),`${onde}: falta a chave ${v}`);
 			}else if(/[A-Za-zÀ-ú]{2}/.test(v)&&/[A-ZÀ-Ú ]/.test(v)&&!/^[A-Z0-9_%sd]+$/.test(v)&&!TECNICO.test(linha)&&!NOMES.test(linha))conferir(LIVRES.has(v),`${onde}: texto solto "${v}"`);
 		}
-		for(const [,c] of limpa.matchAll(/(?:(?<!_criar)_frase|Idiomas\.frase|_contar)\("([A-Z_]+)"(?!, -1)/g)){existe(c,onde);existe(c+'_VOCE',onde);}
+		for(const [,c] of limpa.matchAll(/(?:\bfrase|(?<!_criar)_frase|_contar)\("([A-Z_]+)"(?!, -1)/g)){existe(c,onde);existe(c+'_VOCE',onde);}
 		for(const [,c] of limpa.matchAll(/Idiomas\.contar\("([A-Z_]+)"/g)){existe(c+'_UMA',onde);existe(c+'_VARIAS',onde);}
 		for(const [,c] of limpa.matchAll(/Idiomas\.texto\("([A-Z_]+[A-Z])"\s*[,)]/g))existe(c,onde);
 		for(const [,c] of limpa.matchAll(/destaque\.emit\("([A-Z ]+)"/g))existe('AVISO_'+c.replace(/ /g,'_'),onde);

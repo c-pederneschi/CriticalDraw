@@ -143,7 +143,7 @@ Nada muda para quem joga. Cada etapa tem o próprio envio, com todos os testes a
 - [x] 1. Limpeza: sobras, comentários e convenções escritas no `CLAUDE.md`.
 - [x] 2. Peças comuns (`scripts/pecas.gd`) e opções guardadas (`scripts/opcoes.gd`).
 - [x] 3. Perguntas sobre a regra no lugar do nome do modo.
-- [ ] 4. Dividir `scripts/main.gd`: salas online, avisos e janelas.
+- [x] 4. Dividir `scripts/main.gd`: salas online (`salas.gd`), avisos (`avisos.gd`) e janelas (`janelas.gd`).
 - [ ] 5. Dividir `scripts/menu.gd`: ajuda, conta e, por último, a sala de espera.
 - [ ] 6. Preparar times e a entrada de bots no meio da partida, junto com a Sobrevivência.
 

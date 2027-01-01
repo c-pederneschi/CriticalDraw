@@ -10,6 +10,12 @@ const ALTO := 8  # margem em cima e embaixo do texto do botão
 const RELEVO := 7  # a borda de baixo grossa dá altura à peça
 
 
+## Um botão com texto. Pode ser uma chave de idiomas/.
+static func estilizar(botao: Button, texto: String, principal := false) -> void:
+	botao.text = texto
+	pintar_botao(botao, principal)
+
+
 ## Dourado quando é o botão principal. "lados" é a margem dos lados do texto.
 static func pintar_botao(botao: Button, principal: bool, lados := 16) -> void:
 	if principal:

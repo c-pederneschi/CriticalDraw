@@ -130,7 +130,7 @@ func _ler() -> void:
 	var energia: float = tela.barras_voce.valores[1]
 	_conferir(get_tree().paused and not texto.contains("{") and not texto.begins_with("TUTORIAL_"), "a cena congela para explicar: " + texto)
 	var jogadas: int = tela.regras.descarte.size()
-	if tela._minha_vez():
+	if tela.minha_vez():
 		tela._clicar_carta(tutorial.carta())
 	await get_tree().create_timer(0.3 * Engine.time_scale).timeout
 	_conferir(tela.regras.descarte.size() == jogadas and tela.camada == null and tela.barras_voce.valores[1] == energia, "nada anda durante a explicação")
@@ -152,7 +152,7 @@ func _conferir_orientacao(alvo: Control, nome: String) -> void:
 
 ## Espera a mão parar e o descanso contra toque duplo passar.
 func _sua_vez() -> bool:
-	return tela.camada == null and tela.tutorial.balao.is_visible_in_tree() and not tela.tutorial.explicando and tela.tutorial.faltam == 0 and not tela._em_descanso()
+	return tela.camada == null and tela.tutorial.balao.is_visible_in_tree() and not tela.tutorial.explicando and tela.tutorial.faltam == 0 and not tela.em_descanso()
 
 
 func _clicar_carta(carta) -> void:
@@ -164,7 +164,7 @@ func _clicar_carta(carta) -> void:
 ## Pelo menu: a página dos tutoriais, a aba do modo e o tutorial.
 func _abrir(nome: String, pela_ajuda := "") -> void:
 	var qual: String = Tutorial.ROTEIROS[nome].modo
-	tela._abrir_menu()
+	tela.abrir_menu()
 	if pela_ajuda != "":
 		tela.camada._mostrar(pela_ajuda)
 	await _quadros()
@@ -195,10 +195,10 @@ func _jogar(nome: String) -> void:
 		var licao: int = tutorial.licao()
 		var carta = tutorial.carta()
 		var qual := "%s, lição %d" % [nome, licao + 1]
-		if not await _lendo(func(): return tela._minha_resposta() and tela.camada != null or _sua_vez()):
+		if not await _lendo(func(): return tela.minha_resposta() and tela.camada != null or _sua_vez()):
 			_conferir(false, qual + ": o balão aparece")
 			return
-		if tela._minha_resposta():
+		if tela.minha_resposta():
 			respondidas.append(licao)
 			_conferir(_botao("RECEBER") == null and regras.respostas().has(carta), qual + ": só dá para responder")
 			await _seguir_a_seta(qual)
@@ -267,7 +267,7 @@ func _testar_saidas() -> void:
 	await _ate(_sua_vez)
 	await _clicar_carta(tela.tutorial.carta())
 	_conferir(await _ate(func(): return tela.tutorial.explicando), "a primeira jogada tem explicação")
-	tela._voltar()
+	tela.voltar()
 	await _quadros()
 	_conferir(not get_tree().paused, "sair durante uma explicação descongela o jogo")
 	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.aba == "classico", "o Voltar do Android também sai")
@@ -287,10 +287,10 @@ func _testar_textos() -> void:
 			for parte in ["NOME", "FRASE", "ABERTURA", "FIM"]:
 				_conferir(Idiomas.lista[codigo].TEXTOS.has(comeco + parte), "falta %s%s em %s" % [comeco, parte, codigo])
 			_conferir_janela("abertura de %s em %s" % [nome, codigo])
-			tela._abrir_fim()
+			tela.janelas.abrir_fim()
 			await _quadros()
 			_conferir_janela("fim de %s em %s" % [nome, codigo])
-			tela._fechar_camada()
+			tela.janelas.fechar_camada()
 			tela.tutorial.size = tela.size
 			for i in tela.tutorial.roteiro.paradas.size():
 				tela.tutorial.explicar(i, {"dado": 20, "carta": 9, "total": 29}, Rect2())
@@ -315,7 +315,7 @@ func _testar_textos() -> void:
 					_conferir(balao.end.y <= tela.placa_voce.position.y - 4 and balao.end.x <= 640 - 226 - 56, "o balão %s %d cabe em %s: %s" % [nome, licao + 1, codigo, balao])
 				tela.regras.descarte.append(tela.tutorial.suas[licao])
 	TranslationServer.set_locale("pt")
-	tela._abrir_menu()
+	tela.abrir_menu()
 	await _quadros()
 
 

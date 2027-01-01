@@ -87,7 +87,7 @@ func _preparar(cartas: Array) -> void:
 	tela.regras.maos[0] = cartas
 	tela.regras.descarte = [_num(0, 5)]
 	tela.regras.cor_ativa = 0
-	tela._atualizar()
+	tela.atualizar()
 	await _quadros()
 
 
@@ -169,7 +169,7 @@ func _testar_coringa() -> void:
 	await _quadros()
 	_conferir(tela.camada != null, "coringa abre a escolha de cor")
 	tela._clicar_carta(um)
-	tela._agir(tela.regras.comprar)
+	tela.agir(tela.regras.comprar)
 	_conferir(tela.regras.maos[0].size() == 3, "nada é jogado atrás da janela")
 	tela.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	_conferir(tela.camada == null and tela.regras.maos[0].size() == 3, "Voltar fecha a escolha de cor")
@@ -194,8 +194,8 @@ func _testar_compra_automatica() -> void:
 		await _preparar([_num(1, 2), _num(2, 3)])
 		tela.regras.monte.append(_num(0 if serve else 1, 8))
 		tela.pausa = 0.15
-		tela._seguir()
-		tela._agir(tela.regras.comprar)
+		tela.seguir()
+		tela.agir(tela.regras.comprar)
 		_conferir(tela.regras.maos[0].size() == 2, "durante a espera, o clique não compra de novo")
 		tela.pausa = 30.0
 		await _esperar(0.25)
@@ -210,7 +210,7 @@ func _testar_compra_automatica() -> void:
 func _testar_acumulo() -> void:
 	await _preparar([_num(0, 1), Carta.new(1, Carta.Tipo.MAIS_DOIS), _num(1, 4)])
 	tela.regras.acumulado = 4
-	tela._seguir()
+	tela.seguir()
 	await _esperar(0.9)
 	_conferir(tela.regras.cartas_jogaveis().size() == 1 and tela.botao_passar.text == "Comprar 4", "oferece responder ou comprar 4")
 	_clicar(tela.botao_passar.get_global_rect().get_center())
@@ -259,7 +259,7 @@ func _testar_avisos() -> void:
 		await _preparar(cartas)
 		tela.regras.maos[1] = [_num(1, 1), _num(1, 2)]
 		if carta.eh_coringa():
-			tela._jogar_coringa(carta, 0)
+			tela.janelas._jogar_coringa(carta, 0)
 		else:
 			_clicar(_meio(carta))
 		await _quadros()
@@ -276,14 +276,14 @@ func _testar_avisos() -> void:
 	_conferir(_textos() == ["+6"], "na pilha de +2, o aviso mostra o total: %s" % [_textos()])
 	await _esperar(0.5)
 	await _preparar([_num(1, 2), _num(2, 3)])
-	tela._seguir()
+	tela.seguir()
 	await _quadros()
 	_conferir(_textos() == ["DRAW"], "a compra automática mostra DRAW")
 	await _preparar([_num(0, 1), _num(1, 2)])
 	tela.regras.vez = 1
 	tela.regras.maos[1] = [_num(0, 4), _num(0, 6)]
 	tela.regras.jogar(tela.regras.maos[1][0])
-	tela._seguir()
+	tela.seguir()
 	await _quadros()
 	_conferir(_textos() == ["LAST CARD"] and tela.efeitos.avisos[0].detalhe == "Bia está com 1 carta!", "avisa quando o adversário fica com 1 carta")
 	await _preparar([_num(0, 1)])
@@ -400,17 +400,17 @@ func _testar_idiomas_na_mesa() -> void:
 		TranslationServer.set_locale(codigo)
 		await _preparar(_vinte_cartas())
 		tela.regras.acumulado = 12
-		tela._atualizar()
+		tela.atualizar()
 		await _quadros()
 		for no in [tela.botao_passar, tela.botao_menu, tela.placa_voce, tela.contagem]:
 			_conferir(no.get_combined_minimum_size().x <= no.size.x and no.get_global_rect().end.x <= tela.size.x, "%s: cabe na mesa: %s" % [codigo, no.get_class()])
 		_conferir(not tela.aviso.get_rect().intersects(tela.placa_voce.get_rect()), codigo + ": o aviso não cobre a sua placa")
 		tela.regras.acumulado = 0
-		tela._abrir_cores(tela.regras.maos[0][-1])
+		tela.janelas.abrir_cores(tela.regras.maos[0][-1])
 		await _quadros()
 		for botao in tela.camada.find_children("*", "Button", true, false):
 			_conferir(botao.get_combined_minimum_size().x <= botao.size.x, codigo + ": cabe na escolha de cor")
-		tela._perguntar_desistir()
+		tela.janelas.perguntar_desistir()
 		await _quadros()
 		_conferir(_botoes().all(func(b): return b.size.x <= 260), codigo + ": cabe na pergunta de desistir")
 		await _esperar(0.6)
@@ -418,22 +418,22 @@ func _testar_idiomas_na_mesa() -> void:
 	# O apelido mais largo ainda cabe no painel e nos botões de alvo.
 	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)], 3)
 	tela.regras.nomes = ["Você", "WWWWWWWWWWWW", "MMMMMMMMMMMM", "Caio"]
-	tela._atualizar()
-	tela._oferecer_efeito(tela.regras.maos[0][0], -1)
+	tela.atualizar()
+	tela.janelas.oferecer_efeito(tela.regras.maos[0][0], -1)
 	await _quadros()
 	_conferir(tela.linha_adversarios.get_children().all(func(p): return p.size.x <= tela.LARGURA_PAINEL), "apelido largo cabe no painel")
 	_conferir(_botoes().slice(0, 3).all(func(b): return b.size.x <= 190), "apelido largo cabe no botão de alvo")
-	tela._voltar()
+	tela.voltar()
 
 
 ## A barra da vida tem o escudo por cima, e a da energia fica embaixo.
 func _testar_barras() -> void:
 	await _preparar_critical([_num(0, 7), _num(0, 1)], 3)
-	tela._atualizar()
+	tela.atualizar()
 	await _quadros()
 	for barras in [tela.barras_voce, tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]]:
 		_conferir(barras.altura_vida >= 17 and barras.altura_energia >= 12 and barras.size.y >= barras.altura_vida + barras.altura_energia, "as barras são mais grossas e cabem")
-	tela._abrir_menu()
+	tela.abrir_menu()
 
 
 ## A roxa fica por cima da azul e só aparece quando o segundo dado para.
@@ -444,16 +444,16 @@ func _testar_mana_roxa() -> void:
 		tela.pausa = 30.0
 		tela.regras.cor_ativa = 1
 		tela.regras.energia[0] = 15
-		tela._atualizar()
+		tela.atualizar()
 		tela.regras.dados_marcados = dados.duplicate()
 		tela.regras.jogar(azul)
-		tela.eventos = tela.eventos.filter(func(e): return e[0] != "vez")
-		tela._atualizar()
-		var primeiro: float = tela._espera_do_dado()
-		var segundo: float = tela._espera_da_roxa()
+		tela.avisos.eventos = tela.avisos.eventos.filter(func(e): return e[0] != "vez")
+		tela.atualizar()
+		var primeiro: float = tela.avisos.espera_do_dado()
+		var segundo: float = tela.avisos.espera_da_roxa()
 		_conferir(segundo > primeiro + tela.Ritmo.DADO, "um dado de cada vez")
-		tela._mostrar_eventos()
-		_conferir(tela.cena > segundo, "a próxima jogada espera o dado roxo")
+		tela.avisos.mostrar_eventos()
+		_conferir(tela.avisos.cena > segundo, "a próxima jogada espera o dado roxo")
 		await get_tree().create_timer(primeiro + 1.1).timeout
 		_conferir(is_equal_approx(tela.barras_voce.valores[1], 1.0) and tela.barras_voce.valores[3] == 0.0, "primeiro a azul enche")
 		await get_tree().create_timer(segundo - primeiro).timeout
@@ -464,10 +464,10 @@ func _testar_mana_roxa() -> void:
 	tela.regras.dado_da_vez = 1
 	tela.efeitos.limpar()
 	tela.regras.rolar_vez()
-	tela._atualizar()
-	tela._mostrar_eventos()
+	tela.atualizar()
+	tela.avisos.mostrar_eventos()
 	await _quadros()
-	_conferir(tela.regras.energia[0] == 40 and tela.efeitos.avisos.any(func(a): return a.detalhe == tela._frase("PERDEU_ROXA", 0)), "o 1 do dado da vez avisa que a roxa acabou")
+	_conferir(tela.regras.energia[0] == 40 and tela.efeitos.avisos.any(func(a): return a.detalhe == tela.frase("PERDEU_ROXA", 0)), "o 1 do dado da vez avisa que a roxa acabou")
 	# As frases novas cabem na tela, com o maior nome, em todos os idiomas.
 	var fonte: Font = tela.get_theme_default_font()
 	for idioma in ["pt", "en", "es"]:
@@ -491,21 +491,21 @@ func _testar_janela_depois_da_reacao() -> void:
 		tela.regras.dados_marcados = [10]
 		tela.regras.jogar(ataque, -1, 1)
 		tela.regras.responder(volta)
-		tela._seguir()
+		tela.seguir()
 		await _quadros()
-		_conferir(tela._minha_resposta() and tela.camada == null and tela.efeitos.avisos.any(func(a): return a is Efeitos.Reacao), "primeiro aparecem as cartas da reação")
+		_conferir(tela.minha_resposta() and tela.camada == null and tela.efeitos.avisos.any(func(a): return a is Efeitos.Reacao), "primeiro aparecem as cartas da reação")
 		if desistir:
-			tela._perguntar_desistir()
+			tela.janelas.perguntar_desistir()
 		await get_tree().create_timer(1.3).timeout
 		if desistir:
 			_conferir(tela.camada.has_meta("desistir"), "a janela espera a pergunta de desistir")
-			tela._voltar()
-			_conferir(tela._minha_resposta(), "continuar a partida não recebe o efeito")
+			tela.voltar()
+			_conferir(tela.minha_resposta(), "continuar a partida não recebe o efeito")
 			await _quadros()
 		_conferir(tela.camada != null and not tela.camada.has_meta("desistir"), "depois dela, abre a janela de resposta")
 		tela.livre_em = 0
-		tela._fechar_camada()
-		tela._abrir_menu()
+		tela.janelas.fechar_camada()
+		tela.abrir_menu()
 
 
 ## Do brilho roxo até a segunda carta, por cliques nas janelas.
@@ -519,19 +519,19 @@ func _testar_combo() -> void:
 		tela.regras.dado_fixo = 10
 		for mao in tela.regras.maos.slice(1):
 			mao.assign([_num(1, 1), _num(1, 3)])
-		tela._atualizar()
+		tela.atualizar()
 		return cartas
 	for codigo in Idiomas.lista:
 		TranslationServer.set_locale(codigo)
 		var cartas: Array = await montar.call(7)
-		tela._abrir_alvos(cartas[0], tela.regras.alvos(cartas[0]), tela._oferecer_combo.bind(cartas[0]).unbind(1))
-		for abrir in [tela._oferecer_combo.bind(cartas[0], 1), tela._escolher_segunda.bind(cartas[0], 1), tela._escolher_alvo_da_segunda.bind(cartas[0], 1, cartas[1])]:
+		tela.janelas._abrir_alvos(cartas[0], tela.regras.alvos(cartas[0]), tela.janelas._oferecer_combo.bind(cartas[0]).unbind(1))
+		for abrir in [tela.janelas._oferecer_combo.bind(cartas[0], 1), tela.janelas._escolher_segunda.bind(cartas[0], 1), tela.janelas._escolher_alvo_da_segunda.bind(cartas[0], 1, cartas[1])]:
 			tela.livre_em = 0
 			abrir.call()
 			await _conferir_janela(codigo + ", combo")
 			for botao in tela.camada.find_children("*", "Button", true, false):
 				_conferir(botao.get_minimum_size().x <= botao.custom_minimum_size.x + 1, codigo + ": cabe no botão: " + botao.text)
-		tela._voltar()
+		tela.voltar()
 		_conferir(tela.camada == null and tela.regras.maos[0].size() == 5 and tela.barras_voce.gasto == 0.0, "Voltar desiste do combo sem gastar nada")
 	TranslationServer.set_locale("pt")
 	var cartas: Array = await montar.call(3)
@@ -555,7 +555,7 @@ func _testar_combo() -> void:
 	tela.pausa = 0.3
 	tocar.call(tela.regras.nomes[0])
 	_conferir(tela.regras.falta_combo() and tela.regras.energia[0] == 50 and tela.regras.vida[2] == 23 and tela.camada == null, "a primeira acontece")
-	_conferir(not tela._minha_vez(), "a segunda vem sozinha")
+	_conferir(not tela.minha_vez(), "a segunda vem sozinha")
 	for i in 100:
 		if tela.regras.combo.is_empty():
 			break
@@ -575,11 +575,11 @@ func _testar_combo() -> void:
 	tela.regras.maos[2].assign([_num(0, 7), _num(3, 7)])
 	for i in 2:
 		tela.regras.maos[2][i].id = 300 + i
-	var pedido: Callable = tela._ler_pedido(2, "jogar", [300, -1, 1, false, 301, 0])
+	var pedido: Callable = tela.salas._ler_pedido(2, "jogar", [300, -1, 1, false, 301, 0])
 	_conferir(pedido.get_bound_arguments() == [tela.regras.maos[2][0], -1, 3, false, tela.regras.maos[2][1], 2], "o convidado pede um combo")
-	_conferir(not tela._ler_pedido(2, "jogar", [300, -1, 1, false, 999, 0]).is_valid(), "só com cartas da mão dele")
+	_conferir(not tela.salas._ler_pedido(2, "jogar", [300, -1, 1, false, 999, 0]).is_valid(), "só com cartas da mão dele")
 	_conferir(tela.regras.combo.is_empty() and tela.regras.energia[0] == 40 and tela.regras.maos[0].size() == 4, "jogar normal gasta a roxa como mana comum")
-	tela._abrir_menu()
+	tela.abrir_menu()
 
 
 ## O botão abre a lista inteira, e a partida não pode ser mexida por baixo dela.
@@ -598,8 +598,8 @@ func _testar_historico() -> void:
 				tela.regras.rolar_vez()
 			else:
 				Robo.jogar(tela.regras)
-		tela.eventos.clear()
-		tela._atualizar()
+		tela.avisos.eventos.clear()
+		tela.atualizar()
 		await _quadros()
 		_conferir(tela.registro.get_line_count() * tela.registro.get_line_height() <= tela.registro.size.y + 2, modo + ": o resumo cabe embaixo do botão")
 		_conferir(not tela.registro.get_global_rect().intersects(tela.placa_voce.get_global_rect()), modo + ": e não encosta na sua placa: %s, mínimo %s, %d linhas de %d" % [tela.registro.get_global_rect(), tela.registro.get_minimum_size(), tela.registro.get_line_count(), tela.registro.get_line_height()])
@@ -618,14 +618,14 @@ func _testar_historico() -> void:
 		_conferir(fim > 0, "abre no fim da lista")
 		_teclar(KEY_UP)
 		_conferir(tela.revisao.rolagem.scroll_vertical < fim, "a seta sobe a lista")
-		tela._registrar_texto("nova")
-		tela._atualizar()
+		tela.registrar_texto("nova")
+		tela.atualizar()
 		await _quadros()
 		_conferir(tela.revisao.rolagem.scroll_vertical < fim and tela.revisao.linhas == linhas.size() + 1, "uma linha nova não tira quem está lendo do lugar")
 		_teclar(KEY_ESCAPE)
 		_conferir(not tela.revisao.visible and tela.camada == null, "Esc fecha só a lista")
-	tela._abrir_historico()
-	tela._abrir_fim()
+	tela.abrir_historico()
+	tela.janelas.abrir_fim()
 	await _quadros()
 	_conferir(tela.revisao.visible and tela.revisao.get_index() > tela.camada.get_index(), "a lista aberta continua por cima do fim")
 	_clicar(tela.revisao.fechar.get_global_rect().get_center())
@@ -634,7 +634,7 @@ func _testar_historico() -> void:
 	_clicar(_botoes()[-1].get_global_rect().get_center())
 	await _quadros()
 	_conferir(tela.revisao.visible, "dá para rever a partida depois do fim")
-	tela._abrir_menu()
+	tela.abrir_menu()
 	_conferir(not tela.revisao.visible and tela.revisao.linhas == 0 and not tela.botao_historico.visible, "no menu, a lista some")
 
 
@@ -644,23 +644,23 @@ func _testar_quadro_apagado() -> void:
 	var quadro := func(j: int) -> Control:
 		return tela.linha_adversarios.get_children().filter(func(q): return not q.is_queued_for_deletion())[j - 1]
 	tela.regras.vida[1] = 0
-	tela.eventos = [["vermelha", 0, 10, 10, 7]]
-	tela._atualizar()
+	tela.avisos.eventos = [["vermelha", 0, 10, 10, 7]]
+	tela.atualizar()
 	_conferir(quadro.call(1).modulate.a == 1.0, "o quadro de quem morre espera o dado parar")
-	tela.eventos = []
-	tela._atualizar()
+	tela.avisos.eventos = []
+	tela.atualizar()
 	await _esperar(0.2)
 	_conferir(quadro.call(1).modulate.a < 0.5, "depois, ele se apaga")
 	var acendeu := false
 	for i in 3:
-		tela.eventos = [["vermelha", 2, 10, 10, 7]]
-		tela._atualizar()
+		tela.avisos.eventos = [["vermelha", 2, 10, 10, 7]]
+		tela.atualizar()
 		acendeu = acendeu or quadro.call(1).modulate.a > 0.5
 		await _quadros()
 		acendeu = acendeu or quadro.call(1).modulate.a > 0.5
 	_conferir(not acendeu, "e não volta a acender quando outro dado rola")
 	_conferir(quadro.call(2).modulate.a == 1.0, "os outros quadros continuam acesos")
-	tela.eventos = []
+	tela.avisos.eventos = []
 	tela.nova_partida(3, "critical")
 	await _quadros()
 	_conferir(quadro.call(1).modulate.a == 1.0, "na partida seguinte, todos começam acesos")
@@ -706,7 +706,7 @@ func _preparar_critical(cartas: Array, adversarios := 1) -> void:
 		tela.regras.energia[j] = 25
 	for j in range(1, adversarios + 1):
 		tela.regras.maos[j] = [_num(3, 1), _num(3, 2), _num(3, 3)]
-	tela._atualizar()
+	tela.atualizar()
 	await _quadros()
 
 
@@ -751,7 +751,7 @@ func _testar_efeitos_critical() -> void:
 	_clicar(_meio(quatro))
 	await _quadros()
 	await _apertar(1)
-	tela._descansar()  # não depende da velocidade do aparelho
+	tela.descansar()  # não depende da velocidade do aparelho
 	_clicar(_botoes()[0].get_global_rect().get_center())
 	await _quadros()
 	_conferir(tela.regras.maos[0].size() == 3 and _botoes().size() == 3, "toque duplo na cor não escolhe o alvo")
@@ -762,7 +762,7 @@ func _testar_efeitos_critical() -> void:
 	var dois := Carta.new(0, Carta.Tipo.MAIS_DOIS)
 	await _preparar_critical([dois, _num(0, 1), _num(2, 2)])
 	tela.regras.acumulado = 2
-	tela._atualizar()
+	tela.atualizar()
 	await _quadros()
 	_clicar(_meio(dois))
 	await _quadros()
@@ -780,21 +780,21 @@ func _testar_brilho() -> void:
 	await _preparar_critical(cartas)
 	_conferir(acesas.call() == [0, 4, 6, 7], "brilham as que servem e têm efeito: %s" % [acesas.call()])
 	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO - 1
-	tela._atualizar()
+	tela.atualizar()
 	_conferir(acesas.call().is_empty(), "sem energia, nenhuma brilha")
 	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO
-	tela._atualizar()
+	tela.atualizar()
 	_conferir(acesas.call() == [6], "com pouca energia, só o +2 brilha")
 	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO * 2
 	tela.regras.acumulado = 4
-	tela._atualizar()
+	tela.atualizar()
 	_conferir(acesas.call().is_empty(), "na pilha, o +2 só brilha com energia para o custo maior")
 	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO * 3
-	tela._atualizar()
+	tela.atualizar()
 	_conferir(acesas.call() == [6], "com energia para a pilha, o +2 brilha")
 	tela.regras.acumulado = 0
 	tela.regras.vez = 1
-	tela._atualizar()
+	tela.atualizar()
 	_conferir(acesas.call().is_empty(), "fora da sua vez, nenhuma brilha")
 	await _preparar(cartas)
 	_conferir(acesas.call().is_empty(), "no Clássico não há brilho")
@@ -806,28 +806,28 @@ func _testar_dado_da_vez() -> void:
 	tela.regras.energia[0] = 15
 	tela.regras._comecar_vez()
 	tela.pausa = 0.3
-	tela._seguir()
+	tela.seguir()
 	await _quadros()
-	_conferir(not tela._minha_vez() and tela.aviso.text == tela.Idiomas.texto("ROLANDO_ENERGIA"), "a vez começa rolando a energia")
+	_conferir(not tela.minha_vez() and tela.aviso.text == tela.Idiomas.texto("ROLANDO_ENERGIA"), "a vez começa rolando a energia")
 	_clicar(_meio(tela.mao.visuais[0].carta))
 	_conferir(tela.regras.maos[0].size() == 3, "antes do dado, o clique não joga")
 	while tela.regras.dado_da_vez == 0 and tela.regras.falta_rolar:
 		await get_tree().process_frame
-	_conferir(tela.regras.energia[0] == 15 and not tela._minha_vez(), "a energia espera o dado parar")
+	_conferir(tela.regras.energia[0] == 15 and not tela.minha_vez(), "a energia espera o dado parar")
 	while tela.regras.falta_rolar:
 		await get_tree().process_frame
 	await _quadros()
-	_conferir(tela.regras.energia[0] == 25 and tela._minha_vez() and tela.mao.visuais.any(func(v): return v.com_efeito), "depois do dado, dá para jogar com efeito")
+	_conferir(tela.regras.energia[0] == 25 and tela.minha_vez() and tela.mao.visuais.any(func(v): return v.com_efeito), "depois do dado, dá para jogar com efeito")
 	_clicar(_meio(tela.regras.maos[0][1]))
 	await _quadros()
 	_conferir(tela.camada != null, "e o clique vale")
-	tela._voltar()
+	tela.voltar()
 	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)])
 	tela.regras.energia[0] = 40
 	tela.regras._comecar_vez()
-	tela._seguir()
+	tela.seguir()
 	await _quadros()
-	_conferir(tela._minha_vez() and tela.aviso.text == tela.Idiomas.texto("SUA_VEZ") and tela.efeitos.avisos.is_empty(), "com a energia cheia, a vez começa direto e sem aviso")
+	_conferir(tela.minha_vez() and tela.aviso.text == tela.Idiomas.texto("SUA_VEZ") and tela.efeitos.avisos.is_empty(), "com a energia cheia, a vez começa direto e sem aviso")
 
 
 ## O dado mostra Sucesso ou Falha em cada idioma, e a barra só muda depois que ele para.
@@ -838,7 +838,7 @@ func _testar_sucesso_e_falha() -> void:
 			var ataque := _num(0, 7)
 			await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 3)
 			tela.regras.dado_fixo = numero
-			tela._jogar_com_efeito(ataque, -1, 2, false)
+			tela.janelas._jogar_com_efeito(ataque, -1, 2, false)
 			await _quadros()
 			var aviso = tela.efeitos.avisos[0]
 			var palavra: String = tela.Idiomas.texto("DADO_SUCESSO" if numero == 20 else "DADO_FALHA")
@@ -864,7 +864,7 @@ func _testar_respostas_critical() -> void:
 		tela.regras.vez = 1
 		tela.regras.maos[1].append(ataque)
 		tela.regras.jogar(ataque, -1, 0)
-		tela._seguir()
+		tela.seguir()
 		await _quadros()
 		_conferir(_botoes().size() == 2 and tela.regras.pendente.respondendo == 0, "o ataque abre a janela de resposta")
 		_teclar(KEY_ESCAPE)
@@ -890,12 +890,12 @@ func _testar_aviso_da_resposta() -> void:
 			await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
 			tela.regras.maos[1] = [resposta, _num(1, 1), _num(1, 2)]
 			tela.regras.energia[1] = 40
-			tela._jogar_com_efeito(ataque, -1, 1, false)
+			tela.janelas._jogar_com_efeito(ataque, -1, 1, false)
 			await _quadros()
 			_conferir(tela.regras.pendente.respondendo == 1, "o adversário pode responder")
 			await _esperar(0.6)
 			tela.regras.responder(resposta)
-			tela._seguir()
+			tela.seguir()
 			await _quadros()
 			var aviso = tela.efeitos.avisos[0]
 			_conferir(aviso.texto == ("BLOCK" if tipo == Carta.Tipo.BLOQUEIO else "REVERSE") and aviso.carta == ataque and aviso.resposta == resposta, codigo + ": o aviso mostra as duas cartas")
@@ -904,7 +904,7 @@ func _testar_aviso_da_resposta() -> void:
 			if codigo == "pt":
 				_conferir(aviso.frase == "Bia usou %s no seu 7 vermelho" % resposta.nome(), "diz quem respondeu e a qual carta: " + aviso.frase)
 				_conferir(aviso.fim == ("O efeito foi cancelado: nada acontece." if tipo == Carta.Tipo.BLOQUEIO else "O efeito volta para você."), "diz o que aconteceu com o efeito: " + aviso.fim)
-			_conferir(tela._em_descanso() and tela.cena >= tela.Ritmo.REACAO, "a próxima jogada espera o aviso")
+			_conferir(tela.em_descanso() and tela.avisos.cena >= tela.Ritmo.REACAO, "a próxima jogada espera o aviso")
 			if tipo == Carta.Tipo.INVERTER:
 				_conferir(tela.efeitos.avisos.size() == 2 and tela.efeitos.avisos[1].espera >= aviso.espera + tela.Ritmo.REACAO, "o dado só rola depois do aviso")
 				_conferir(is_equal_approx(tela.barras_voce.valores[0], 1.0), "a vida ainda não desceu")
@@ -916,11 +916,11 @@ func _testar_aviso_da_resposta() -> void:
 	await _preparar_critical([ataque, bloqueio, _num(2, 2), _num(2, 3)])
 	tela.regras.maos[1] = [inverter, _num(1, 1), _num(1, 2)]
 	tela.regras.energia = [40, 40]
-	tela._jogar_com_efeito(ataque, -1, 1, false)
+	tela.janelas._jogar_com_efeito(ataque, -1, 1, false)
 	tela.regras.responder(inverter)
 	var calma: float = tela.pausa
 	tela.pausa = 0.3
-	tela._seguir()
+	tela.seguir()
 	await _quadros()
 	for i in 100:  # a janela espera o aviso da reação
 		if tela.camada != null:
@@ -929,7 +929,7 @@ func _testar_aviso_da_resposta() -> void:
 	tela.pausa = calma
 	_conferir(tela.camada != null, "quem atacou pode bloquear o Reverse")
 	tela.livre_em = 0
-	tela._responder(bloqueio)
+	tela.janelas.responder(bloqueio)
 	await _quadros()
 	var ultimo = tela.efeitos.avisos[0]
 	_conferir(ultimo.frase == "Você usou Bloqueio azul no Inverter amarelo de Bia" and ultimo.fim == "O efeito volta para Bia.", "o Block no Reverse conta tudo: %s %s" % [ultimo.frase, ultimo.fim])
@@ -939,9 +939,9 @@ func _testar_aviso_da_resposta() -> void:
 	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)])
 	tela.regras.maos[1] = [ultima]
 	tela.regras.energia[1] = 40
-	tela._jogar_com_efeito(ataque, -1, 1, false)
+	tela.janelas._jogar_com_efeito(ataque, -1, 1, false)
 	tela.regras.responder(ultima)
-	tela._seguir()
+	tela.seguir()
 	await _quadros()
 	_conferir(tela.regras.vencedor == 1 and tela.efeitos.avisos[0].fim == "O efeito foi cancelado: nada acontece." and tela.camada == null, "a última carta como resposta não promete um dano que não vem")
 
@@ -953,12 +953,12 @@ func _testar_fim_critical() -> void:
 		tela.pausa = 0.1
 		tela.regras.vida[1 if venceu else 0] = 1
 		if venceu:
-			tela._jogar_com_efeito(ataque, -1, 1, false)
+			tela.janelas._jogar_com_efeito(ataque, -1, 1, false)
 		else:
 			tela.regras.vez = 1
 			tela.regras.maos[1].append(ataque)
 			tela.regras.jogar(ataque, -1, 0)
-			tela._seguir()
+			tela.seguir()
 		await _esperar(0.4)
 		var textos: Array = tela.camada.find_children("*", "Label", true, false).map(func(l): return l.text) if tela.camada != null else []
 		_conferir(textos.has("Você venceu!" if venceu else "Você saiu da partida"), "a janela final conta a eliminação: %s" % [textos])
@@ -972,7 +972,7 @@ func _testar_idiomas_critical() -> void:
 		tela.regras.nomes = range(total + 1).map(func(_i): return "WWWWWWWWWWWW")
 		tela.regras.energia[0] = 40
 		tela.tela_cheia.jeito = "ensina"
-		tela._atualizar()
+		tela.atualizar()
 		await _quadros()
 		var paineis: Array = tela.linha_adversarios.get_children()
 		_conferir(paineis.size() == total and paineis.all(func(p): return Rect2(0, 0, tela.size.x, 148).encloses(p.get_global_rect())), "%d painéis cabem em cima: %s" % [total, paineis[-1].get_global_rect()])
@@ -981,10 +981,10 @@ func _testar_idiomas_critical() -> void:
 		_conferir([1, total].all(func(j): return absf(tela._assento(j).x - paineis[j - 1].get_rect().get_center().x) < 2), "%d painéis: os avisos apontam para o painel certo" % total)
 		for carta in [_num(0, 7), _num(2, 3)]:
 			tela.regras.maos[0].append(carta)
-			tela._oferecer_efeito(carta, 0)
+			tela.janelas.oferecer_efeito(carta, 0)
 			await _conferir_janela("%d alvos" % total)
 			_conferir(_botoes().all(func(b): return b.size.x <= 260), "%d alvos: os botões cabem" % total)
-			tela._voltar()
+			tela.voltar()
 		tela.tela_cheia.jeito = ""
 	for codigo in tela.Idiomas.lista:
 		TranslationServer.set_locale(codigo)
@@ -994,18 +994,18 @@ func _testar_idiomas_critical() -> void:
 		for tipo in [Carta.Tipo.NUMERO, Carta.Tipo.MAIS_DOIS, Carta.Tipo.CORINGA, Carta.Tipo.MAIS_QUATRO]:
 			for carta in cartas:
 				if carta.tipo == tipo and tela.regras.tem_efeito(carta):
-					tela._oferecer_efeito(carta, 0)
+					tela.janelas.oferecer_efeito(carta, 0)
 					await _conferir_janela(codigo)
-					tela._voltar()
-		tela._abrir_quem_compra(cartas[-1], 0, 1)
+					tela.voltar()
+		tela.janelas._abrir_quem_compra(cartas[-1], 0, 1)
 		await _conferir_janela(codigo)
-		tela._voltar()
+		tela.voltar()
 		var ataque := Carta.new(4, Carta.Tipo.CORINGA)
 		for carta in [_num(3, 7), ataque]:
 			tela.regras.pendente = {"alvo": 0, "primeiro": 0, "carta": carta, "respondendo": 0, "devolvido": false}
-			tela._abrir_resposta()
+			tela.janelas._abrir_resposta()
 			await _conferir_janela(codigo)
-			tela._fechar_camada()
+			tela.janelas.fechar_camada()
 		tela.regras.pendente = {}
 		_conferir(not tela.aviso.get_rect().intersects(tela.placa_voce.get_rect()), codigo + ": o aviso não cobre as suas barras")
 		_conferir(tela.placa_voce.get_combined_minimum_size().y <= tela.placa_voce.size.y, codigo + ": as barras cabem na sua placa")
@@ -1018,7 +1018,7 @@ func _testar_tela_cheia() -> void:
 	var botao: Button = tela.tela_cheia
 	_conferir(not botao.visible, "no programa não há botão de tela cheia")
 	botao.jeito = "ensina"
-	tela._abrir_menu()
+	tela.abrir_menu()
 	await _quadros()
 	_conferir(botao.visible and Rect2(Vector2.ZERO, tela.size).encloses(botao.get_global_rect()), "o botão aparece no menu")
 	_clicar(botao.get_global_rect().get_center())
@@ -1046,14 +1046,14 @@ func _testar_tela_cheia() -> void:
 	_clicar(botao.get_global_rect().get_center())
 	for no in tela.linha_adversarios.get_children() + tela.mao.get_children() + [tela.botao_menu, tela.info, tela.placa_voce]:
 		_conferir(not no.get_global_rect().intersects(botao.get_global_rect()), "o botão não cobre a mesa: %s" % [no.get_global_rect()])
-	tela._perguntar_desistir()
+	tela.janelas.perguntar_desistir()
 	await _quadros()
 	_conferir(not botao.visible, "some atrás de uma pergunta")
-	tela._voltar()
+	tela.voltar()
 	await _quadros()
 	_conferir(botao.visible, "e volta depois")
 	botao.jeito = ""
-	tela._abrir_menu()
+	tela.abrir_menu()
 	await _quadros()
 
 

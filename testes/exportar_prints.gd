@@ -98,7 +98,7 @@ func _sete_cartas() -> Array:
 
 func _abrir_menu(nome := "inicio") -> void:
 	seed(7)
-	tela._abrir_menu()
+	tela.abrir_menu()
 	if nome != "inicio":
 		tela.camada._mostrar(nome)
 
@@ -107,7 +107,7 @@ func _abrir_menu(nome := "inicio") -> void:
 func _montar(quantos: int, modo: String, mao := [], mudar := Callable()) -> void:
 	seed(7)
 	tela.pausa = PARADO
-	tela.rede._soltar()
+	tela.salas.rede._soltar()
 	tela.nova_partida(quantos, modo, {})
 	tela.partida += 1  # a partida sorteada não continua
 	regras = tela.regras
@@ -135,14 +135,14 @@ func _montar(quantos: int, modo: String, mao := [], mudar := Callable()) -> void
 	regras._contar("JOGOU", quantos, {"carta": regras.descarte[0]})
 	regras._contar("COMPROU", 1)
 	regras._contar("JOGOU", quantos, {"carta": regras.descarte[1]})
-	tela.eventos.clear()
+	tela.avisos.eventos.clear()
 	tela.efeitos.limpar()
 	tela.comprando = false
 	tela.barras_antes = []
 	tela.ultima_mostrada = null
 	tela.vez_mostrada = -1
 	tela.quantidades = regras.maos.map(func(m): return m.size())
-	tela._atualizar()
+	tela.atualizar()
 
 
 ## O mesmo, já com a mão arrumada, pronto para jogar uma carta.
@@ -154,7 +154,7 @@ func _pronta(quantos: int, modo: String, mao := [], mudar := Callable()) -> void
 
 func _jogar(carta: Carta, cor := -1, alvo := -1) -> void:
 	tela.livre_em = 0
-	tela._agir(regras.jogar.bind(carta, cor, alvo))
+	tela.agir(regras.jogar.bind(carta, cor, alvo))
 
 
 # --- Menu ---
@@ -165,7 +165,7 @@ func _menu() -> void:
 	_guardar_lugar()
 	_abrir_menu()
 	await _foto("02-menu-inicial-voltar-para-a-partida", MENU)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(tela.rede.arquivo))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tela.salas.rede.arquivo))
 	_abrir_menu("jogadores")
 	await _foto("03-quem-vai-jogar", MENU)
 	_abrir_menu("modo")
@@ -199,7 +199,7 @@ func _menu() -> void:
 func _guardar_lugar() -> void:
 	var guardado := ConfigFile.new()
 	guardado.set_value("sala", "lugar", "AB23 ficha %d" % int(Time.get_unix_time_from_system()))
-	guardado.save(tela.rede.arquivo)
+	guardado.save(tela.salas.rede.arquivo)
 
 
 ## As contas ainda estão "em breve": aqui elas aparecem como vão ficar.
@@ -338,7 +338,7 @@ func _partidas() -> void:
 	await _faltar(1, "53-partida-esperando-quem-caiu")
 	_montar(3, "critical", [], func(): regras.nomes = SALA)
 	await _faltar(0, "54-partida-voce-sem-conexao")
-	tela.rede._soltar()
+	tela.salas.rede._soltar()
 	_montar(3, "critical")
 	for vez in 5:
 		var seis := _num(1, 6)
@@ -348,8 +348,8 @@ func _partidas() -> void:
 		regras._contar("USOU_EFEITO", 2, {"alvo": 3})
 		regras._contar("ROLOU_DANO", 3, {"total": 8 + vez})
 		regras._contar("JOGOU_COR", 0, {"carta": _carta(4, CORINGA), "cor": vez % 4})
-	tela._atualizar()
-	tela._abrir_historico()
+	tela.atualizar()
+	tela.abrir_historico()
 	await _foto("55-historico", 2.5)
 	tela.revisao.esconder()
 	# O aviso de girar o aparelho cobre tudo. Aqui ele aparece com a tela deitada, para caber no print.
@@ -369,19 +369,19 @@ func _montar_mesa() -> void:
 
 ## Alguém da sala perdeu a conexão e ainda tem 3 minutos e 20 para voltar.
 func _faltar(lugar: int, nome: String) -> void:
-	var rede = tela.rede
+	var rede = tela.salas.rede
 	rede.pessoas = [_pessoa("Lua"), _pessoa("Rafa"), _pessoa("Nico"), _pessoa("Malu")]
 	rede.pessoas[lugar].falta = 200
 	rede.ligada = true
 	rede.conectada = lugar != 0
 	rede._contado_em = rede._agora()
 	rede._desde = rede._agora() - 100
-	tela.presentes = tela._ver_presentes()
-	tela._atualizar()
+	tela.salas.presentes = tela.salas._ver_presentes()
+	tela.atualizar()
 	await _esperar(2.5)
 	rede._contado_em = rede._agora()
 	rede._desde = rede._agora() - 100
-	tela._escrever_aviso()
+	tela.escrever_aviso()
 	await _foto(nome, 0.1)
 
 
@@ -389,56 +389,56 @@ func _faltar(lugar: int, nome: String) -> void:
 
 func _janelas() -> void:
 	await _pronta(3, "critical")
-	tela._abrir_cores(regras.maos[0][5])
+	tela.janelas.abrir_cores(regras.maos[0][5])
 	await _foto("60-janela-escolher-cor", 0.5)
-	tela._voltar()
-	tela._oferecer_efeito(regras.maos[0][0], -1)
+	tela.voltar()
+	tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
 	await _foto("61-janela-alvo-dano", 0.5)
-	tela._voltar()
-	tela._abrir_quem_compra(regras.maos[0][6], 0, 1)
+	tela.voltar()
+	tela.janelas._abrir_quem_compra(regras.maos[0][6], 0, 1)
 	await _foto("62-janela-quem-compra", 0.5)
 	await _pronta(3, "critical", [_num(2, 5), _num(1, 6), _num(3, 5), _num(3, 8)])
-	tela._oferecer_efeito(regras.maos[0][0], -1)
+	tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
 	await _foto("63-janela-alvo-vida", 0.5)
 	await _pronta(3, "critical", [_carta(0, MAIS_DOIS), _num(1, 6), _num(3, 5)])
-	tela._oferecer_efeito(regras.maos[0][0], -1)
+	tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
 	await _foto("64-janela-efeito-do-mais-2", 0.5)
 	await _pronta(3, "critical", [_num(0, 5), _num(3, 5), _num(2, 5), _num(1, 6), _num(3, 8)], func(): regras.energia[0] = 55)
 	await _foto("39-partida-critical-combo-na-mao", 0.5)
-	tela._oferecer_combo(regras.maos[0][0], 1)
+	tela.janelas._oferecer_combo(regras.maos[0][0], 1)
 	await _foto("102-janela-fazer-combo", 0.5)
 	tela.livre_em = 0
-	tela._escolher_segunda(regras.maos[0][0], 1)
+	tela.janelas._escolher_segunda(regras.maos[0][0], 1)
 	await _foto("103-janela-segunda-carta-do-combo", 0.5)
 	tela.livre_em = 0
-	tela._escolher_alvo_da_segunda(regras.maos[0][0], 1, regras.maos[0][1])
+	tela.janelas._escolher_alvo_da_segunda(regras.maos[0][0], 1, regras.maos[0][1])
 	await _foto("104-janela-alvo-da-segunda-carta", 0.5)
-	tela._voltar()
+	tela.voltar()
 	regras.dado_fixo = 12
 	regras.jogar(regras.maos[0][0], -1, 1, false, regras.maos[0][1], 0)
-	tela._atualizar()
-	tela.eventos.clear()
+	tela.atualizar()
+	tela.avisos.eventos.clear()
 	tela.efeitos.limpar()
 	regras.continuar_combo()
-	tela._seguir()
+	tela.seguir()
 	await _foto("105-aviso-combo", 1.6)
 	await _pronta(7, "critical")
-	tela._oferecer_efeito(regras.maos[0][0], -1)
+	tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
 	await _foto("65-janela-alvo-8-jogadores", 0.5)
 	await _atacar()
 	await _foto("66-janela-resposta", 1.5)
 	await _reagir(REVERSE)
-	tela._abrir_resposta()  # no jogo, ela espera o aviso da reação sair
+	tela.janelas._abrir_resposta()  # no jogo, ela espera o aviso da reação sair
 	await _foto("69-janela-resposta-ao-reverse", Ritmo.REACAO + 1.0)
 	await _pronta(3, "critical")
-	tela._perguntar_desistir()
+	tela.janelas.perguntar_desistir()
 	await _foto("67-janela-desistir", 0.5)
-	tela._voltar()
-	tela.rede.ligada = true
-	tela.rede.dono = true
-	tela._perguntar_desistir()
+	tela.voltar()
+	tela.salas.rede.ligada = true
+	tela.salas.rede.dono = true
+	tela.janelas.perguntar_desistir()
 	await _foto("68-janela-desistir-criador-da-sala", 0.5)
-	tela.rede._soltar()
+	tela.salas.rede._soltar()
 
 
 ## A Bia usa uma vermelha em você, que tem Block e Reverse.
@@ -449,14 +449,14 @@ func _atacar() -> void:
 		regras.energia[1] = 40
 		regras.maos[1][0] = ataque)
 	regras.jogar(ataque, -1, 0)
-	tela._seguir()
+	tela.seguir()
 
 
 # --- Avisos no meio da mesa ---
 
 func _avisos() -> void:
 	await _pronta(3, "classico", [_num(1, 6), _num(2, 8), _num(3, 9)])
-	tela._seguir()
+	tela.seguir()
 	await _foto("70-aviso-draw", 0.8)
 	await _pronta(3, "classico", [_num(0, 7), _num(1, 6)])
 	_jogar(regras.maos[0][0])
@@ -473,7 +473,7 @@ func _avisos() -> void:
 		regras.energia[0] = 10
 		regras.dado_fixo = 14)
 	regras.rolar_vez()
-	tela._seguir()
+	tela.seguir()
 	await _foto("77-dado-da-mana-no-comeco-da-vez", Ritmo.ROLAR_VEZ + 0.7)
 	await _dado(12)
 	await _foto("78-aviso-dado-rolando", DADO_RODANDO)
@@ -512,10 +512,10 @@ func _mana_roxa() -> void:
 		regras.energia[0] = 54
 		regras.dados_marcados = [1])
 	regras.rolar_vez()
-	tela._seguir()
+	tela.seguir()
 	await _esperar(Ritmo.ROLAR_VEZ + 0.3)
 	regras.rolar_vez()
-	tela._seguir()
+	tela.seguir()
 	await _foto("59-mana-roxa-perdida", NO_AVISO - Ritmo.JOGAR)
 
 
@@ -530,7 +530,7 @@ func _reagir(tipo: int, mao := []) -> void:
 	else:
 		await _esperar(1.5)
 	regras.responder(resposta)
-	tela._seguir()
+	tela.seguir()
 
 
 # --- Fim ---
@@ -539,24 +539,24 @@ func _fins() -> void:
 	await _pronta(3, "critical", [], func():
 		regras.maos[0] = []
 		regras.vencedor = 0)
-	tela._abrir_fim()
+	tela.janelas.abrir_fim()
 	await _foto("85-fim-vitoria", 1.4)
 	await _pronta(3, "critical", [], func():
 		regras.maos[2] = []
 		regras.vencedor = 2)
-	tela._abrir_fim()
+	tela.janelas.abrir_fim()
 	await _foto("86-fim-derrota", 1.4)
 	await _pronta(3, "critical", [], func():
 		regras.maos[0] = []
 		regras.vida[0] = 0
 		regras.escudo[0] = 0
 		regras.vez = 1)
-	tela._abrir_fim()
+	tela.janelas.abrir_fim()
 	await _foto("87-fim-voce-foi-eliminado", 1.4)
 	_montar_mesa()
 	regras.vencedor = 2
 	await _esperar(2.5)
-	tela._abrir_fim()
+	tela.janelas.abrir_fim()
 	await _foto("88-fim-na-tela-de-mesa", 1.4)
 
 
@@ -574,7 +574,7 @@ func _navegador() -> void:
 	_montar(3, "critical")
 	await _foto("38-navegador-partida", 2.5)
 	tela.tela_cheia.jeito = ""
-	tela._por_tela_cheia()
+	tela.por_tela_cheia()
 
 
 # --- Tutoriais: jogados de verdade ---
@@ -648,17 +648,17 @@ func _tutoriais() -> void:
 	_clicar_licao()
 	await _foto("97-tutorial-critical-escolher-alvo", 0.8)
 	await _comecar("resposta")
-	await _lendo(func(): return tela.camada != null and tela._minha_resposta(), "a resposta")
+	await _lendo(func(): return tela.camada != null and tela.minha_resposta(), "a resposta")
 	await _foto("98-tutorial-critical-resposta", 1.2)
 	await _comecar("combo")
 	await _lendo(_minha_licao, "o combo")
 	await _foto("100-tutorial-critical-combo", 0.8)
 	var suas: Array = tela.tutorial.suas
 	tela.livre_em = 0
-	tela._oferecer_combo(suas[0], 1)
+	tela.janelas._oferecer_combo(suas[0], 1)
 	await _foto("101-tutorial-critical-fazer-combo", 0.8)
 	tela.livre_em = 0
-	tela._jogar_combo(suas[0], 1, suas[1], 0)
+	tela.janelas._jogar_combo(suas[0], 1, suas[1], 0)
 	await _lendo(func(): return tela.camada != null, "fim do critical")
 	await _foto("99-tutorial-critical-fim", 1.4)
 
@@ -666,7 +666,7 @@ func _tutoriais() -> void:
 	await _lendo(_minha_licao, "a última carta")
 	await _esperar(0.8)
 	tela.livre_em = 0
-	tela._jogar_com_efeito(tela.tutorial.carta(), -1, 1, false)
+	tela.janelas._jogar_com_efeito(tela.tutorial.carta(), -1, 1, false)
 	await _lendo(_minha_licao, "a mão nova", {0: "111-tutorial-arena-mao-nova"})
 	await _comecar("eliminar")
 	await _lendo(_minha_licao, "o ataque na Arena")

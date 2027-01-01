@@ -225,23 +225,23 @@ func _telas() -> void:
 			r.energia[j] = 40 - j * 3
 			r.escudo[j] = j * 5
 		tela.comprando = false
-		tela._atualizar()
+		tela.atualizar()
 		await _foto("partida-%d-jogadores" % (total + 1), 4.0)
 		if total == 3:
-			tela._oferecer_efeito(sete, 0)
+			tela.janelas.oferecer_efeito(sete, 0)
 			await _foto("escolher-alvo", 0.8)
-			tela._voltar()
+			tela.voltar()
 			tela.efeitos.avisar("14+7", "Bia levou 21 de dano", Desenho.CORES[0], 14, 0.0)
 			await _foto("aviso-com-dado", 2.6)
 			r.vencedor = 0
-			tela._abrir_fim()
+			tela.janelas.abrir_fim()
 			await _foto("vitoria", 2.0)
-			tela._fechar_camada()
+			tela.janelas.fechar_camada()
 			tela.efeitos.limpar()
 			r.vencedor = 1
-			tela._abrir_fim()
+			tela.janelas.abrir_fim()
 			await _foto("derrota", 2.0)
-			tela._fechar_camada()
+			tela.janelas.fechar_camada()
 	# O tampo da mesa sozinho.
 	for no in tela.get_children():
 		if no is CanvasItem:

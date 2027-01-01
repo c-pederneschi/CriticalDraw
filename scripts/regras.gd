@@ -144,6 +144,11 @@ func quem_joga_compra() -> bool:
 
 # --- A mesa e as jogadas ---
 
+## Quem o jogo espera agora: quem pode responder a um efeito ou, sem nenhum, o dono da vez.
+func quem_age() -> int:
+	return vez if pendente.is_empty() else pendente.respondendo
+
+
 
 func topo() -> Carta:
 	return descarte.back()

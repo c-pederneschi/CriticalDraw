@@ -792,7 +792,7 @@ func _testar_respostas() -> void:
 	var r := _mesa_critical(3, [ataque])
 	r.maos[2].append(bloqueio)
 	r.jogar(ataque, -1, 2)
-	_conferir(r.pendente.respondendo == 2 and r.vida[2] == 40 and r.vez == 0, "o alvo pode responder fora da vez")
+	_conferir(r.pendente.respondendo == 2 and r.quem_age() == 2 and r.vida[2] == 40 and r.vez == 0, "o alvo pode responder fora da vez")
 	_conferir(r.cartas_jogaveis().is_empty() and not r.comprar() and not r.passar(), "ninguém joga enquanto a resposta não vem")
 	_conferir(not r.responder(inverter), "só responde com carta da mão")
 	r.responder(bloqueio)

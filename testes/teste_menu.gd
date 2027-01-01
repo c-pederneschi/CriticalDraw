@@ -194,7 +194,7 @@ func _testar_qr() -> void:
 
 
 func _reabrir_menu() -> void:
-	tela._abrir_menu()
+	tela.abrir_menu()
 	await _quadros()
 
 
@@ -253,18 +253,18 @@ func _testar_multijogador() -> void:
 	await _clicar("MENU_ENTRAR")
 	_conferir(tela.camada.aviso_entrar.text == "MENU_REDE_CODIGO", "código errado avisa")
 	await _clicar("VOLTAR")
-	_conferir(tela.camada.atual == "multijogador" and not tela.rede.ligada, "Voltar desiste de entrar")
+	_conferir(tela.camada.atual == "multijogador" and not tela.salas.rede.ligada, "Voltar desiste de entrar")
 	await _clicar("MENU_CRIAR_SALA")
 	_conferir(tela.camada.atual in ["conexao", "sala"] and tela.regras == null, "criar sala abre a sala direto")
-	tela.rede.abrir_ate = 3.0
+	tela.salas.rede.abrir_ate = 3.0
 	for i in 10:
-		if tela.rede.ligada or tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR":
+		if tela.salas.rede.ligada or tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR":
 			break
 		await _esperar(0.5)
-	if tela.rede.ligada:
+	if tela.salas.rede.ligada:
 		await _quadros()
-		_conferir(tela.rede.dono and tela.camada.codigo_sala.text.length() == 4 and tela.camada.codigo_sala.is_visible_in_tree(), "o código da sala aparece")
-		_conferir(tela.rede.pessoas.size() == 4 and tela.rede.ajustes.modo == "critical", "com as configurações padrão")
+		_conferir(tela.salas.rede.dono and tela.camada.codigo_sala.text.length() == 4 and tela.camada.codigo_sala.is_visible_in_tree(), "o código da sala aparece")
+		_conferir(tela.salas.rede.pessoas.size() == 4 and tela.salas.rede.ajustes.modo == "critical", "com as configurações padrão")
 		for apertado in [true, false]:
 			var toque := InputEventMouseButton.new()
 			toque.button_index = MOUSE_BUTTON_LEFT
@@ -273,15 +273,15 @@ func _testar_multijogador() -> void:
 			toque.global_position = toque.position
 			get_viewport().push_input(toque, true)
 		await _quadros()
-		_conferir(tela.camada.codigo_sala.get_selected_text() == tela.rede.codigo and not tela.camada.codigo_sala.editable, "um toque seleciona o código, sem deixar mudar")
+		_conferir(tela.camada.codigo_sala.get_selected_text() == tela.salas.rede.codigo and not tela.camada.codigo_sala.editable, "um toque seleciona o código, sem deixar mudar")
 		var guardado := DisplayServer.clipboard_get()
 		await _clicar("COPIAR")
-		_conferir(DisplayServer.clipboard_get() == tela.rede.codigo and _botao("COPIADO") != null, "o botão copia o código da sala")
+		_conferir(DisplayServer.clipboard_get() == tela.salas.rede.codigo and _botao("COPIADO") != null, "o botão copia o código da sala")
 		await _clicar("CONVITE_BOTAO")
-		tela._sala_mudou()
-		_conferir(tela.camada.atual == "convite" and tela.camada.qr.texto.ends_with("?sala=" + tela.rede.codigo), "o QR Code desta sala fica aberto mesmo se alguém entrar")
+		tela.salas._sala_mudou()
+		_conferir(tela.camada.atual == "convite" and tela.camada.qr.texto.ends_with("?sala=" + tela.salas.rede.codigo), "o QR Code desta sala fica aberto mesmo se alguém entrar")
 		await _clicar("CONVITE_COPIAR")
-		_conferir(DisplayServer.clipboard_get() == tela.rede.link(), "o botão copia o link da sala")
+		_conferir(DisplayServer.clipboard_get() == tela.salas.rede.link(), "o botão copia o link da sala")
 		await _clicar("MENU_SALA_VOLTAR")
 		_conferir(tela.camada.atual == "sala", "volta do QR Code para a sala")
 		DisplayServer.clipboard_set(guardado)  # devolve o que a pessoa tinha copiado
@@ -289,28 +289,28 @@ func _testar_multijogador() -> void:
 		_conferir(tela.camada.atual == "ajustes", "o botão abre as configurações")
 		await _clicar("SALA_MENOS")
 		await _clicar("MENU_CLASSICO")
-		_conferir(await _ate(func(): return tela.rede.pessoas.size() == 3 and tela.rede.ajustes.modo == "classico") and _botao("MENU_ALVO_LIGADO") == null, "os botões mudam a sala, e o Clássico esconde as opções do Critical")
+		_conferir(await _ate(func(): return tela.salas.rede.pessoas.size() == 3 and tela.salas.rede.ajustes.modo == "classico") and _botao("MENU_ALVO_LIGADO") == null, "os botões mudam a sala, e o Clássico esconde as opções do Critical")
 		await _clicar("MENU_SALA_VOLTAR")
-		_conferir(tela.camada.atual == "sala" and tela.rede.ligada, "volta para a mesma sala")
+		_conferir(tela.camada.atual == "sala" and tela.salas.rede.ligada, "volta para a mesma sala")
 		tela.camada.apelido.grab_focus()
 		tela.camada.apelido.text = "Lu"
 		tela.camada.apelido.text_changed.emit("Lu")
-		_conferir(await _ate(func(): return tela.rede.apelidos()[0] == "Lu"), "o nome vai sozinho, um pouco depois da última letra")
+		_conferir(await _ate(func(): return tela.salas.rede.apelidos()[0] == "Lu"), "o nome vai sozinho, um pouco depois da última letra")
 		tela.camada.apelido.text = " Ana "
 		tela.camada.apelido.text_changed.emit(" Ana ")
-		_conferir(await _ate(func(): return tela.rede.apelidos()[0] == "Ana" and tela.camada.lugares_sala.find_children("*", "Label", true, false).any(func(l): return l.text == Idiomas.texto("MENU_SALA_VOCE", {"jogador": "Ana"}))), "o nome escrito aparece na sala")
+		_conferir(await _ate(func(): return tela.salas.rede.apelidos()[0] == "Ana" and tela.camada.lugares_sala.find_children("*", "Label", true, false).any(func(l): return l.text == Idiomas.texto("MENU_SALA_VOCE", {"jogador": "Ana"}))), "o nome escrito aparece na sala")
 		tem_servidor = true
-		tela.rede.pessoas[0].pronto = true  # como se ainda faltasse alguém
-		tela._sala_mudou()
+		tela.salas.rede.pessoas[0].pronto = true  # como se ainda faltasse alguém
+		tela.salas._sala_mudou()
 		_conferir(_botao("MENU_CANCELAR_PRONTO") != null, "Pronto fica marcado")
 		_conferir(_botao("MENU_SALA_MUDAR").disabled, "pronto, o botão de configurações trava")
-		tela.rede.pessoas[0].pronto = false
-		tela._sala_mudou()
+		tela.salas.rede.pessoas[0].pronto = false
+		tela.salas._sala_mudou()
 	else:
 		print("MENU: sem o servidor das salas, só o aviso foi testado")
 		_conferir(tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", "avisa quando não há servidor")
 	await _clicar("VOLTAR")
-	_conferir(tela.camada.atual == "multijogador" and not tela.rede.ligada, "Voltar fecha a sala")
+	_conferir(tela.camada.atual == "multijogador" and not tela.salas.rede.ligada, "Voltar fecha a sala")
 	if tem_servidor:
 		await _clicar("MENU_CRIAR_SALA")
 		await _ate(func(): return tela.camada.atual == "sala")
