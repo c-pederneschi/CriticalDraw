@@ -249,37 +249,37 @@ func _testar_multijogador() -> void:
 	_conferir(_botao("MENU_CRIAR_SALA") != null and not _botao("MENU_CRIAR_SALA").disabled, "dá para criar sala em qualquer aparelho")
 	await _clicar("MENU_ENTRAR_SALA")
 	_conferir(tela.camada.atual == "entrar", "abre a tela do código")
-	tela.camada.codigo.text = "abc"
+	tela.camada.paginas_sala.codigo.text = "abc"
 	await _clicar("MENU_ENTRAR")
-	_conferir(tela.camada.aviso_entrar.text == "MENU_REDE_CODIGO", "código errado avisa")
+	_conferir(tela.camada.paginas_sala.aviso_entrar.text == "MENU_REDE_CODIGO", "código errado avisa")
 	await _clicar("VOLTAR")
 	_conferir(tela.camada.atual == "multijogador" and not tela.salas.rede.ligada, "Voltar desiste de entrar")
 	await _clicar("MENU_CRIAR_SALA")
 	_conferir(tela.camada.atual in ["conexao", "sala"] and tela.regras == null, "criar sala abre a sala direto")
 	tela.salas.rede.abrir_ate = 3.0
 	for i in 10:
-		if tela.salas.rede.ligada or tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR":
+		if tela.salas.rede.ligada or tela.camada.paginas_sala.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR":
 			break
 		await _esperar(0.5)
 	if tela.salas.rede.ligada:
 		await _quadros()
-		_conferir(tela.salas.rede.dono and tela.camada.codigo_sala.text.length() == 4 and tela.camada.codigo_sala.is_visible_in_tree(), "o código da sala aparece")
+		_conferir(tela.salas.rede.dono and tela.camada.paginas_sala.codigo_sala.text.length() == 4 and tela.camada.paginas_sala.codigo_sala.is_visible_in_tree(), "o código da sala aparece")
 		_conferir(tela.salas.rede.pessoas.size() == 4 and tela.salas.rede.ajustes.modo == "critical", "com as configurações padrão")
 		for apertado in [true, false]:
 			var toque := InputEventMouseButton.new()
 			toque.button_index = MOUSE_BUTTON_LEFT
 			toque.pressed = apertado
-			toque.position = tela.camada.codigo_sala.get_global_rect().get_center()
+			toque.position = tela.camada.paginas_sala.codigo_sala.get_global_rect().get_center()
 			toque.global_position = toque.position
 			get_viewport().push_input(toque, true)
 		await _quadros()
-		_conferir(tela.camada.codigo_sala.get_selected_text() == tela.salas.rede.codigo and not tela.camada.codigo_sala.editable, "um toque seleciona o código, sem deixar mudar")
+		_conferir(tela.camada.paginas_sala.codigo_sala.get_selected_text() == tela.salas.rede.codigo and not tela.camada.paginas_sala.codigo_sala.editable, "um toque seleciona o código, sem deixar mudar")
 		var guardado := DisplayServer.clipboard_get()
 		await _clicar("COPIAR")
 		_conferir(DisplayServer.clipboard_get() == tela.salas.rede.codigo and _botao("COPIADO") != null, "o botão copia o código da sala")
 		await _clicar("CONVITE_BOTAO")
 		tela.salas._sala_mudou()
-		_conferir(tela.camada.atual == "convite" and tela.camada.qr.texto.ends_with("?sala=" + tela.salas.rede.codigo), "o QR Code desta sala fica aberto mesmo se alguém entrar")
+		_conferir(tela.camada.atual == "convite" and tela.camada.paginas_sala.qr.texto.ends_with("?sala=" + tela.salas.rede.codigo), "o QR Code desta sala fica aberto mesmo se alguém entrar")
 		await _clicar("CONVITE_COPIAR")
 		_conferir(DisplayServer.clipboard_get() == tela.salas.rede.link(), "o botão copia o link da sala")
 		await _clicar("MENU_SALA_VOLTAR")
@@ -292,13 +292,13 @@ func _testar_multijogador() -> void:
 		_conferir(await _ate(func(): return tela.salas.rede.pessoas.size() == 3 and tela.salas.rede.ajustes.modo == "classico") and _botao("MENU_ALVO_LIGADO") == null, "os botões mudam a sala, e o Clássico esconde as opções do Critical")
 		await _clicar("MENU_SALA_VOLTAR")
 		_conferir(tela.camada.atual == "sala" and tela.salas.rede.ligada, "volta para a mesma sala")
-		tela.camada.apelido.grab_focus()
-		tela.camada.apelido.text = "Lu"
-		tela.camada.apelido.text_changed.emit("Lu")
+		tela.camada.paginas_sala.apelido.grab_focus()
+		tela.camada.paginas_sala.apelido.text = "Lu"
+		tela.camada.paginas_sala.apelido.text_changed.emit("Lu")
 		_conferir(await _ate(func(): return tela.salas.rede.apelidos()[0] == "Lu"), "o nome vai sozinho, um pouco depois da última letra")
-		tela.camada.apelido.text = " Ana "
-		tela.camada.apelido.text_changed.emit(" Ana ")
-		_conferir(await _ate(func(): return tela.salas.rede.apelidos()[0] == "Ana" and tela.camada.lugares_sala.find_children("*", "Label", true, false).any(func(l): return l.text == Idiomas.texto("MENU_SALA_VOCE", {"jogador": "Ana"}))), "o nome escrito aparece na sala")
+		tela.camada.paginas_sala.apelido.text = " Ana "
+		tela.camada.paginas_sala.apelido.text_changed.emit(" Ana ")
+		_conferir(await _ate(func(): return tela.salas.rede.apelidos()[0] == "Ana" and tela.camada.paginas_sala.lugares_sala.find_children("*", "Label", true, false).any(func(l): return l.text == Idiomas.texto("MENU_SALA_VOCE", {"jogador": "Ana"}))), "o nome escrito aparece na sala")
 		tem_servidor = true
 		tela.salas.rede.pessoas[0].pronto = true  # como se ainda faltasse alguém
 		tela.salas._sala_mudou()
@@ -308,7 +308,7 @@ func _testar_multijogador() -> void:
 		tela.salas._sala_mudou()
 	else:
 		print("MENU: sem o servidor das salas, só o aviso foi testado")
-		_conferir(tela.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", "avisa quando não há servidor")
+		_conferir(tela.camada.paginas_sala.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", "avisa quando não há servidor")
 	await _clicar("VOLTAR")
 	_conferir(tela.camada.atual == "multijogador" and not tela.salas.rede.ligada, "Voltar fecha a sala")
 	if tem_servidor:
@@ -412,18 +412,18 @@ func _testar_conta() -> void:
 	_conferir(_botao("CONTA").text == Idiomas.texto("CONTA_CONVIDADO"), "sem conta, é convidado")
 	await _clicar("CONTA")
 	await _clicar("CONTA_CRIAR")
-	tela.camada.campo_nome.text = "x"
+	tela.camada.paginas_conta.campo_nome.text = "x"
 	await _clicar("CONTA_CRIAR")
-	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_criar.text == "CONTA_IDADE" and not conta.ligada(), "sem confirmar os 18 anos, não cria")
+	_conferir(await _ate_responder() and tela.camada.paginas_conta.avisos_conta.conta_criar.text == "CONTA_IDADE" and not conta.ligada(), "sem confirmar os 18 anos, não cria")
 	_conferir(conta.pagina_privacidade().begins_with("http://127.0.0.1") and conta.pagina_privacidade().contains("/privacidade.html#") and _botao("CONTA_PRIVACIDADE") != null, "a página de privacidade está à mão")
 	await _clicar("CONTA_MAIOR_NAO")
 	await _clicar("CONTA_CRIAR")
-	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_criar.text == "CONTA_NOME_RUIM", "nome curto é recusado")
-	tela.camada.campo_nome.text = nome
+	_conferir(await _ate_responder() and tela.camada.paginas_conta.avisos_conta.conta_criar.text == "CONTA_NOME_RUIM", "nome curto é recusado")
+	tela.camada.paginas_conta.campo_nome.text = nome
 	await _clicar("CONTA_CRIAR")
 	_conferir(await _ate_responder() and conta.nome == nome and tela.camada.atual == "conta_chave", "cria a conta e mostra a chave")
 	var chave: String = conta.chave
-	_conferir(chave.length() == 16 and tela.camada.textos_chave[0].text == conta.escrever_chave(chave), "a chave aparece com traços")
+	_conferir(chave.length() == 16 and tela.camada.paginas_conta.textos_chave[0].text == conta.escrever_chave(chave), "a chave aparece com traços")
 	_conferir(conta.ler_chave(" " + conta.escrever_chave(chave).to_lower()) == chave and conta.ler_chave("AB23") == "" and conta.ler_chave("O" + chave.substr(1)) == "", "lê a chave digitada")
 	await _clicar("CONTA_ANOTEI")
 	_conferir(tela.camada.atual == "conta_dentro", "depois de anotar, mostra a conta")
@@ -441,10 +441,10 @@ func _testar_conta() -> void:
 	await _clicar("CONTA_SAIR")
 	_conferir(not conta.ligada() and not FileAccess.file_exists(conta.arquivo) and tela.camada.atual == "conta", "sair faz o aparelho esquecer a chave")
 	await _clicar("CONTA_ENTRAR")
-	tela.camada.campo_chave.text = "2222-2222-2222-2222"
+	tela.camada.paginas_conta.campo_chave.text = "2222-2222-2222-2222"
 	await _clicar("MENU_ENTRAR")
-	_conferir(await _ate_responder() and tela.camada.avisos_conta.conta_entrar.text == "CONTA_NAO_ACHEI", "chave errada não entra")
-	tela.camada.campo_chave.text = conta.escrever_chave(chave).to_lower()
+	_conferir(await _ate_responder() and tela.camada.paginas_conta.avisos_conta.conta_entrar.text == "CONTA_NAO_ACHEI", "chave errada não entra")
+	tela.camada.paginas_conta.campo_chave.text = conta.escrever_chave(chave).to_lower()
 	await _clicar("MENU_ENTRAR")
 	_conferir(await _ate_responder() and conta.nome == nome and tela.camada.atual == "conta_dentro", "entra com a chave")
 	await _clicar("CONTA_EXCLUIR")
@@ -453,14 +453,14 @@ func _testar_conta() -> void:
 	_conferir(conta.ligada(), "voltar não exclui")
 	await _clicar("CONTA_EXCLUIR")
 	await _clicar("CONTA_EXCLUIR_SIM")
-	_conferir(await _ate_responder() and not conta.ligada() and tela.camada.atual == "conta" and tela.camada.avisos_conta.conta.text == "CONTA_EXCLUIDA", "exclui a conta")
+	_conferir(await _ate_responder() and not conta.ligada() and tela.camada.atual == "conta" and tela.camada.paginas_conta.avisos_conta.conta.text == "CONTA_EXCLUIDA", "exclui a conta")
 	conta._guardar(nome, chave)  # como em outro aparelho, que ainda não sabe
-	tela.camada._abrir_conta()
-	_conferir(await _ate_responder() and not conta.ligada() and tela.camada.avisos_conta.conta.text == "CONTA_SUMIU", "descobre que a conta foi excluída")
+	tela.camada.paginas_conta._abrir_conta()
+	_conferir(await _ate_responder() and not conta.ligada() and tela.camada.paginas_conta.avisos_conta.conta.text == "CONTA_SUMIU", "descobre que a conta foi excluída")
 	conta._guardar(nome, chave)
 	var certo: String = conta.servidor
 	conta.servidor = "ws://127.0.0.1:1/sala"
-	tela.camada._abrir_conta()
+	tela.camada.paginas_conta._abrir_conta()
 	await _ate_responder()
 	_conferir(conta.ligada(), "sem servidor, a conta continua no aparelho")
 	conta.servidor = certo
@@ -544,13 +544,13 @@ func _testar_troca_de_idioma() -> void:
 
 ## Em cada idioma, toda tela cabe em 1280x720 e todo texto cabe no seu botão.
 func _testar_tamanhos() -> void:
-	var tinha: bool = tela.camada.tem_leitor
-	tela.camada.tem_leitor = true  # como em um celular: a página de entrar fica mais cheia
+	var tinha: bool = tela.camada.paginas_sala.tem_leitor
+	tela.camada.paginas_sala.tem_leitor = true  # como em um celular: a página de entrar fica mais cheia
 	await _reabrir_menu()
 	_conferir(tela.camada.telas.entrar.find_children("*", "Button", true, false).map(func(b): return b.text) == ["VOLTAR", "MENU_ENTRAR", "LEITOR_BOTAO"], "o código e o leitor ficam na mesma página")
 	tela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	tela.size = Vector2(1280, 720)
-	tela.camada.avisar_rede("MENU_REDE_SEM_SERVIDOR")
+	tela.camada.paginas_sala.avisar_rede("MENU_REDE_SEM_SERVIDOR")
 	tela.conta.nome = "WWWWWWWWWWWW"  # a conta com o nome mais largo
 	tela.conta.chave = "WWWWWWWWWWWWWWWW"
 	var cheia := Rede.new()  # sala cheia, com as frases mais longas
@@ -560,52 +560,52 @@ func _testar_tamanhos() -> void:
 	cheia.pessoas = [{"nome": "WWWWWWWWWWWW", "pronto": false, "falta": -1}, {"nome": "MMMMMMMMMMMM", "pronto": true, "falta": -1}, {"nome": "", "pronto": false, "falta": 200}, null]
 	cheia.pessoas.append({"nome": "WWWWWWWWWWWW", "pronto": false, "falta": 200, "mesa": true})
 	cheia.ajustes = {"modo": "critical", "alvo_livre": false, "ajudar_outros": false}
-	tela.camada.mostrar_conexao("MENU_REDE_SEM_SERVIDOR")
-	tela.camada._escolher_modo("critical")  # com as opções, é a tela mais cheia
+	tela.camada.paginas_sala.mostrar_conexao("MENU_REDE_SEM_SERVIDOR")
+	tela.camada.escolher_modo("critical")  # com as opções, é a tela mais cheia
 	for codigo in Idiomas.lista:
 		TranslationServer.set_locale(codigo)
-		tela.camada.mostrar_sala(cheia)
+		tela.camada.paginas_sala.mostrar_sala(cheia)
 		await _conferir_sala_maior(cheia, codigo)
 		for nome in tela.camada.telas:
-			tela.camada._mostrar(nome)
+			tela.camada.mostrar(nome)
 			await _quadros()
 			var coube: bool = await _ate(func() -> bool: return _fora_do_lugar(nome) == "")
 			_conferir(coube, "%s em %s: %s" % [nome, codigo, _fora_do_lugar(nome)])
-		for aba in tela.camada.abas:
-			tela.camada.abrir_tutoriais(aba)
+		for aba in tela.camada.paginas_ajuda.abas:
+			tela.camada.paginas_ajuda.abrir_tutoriais(aba)
 			await _quadros()
 			_conferir(await _ate(func() -> bool: return _fora_do_lugar("tutoriais") == ""), "tutoriais %s em %s: %s" % [aba, codigo, _fora_do_lugar("tutoriais")])
-			for item in tela.camada.abas[aba][1].get_children():
+			for item in tela.camada.paginas_ajuda.abas[aba][1].get_children():
 				for letreiro in item.find_children("*", "Label", true, false):
 					_conferir(item.get_global_rect().grow(-3).encloses(letreiro.get_global_rect()), "o texto cabe no botão em %s: %s" % [codigo, letreiro.text])
 		await _conferir_inicio_cheio(codigo)
 	_conferir(tela.camada.sobre.text.contains(ProjectSettings.get_setting("application/config/version")), "a versão aparece no menu")
 	cheia.free()
-	tela.camada.tem_leitor = tinha
+	tela.camada.paginas_sala.tem_leitor = tinha
 	tela.conta.nome = ""
 	tela.conta.chave = ""
-	tela.camada._mostrar("inicio")
+	tela.camada.mostrar("inicio")
 	await _quadros()
 
 
 ## As duas abas, e o Voltar que leva para onde a pessoa estava.
 func _testar_tutoriais() -> void:
-	tela.camada._mostrar("inicio")
+	tela.camada.mostrar("inicio")
 	await _tocar("MENU_TUTORIAIS")
 	var menu = tela.camada
-	_conferir(menu.atual == "tutoriais" and menu.aba == "classico", "Tutoriais abre no Clássico")
-	_conferir(menu.abas.classico[1].get_child_count() == 5 and menu.abas.critical[1].get_child_count() == 8 and menu.abas.arena[1].get_child_count() == 3, "cada modo tem a sua lista")
+	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "classico", "Tutoriais abre no Clássico")
+	_conferir(menu.paginas_ajuda.abas.classico[1].get_child_count() == 5 and menu.paginas_ajuda.abas.critical[1].get_child_count() == 8 and menu.paginas_ajuda.abas.arena[1].get_child_count() == 3, "cada modo tem a sua lista")
 	await _tocar("MENU_CRITICAL")
-	_conferir(menu.atual == "tutoriais" and menu.aba == "critical" and menu.abas.critical[1].visible and not menu.abas.classico[1].visible, "a aba Critical troca a lista")
+	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "critical" and menu.paginas_ajuda.abas.critical[1].visible and not menu.paginas_ajuda.abas.classico[1].visible, "a aba Critical troca a lista")
 	await _tocar("VOLTAR")
 	_conferir(menu.atual == "inicio", "Voltar vai para o início")
-	menu._mostrar("ajuda_combo")
+	menu.mostrar("ajuda_combo")
 	await _quadros()
 	await _tocar("MENU_TUTORIAIS")
-	_conferir(menu.atual == "tutoriais" and menu.aba == "critical", "a ajuda do Critical abre a aba dele")
+	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "critical", "a ajuda do Critical abre a aba dele")
 	await _tocar("VOLTAR")
 	_conferir(menu.atual == "ajuda_combo", "Voltar traz a página de ajuda de novo")
-	menu._mostrar("inicio")
+	menu.mostrar("inicio")
 	await _quadros()
 
 
@@ -617,7 +617,7 @@ func _conferir_inicio_cheio(codigo: String) -> void:
 	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tela.add_child(menu)
 	await _quadros()
-	var livre := Rect2(0, menu.botao_conta.get_global_rect().end.y, 695, 0)
+	var livre := Rect2(0, menu.paginas_conta.botao_conta.get_global_rect().end.y, 695, 0)
 	livre.end.y = 712
 	for botao in menu.telas.inicio.find_children("*", "Button", true, false):
 		_conferir(livre.encloses(botao.get_global_rect()), "início com a volta em %s: %s %s" % [codigo, botao.text, botao.get_global_rect()])
@@ -635,13 +635,13 @@ func _conferir_sala_maior(cheia: Node, codigo: String) -> void:
 			cheia.pessoas.append({"nome": "WWWWWWWWWWWW", "pronto": i % 2 == 0, "falta": 200 if i == 3 else -1} if i < 7 else null)
 		for i in lugares[1]:
 			cheia.pessoas.append({"nome": "WWWWWWWWWWWW", "pronto": false, "falta": 200, "mesa": true})
-		tela.camada.mostrar_sala(cheia)
-		tela.camada._mostrar("sala")
+		tela.camada.paginas_sala.mostrar_sala(cheia)
+		tela.camada.mostrar("sala")
 		await _quadros()
 		var coube: bool = await _ate(func() -> bool: return _fora_do_lugar("sala") == "")
 		_conferir(coube, "sala com %s em %s: %s" % [lugares, codigo, _fora_do_lugar("sala")])
 	cheia.pessoas = poucas
-	tela.camada.mostrar_sala(cheia)
+	tela.camada.paginas_sala.mostrar_sala(cheia)
 
 
 ## O primeiro problema da tela, ou "" quando tudo cabe.
@@ -674,7 +674,7 @@ func _testar_aparelho_em_pe() -> void:
 
 
 func _mostrar_telas() -> void:
-	tela.camada._escolher_modo("critical")
+	tela.camada.escolher_modo("critical")
 	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "tutoriais", "ajuda", "ajuda_critical", "ajuda_combo", "ajuda_arena", "inicio"]:
-		tela.camada._mostrar(nome)
+		tela.camada.mostrar(nome)
 		await _esperar(1.8)

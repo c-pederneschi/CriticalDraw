@@ -100,7 +100,7 @@ func _abrir_menu(nome := "inicio") -> void:
 	seed(7)
 	tela.abrir_menu()
 	if nome != "inicio":
-		tela.camada._mostrar(nome)
+		tela.camada.mostrar(nome)
 
 
 ## Uma partida parada na sua vez. "mudar" recebe as regras, para mudar algo antes de aparecer.
@@ -170,11 +170,11 @@ func _menu() -> void:
 	await _foto("03-quem-vai-jogar", MENU)
 	_abrir_menu("modo")
 	await _foto("04-escolha-do-modo", MENU)
-	tela.camada._escolher_modo("classico")
+	tela.camada.escolher_modo("classico")
 	await _foto("05-adversarios-classico", 0.3)
-	tela.camada._escolher_modo("critical")
+	tela.camada.escolher_modo("critical")
 	await _foto("06-adversarios-critical", 0.3)
-	tela.camada._escolher_modo("arena")
+	tela.camada.escolher_modo("arena")
 	await _foto("108-adversarios-arena", 0.3)
 	_abrir_menu("configuracoes")
 	await _foto("07-configuracoes", MENU)
@@ -187,11 +187,11 @@ func _menu() -> void:
 	_abrir_menu("ajuda_arena")
 	await _foto("109-ajuda-modo-arena", MENU)
 	_abrir_menu("inicio")
-	tela.camada.abrir_tutoriais("classico")
+	tela.camada.paginas_ajuda.abrir_tutoriais("classico")
 	await _foto("106-tutoriais-classico", MENU)
-	tela.camada.abrir_tutoriais("critical")
+	tela.camada.paginas_ajuda.abrir_tutoriais("critical")
 	await _foto("107-tutoriais-critical", MENU)
-	tela.camada.abrir_tutoriais("arena")
+	tela.camada.paginas_ajuda.abrir_tutoriais("arena")
 	await _foto("110-tutoriais-arena", MENU)
 
 
@@ -207,20 +207,20 @@ func _conta() -> void:
 	tela.conta.em_breve = false
 	_abrir_menu("conta")
 	await _foto("10-conta-sem-entrar", MENU)
-	tela.camada._abrir_campo("conta_criar", tela.camada.campo_nome)
+	tela.camada.paginas_conta._abrir_campo("conta_criar", tela.camada.paginas_conta.campo_nome)
 	await _foto("11-conta-criar", 0.3)
-	tela.camada.campo_nome.text = "Estrela"
-	tela.camada.campo_nome.caret_column = 7
-	tela.camada._avisar_conta("CONTA_NOME_USADO")
+	tela.camada.paginas_conta.campo_nome.text = "Estrela"
+	tela.camada.paginas_conta.campo_nome.caret_column = 7
+	tela.camada.paginas_conta._avisar_conta("CONTA_NOME_USADO")
 	await _foto("12-conta-criar-com-aviso", 0.3)
-	tela.camada._abrir_campo("conta_entrar", tela.camada.campo_chave)
+	tela.camada.paginas_conta._abrir_campo("conta_entrar", tela.camada.paginas_conta.campo_chave)
 	await _foto("13-conta-entrar-com-a-chave", 0.3)
 	tela.conta.nome = "Estrela"
 	tela.conta.chave = "AB23CD45EF67GH89"
 	_abrir_menu()
 	await _foto("14-menu-inicial-com-conta", MENU)
 	for dados in [["conta_dentro", "15-conta-aberta"], ["conta_chave", "16-conta-sua-chave"], ["conta_sair", "17-conta-sair"], ["conta_excluir", "18-conta-excluir"]]:
-		tela.camada._mostrar(dados[0])
+		tela.camada.mostrar(dados[0])
 		await _foto(dados[1], 0.3)
 	tela.conta.nome = ""
 	tela.conta.chave = ""
@@ -249,40 +249,40 @@ func _sala(pessoas: Array, lugar: int) -> Node:
 
 func _mostrar_sala(sala: Node) -> void:
 	_abrir_menu("sala")
-	tela.camada.apelido.text = sala.pessoas[sala.lugar].nome
-	tela.camada.mostrar_sala(sala)
+	tela.camada.paginas_sala.apelido.text = sala.pessoas[sala.lugar].nome
+	tela.camada.paginas_sala.mostrar_sala(sala)
 	sala.free()
 
 
 func _salas() -> void:
 	_abrir_menu("multijogador")
 	await _foto("20-multijogador", MENU)
-	tela.camada._abrir_entrar()
+	tela.camada.paginas_sala._abrir_entrar()
 	await _foto("21-entrar-em-uma-sala", 0.3)
-	tela.camada.codigo.text = "XY99"
-	tela.camada.avisar_rede("MENU_REDE_FALHOU")
+	tela.camada.paginas_sala.codigo.text = "XY99"
+	tela.camada.paginas_sala.avisar_rede("MENU_REDE_FALHOU")
 	await _foto("22-entrar-em-uma-sala-com-aviso", 0.3)
-	tela.camada.tem_leitor = true
+	tela.camada.paginas_sala.tem_leitor = true
 	_abrir_menu("entrar")
 	await _foto("23-entrar-em-uma-sala-no-celular", MENU)
-	tela.camada.tem_leitor = false
+	tela.camada.paginas_sala.tem_leitor = false
 	_abrir_menu()
-	tela.camada.mostrar_conexao("MENU_CONECTANDO")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_CONECTANDO")
 	await _foto("24-conexao-conectando", MENU)
-	tela.camada.mostrar_conexao("MENU_REDE_DEMORA")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_REDE_DEMORA")
 	await _foto("25-conexao-servidor-demora", 0.3)
-	tela.camada.mostrar_conexao("MENU_REDE_SEM_SERVIDOR")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_REDE_SEM_SERVIDOR")
 	await _foto("26-conexao-sem-servidor", 0.3)
-	tela.camada.mostrar_conexao("MENU_REDE_FECHOU")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_REDE_FECHOU")
 	await _foto("27-conexao-a-sala-fechou", 0.3)
 	_mostrar_sala(_sala([_pessoa("Lua"), _pessoa("Rafa", true), null, null], 0))
 	await _foto("28-sala-de-espera-criador", MENU)
-	tela.camada._mostrar("convite")
+	tela.camada.mostrar("convite")
 	await _foto("29-sala-de-espera-qr-code", 0.3)
-	tela.camada._mostrar("ajustes")
+	tela.camada.mostrar("ajustes")
 	await _foto("30-sala-configuracoes-critical", 0.3)
-	tela.camada.ajustes.modo = "classico"
-	tela.camada._escrever_ajustes()
+	tela.camada.paginas_sala.ajustes.modo = "classico"
+	tela.camada.paginas_sala._escrever_ajustes()
 	await _foto("31-sala-configuracoes-classico", 0.3)
 	_mostrar_sala(_sala([_pessoa("Lua"), _pessoa("Rafa"), _pessoa("Nico", true), null], 1))
 	await _foto("32-sala-de-espera-convidado", MENU)

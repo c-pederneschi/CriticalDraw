@@ -153,8 +153,8 @@ func _testar_sem_servidor() -> void:
 	bia.salas.rede.servidor = "ws://127.0.0.1:9/sala"
 	bia.salas.rede.abrir_ate = 6.0
 	bia.salas.criar_sala(1, Regras.CLASSICO, {})
-	_conferir(await _ate(func(): return bia.camada.texto_conexao.text == "MENU_REDE_DEMORA", 6.0), "avisa que está demorando")
-	_conferir(await _ate(func(): return bia.camada.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", 12.0), "avisa quando não há servidor")
+	_conferir(await _ate(func(): return bia.camada.paginas_sala.texto_conexao.text == "MENU_REDE_DEMORA", 6.0), "avisa que está demorando")
+	_conferir(await _ate(func(): return bia.camada.paginas_sala.texto_conexao.text == "MENU_REDE_SEM_SERVIDOR", 12.0), "avisa quando não há servidor")
 	_conferir(not bia.salas.rede.ligada, "a tentativa que falhou não fica aberta")
 	bia.salas.rede.servidor = certo
 	bia.salas.rede.abrir_ate = 75.0
@@ -163,25 +163,25 @@ func _testar_sem_servidor() -> void:
 
 func _testar_sala() -> void:
 	juiz.salas.criar_sala(1, Regras.CLASSICO, {})
-	_conferir(await _ate(func(): return juiz.salas.rede.dono and _gente() == 1 and juiz.camada.codigo_sala.text.length() == 4), "a sala abre com um código")
-	bia.camada._abrir_entrar()
+	_conferir(await _ate(func(): return juiz.salas.rede.dono and _gente() == 1 and juiz.camada.paginas_sala.codigo_sala.text.length() == 4), "a sala abre com um código")
+	bia.camada.paginas_sala._abrir_entrar()
 	bia.salas.entrar_na_sala("ZZZZ" if juiz.salas.rede.codigo != "ZZZZ" else "YYYY")
-	_conferir(await _ate(func(): return bia.camada.aviso_entrar.text == "MENU_REDE_FALHOU"), "avisa quando a sala não existe")
+	_conferir(await _ate(func(): return bia.camada.paginas_sala.aviso_entrar.text == "MENU_REDE_FALHOU"), "avisa quando a sala não existe")
 	_entrar(bia)
 	_entrar(bia)
 	_conferir(await _ate(func(): return bia.camada.atual == "sala" and _gente() == 2), "apertar Entrar duas vezes não atrapalha")
-	caio.camada._abrir_entrar()
+	caio.camada.paginas_sala._abrir_entrar()
 	_entrar(caio)
-	_conferir(await _ate(func(): return caio.camada.aviso_entrar.text == "MENU_REDE_CHEIA"), "sala cheia recusa")
+	_conferir(await _ate(func(): return caio.camada.paginas_sala.aviso_entrar.text == "MENU_REDE_CHEIA"), "sala cheia recusa")
 	bia.camada.voltar()
 	_conferir(await _ate(func(): return _gente() == 1), "sair da sala libera o lugar")
 	_entrar(caio)
 	_conferir(await _ate(func(): return _gente() == 2), "outra pessoa ocupa o lugar")
 	await _prontos([juiz, caio])
 	_conferir(juiz.regras != null and caio.regras != null, "a partida começa para todos")
-	bia.camada._abrir_entrar()
+	bia.camada.paginas_sala._abrir_entrar()
 	_entrar(bia)
-	_conferir(await _ate(func(): return bia.camada.aviso_entrar.text == "MENU_REDE_COMECOU"), "partida começada recusa")
+	_conferir(await _ate(func(): return bia.camada.paginas_sala.aviso_entrar.text == "MENU_REDE_COMECOU"), "partida começada recusa")
 
 
 func _testar_pronto() -> void:
@@ -190,7 +190,7 @@ func _testar_pronto() -> void:
 	bia.camada.pronto.emit()
 	await get_tree().create_timer(0.3).timeout
 	_conferir(juiz.regras == null and bia.regras == null, "falta uma pessoa: não começa")
-	_conferir(caio.camada.lugares_sala.find_children("*", "Label", true, false).filter(func(l): return l.text == "MENU_SALA_PRONTO").size() == 2, "todos veem quem está pronto")
+	_conferir(caio.camada.paginas_sala.lugares_sala.find_children("*", "Label", true, false).filter(func(l): return l.text == "MENU_SALA_PRONTO").size() == 2, "todos veem quem está pronto")
 	bia.camada.pronto.emit()
 	await _ate(func(): return not juiz.salas.rede.pessoas[1].pronto)
 	caio.camada.pronto.emit()
@@ -223,29 +223,29 @@ func _testar_apelidos() -> void:
 
 func _testar_ajustes() -> void:
 	await _reunir(Regras.CRITICAL, 3)
-	_conferir(juiz.camada.botao_ajustes.visible and not juiz.camada.botao_ajustes.disabled and not bia.camada.botao_ajustes.visible, "só quem criou vê o botão de configurações")
+	_conferir(juiz.camada.paginas_sala.botao_ajustes.visible and not juiz.camada.paginas_sala.botao_ajustes.disabled and not bia.camada.paginas_sala.botao_ajustes.visible, "só quem criou vê o botão de configurações")
 	bia.camada.pronto.emit()
 	await _ate(func(): return juiz.salas.rede.pessoas[1].pronto)
-	juiz.camada._mostrar("ajustes")
-	juiz.camada._mudar_ajuste("modo", "classico")
+	juiz.camada.mostrar("ajustes")
+	juiz.camada.paginas_sala._mudar_ajuste("modo", "classico")
 	_conferir(await _ate(func(): return bia.salas.rede.ajustes.get("modo") == "classico" and not bia.salas.rede.pessoas[1].pronto), "todos veem a mudança e marcam Pronto de novo")
 	_conferir(juiz.camada.atual == "ajustes", "quem muda continua na tela de configurações")
-	juiz.camada._mudar_ajuste("modo", "critical")
-	juiz.camada._virar_ajuste("alvo_livre")
-	juiz.camada.regua_custo_sala.mais.pressed.emit()
-	juiz.camada.regua_custo_sala.mais.pressed.emit()
-	_conferir(await _ate(func(): return bia.camada.regua_resumo.valor == 2), "todos veem a barra do custo")
-	juiz.camada._mudar_total(-1)
-	juiz.camada._mudar_total(-1)
+	juiz.camada.paginas_sala._mudar_ajuste("modo", "critical")
+	juiz.camada.paginas_sala._virar_ajuste("alvo_livre")
+	juiz.camada.paginas_sala.regua_custo_sala.mais.pressed.emit()
+	juiz.camada.paginas_sala.regua_custo_sala.mais.pressed.emit()
+	_conferir(await _ate(func(): return bia.camada.paginas_sala.regua_resumo.valor == 2), "todos veem a barra do custo")
+	juiz.camada.paginas_sala._mudar_total(-1)
+	juiz.camada.paginas_sala._mudar_total(-1)
 	_conferir(await _ate(func(): return caio.salas.rede.pessoas.size() == 3 and caio.salas.rede.ajustes.alvo_livre == false), "menos lugares, mas nunca menos que as pessoas")
 	bia.camada.voltar()
 	await _ate(func(): return _gente() == 2)
-	juiz.camada._mudar_total(-1)
+	juiz.camada.paginas_sala._mudar_total(-1)
 	_conferir(await _ate(func(): return caio.salas.rede.lugar == 1 and caio.salas.rede.pessoas.size() == 2), "com menos lugares, quem ficou chega para a frente")
 	juiz.camada.voltar()
 	_conferir(juiz.camada.atual == "sala" and juiz.salas.rede.ligada, "Voltar das configurações fica na sala")
 	juiz.camada.pronto.emit()
-	_conferir(await _ate(func(): return juiz.camada.botao_ajustes.disabled), "pronto, não dá mais para mudar")
+	_conferir(await _ate(func(): return juiz.camada.paginas_sala.botao_ajustes.disabled), "pronto, não dá mais para mudar")
 	juiz.salas.rede.ajustar(4, {"modo": "classico"})
 	caio.salas.rede.ajustar(4, {"modo": "classico"})
 	caio.camada.pronto.emit()
@@ -258,7 +258,7 @@ func _testar_mesa() -> void:
 	await _reunir(Regras.CRITICAL, 3)  # 4 jogadores e a mesa: o caso mais cheio
 	bia.camada.virar_mesa.emit(true)
 	_conferir(await _ate(func(): return caio.salas.rede.mesas() == [1] and juiz.salas.rede.pessoas.size() == 5 and juiz.salas.rede.vagas() == 4), "a mesa ganha um lugar extra")
-	_conferir(not caio.camada.botao_mesa.disabled and not bia.camada.botao_mesa.disabled and bia.camada.sou_mesa, "cabe mais de uma mesa")
+	_conferir(not caio.camada.paginas_sala.botao_mesa.disabled and not bia.camada.paginas_sala.botao_mesa.disabled and bia.camada.paginas_sala.sou_mesa, "cabe mais de uma mesa")
 	bia.camada.virar_mesa.emit(false)
 	_conferir(await _ate(func(): return caio.salas.rede.mesas().is_empty() and juiz.salas.rede.pessoas.size() == 4), "dá para voltar a jogar")
 	bia.camada.virar_mesa.emit(true)
@@ -334,7 +334,7 @@ func _testar_mesa_que_cria() -> void:
 	await _reunir(Regras.CLASSICO, 1 + 1)
 	juiz.camada.virar_mesa.emit(true)
 	await _ate(func(): return caio.salas.rede.mesas() == [0])
-	juiz.camada._mudar_total(-1)
+	juiz.camada.paginas_sala._mudar_total(-1)
 	_conferir(await _ate(func(): return caio.salas.rede.vagas() == 2 and caio.salas.rede.pessoas.size() == 3), "a mesa não conta no número de jogadores")
 	for tela in [bia, caio]:
 		tela.automatico = false
@@ -537,7 +537,7 @@ func _testar_tempo_esgotado() -> void:
 	_conferir(await _ate(func(): return not juiz.salas.rede.pessoa(2), 4.0), "o tempo acaba")
 	_conferir(await _ate(func(): return juiz.regras.vez != 2), "o computador assume e a partida continua")
 	caio.salas.rede._tentar_em = 0.0
-	_conferir(await _ate(func(): return caio.regras == null and caio.camada.texto_conexao.text == "MENU_REDE_PASSOU"), "quem volta tarde é avisado")
+	_conferir(await _ate(func(): return caio.regras == null and caio.camada.paginas_sala.texto_conexao.text == "MENU_REDE_PASSOU"), "quem volta tarde é avisado")
 
 
 ## Os convidados jogam sozinhos, pelos mesmos caminhos de quem clica.
@@ -598,6 +598,6 @@ func _testar_partidas_inteiras() -> void:
 func _testar_saida_do_dono() -> void:
 	juiz.abrir_menu()
 	_conferir(await _ate(func(): return bia.regras == null and caio.regras == null), "sem o dono, todos voltam ao menu")
-	_conferir(bia.camada.texto_conexao.text == "MENU_REDE_FECHOU", "o convidado sabe o que aconteceu")
+	_conferir(bia.camada.paginas_sala.texto_conexao.text == "MENU_REDE_FECHOU", "o convidado sabe o que aconteceu")
 	juiz.nova_partida(1)
 	_conferir(juiz.regras.nomes[1] == _bot(1) and juiz.salas.aguardando == -1 and juiz.minha_vez(), "um jogador continua funcionando")

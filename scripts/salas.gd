@@ -83,7 +83,7 @@ func online() -> bool:
 
 func criar_sala(quantidade: int, novo_modo: String, novas_escolhas: Dictionary) -> void:
 	sala = [quantidade, novo_modo, novas_escolhas]
-	tela.camada.mostrar_conexao("MENU_CONECTANDO")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_CONECTANDO")
 	rede.criar(quantidade + 1, _ajustes())
 
 
@@ -107,7 +107,7 @@ func _comecar_da_sala() -> void:
 func entrar_na_sala(texto: String) -> void:
 	var codigo := Rede.ler_codigo(texto)
 	if codigo == "":
-		tela.camada.avisar_rede("MENU_REDE_CODIGO")
+		tela.camada.paginas_sala.avisar_rede("MENU_REDE_CODIGO")
 	else:
 		sala = []
 		rede.entrar(codigo)
@@ -121,12 +121,12 @@ func entrar_pelo_link(texto: String) -> void:
 		convite = texto
 		voltar_para_a_partida()
 		return
-	tela.camada.mostrar_conexao("MENU_CONECTANDO")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_CONECTANDO")
 	entrar_na_sala(texto)
 
 
 func voltar_para_a_partida() -> void:
-	tela.camada.mostrar_conexao("MENU_CONECTANDO")
+	tela.camada.paginas_sala.mostrar_conexao("MENU_CONECTANDO")
 	sala = []
 	rede.voltar()
 
@@ -192,12 +192,12 @@ func _sala_mudou() -> void:
 			conhecidos.append(nome)
 	if tela.regras == null:
 		if not rede.comecou:
-			tela.camada.mostrar_sala(rede)
+			tela.camada.paginas_sala.mostrar_sala(rede)
 		return
 	if not rede.comecou and not rede.dono and tela.regras.vencedor < 0:
 		# A partida acabou enquanto a conexão trocava: volta para a sala de espera.
 		tela.abrir_menu(true)
-		tela.camada.mostrar_sala(rede)
+		tela.camada.paginas_sala.mostrar_sala(rede)
 		return
 	if not rede.comecou or rede.pessoas.size() != tela.regras.maos.size():
 		return
@@ -228,7 +228,7 @@ func jogar_outra() -> void:
 	if not online():
 		return
 	tela.abrir_menu(true)
-	tela.camada.mostrar_sala(rede)
+	tela.camada.paginas_sala.mostrar_sala(rede)
 	rede.pronto(true)
 
 
@@ -360,9 +360,9 @@ func _perdeu_a_sala(motivo: String) -> void:
 
 func _avisar_rede(motivo: String) -> void:
 	if tela.camada.atual == "entrar":
-		tela.camada.avisar_rede(motivo)
+		tela.camada.paginas_sala.avisar_rede(motivo)
 	else:
-		tela.camada.mostrar_conexao(motivo)
+		tela.camada.paginas_sala.mostrar_conexao(motivo)
 
 
 ## Lugar de quem caiu e a partida precisa esperar: você, quem criou a sala ou quem joga agora. Ou -1.

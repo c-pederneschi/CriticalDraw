@@ -59,9 +59,13 @@ Será programada em seguida.
 - **Cooperativo:** pessoas juntas contra bots. A luta segue as regras da Arena.
 - **Pessoas:** até 3. Se der para tirar o limite de bots, até 4.
 - **Ondas:** cada onda traz 1 bot. Eles chegam de tantas em tantas rodadas, e esse intervalo fica cada vez menor.
-- **Reviver:** quem fica com 0 cartas recebe 7 e revive um amigo morto. Ele volta com metade da vida, 10 de mana e 7 cartas.
+- **Reviver:** quem fica com 0 cartas sempre recebe 7 e, se houver, revive um amigo morto. Com mais de um morto, o sorteio escolhe. Ele volta com metade da vida, 10 de mana e 7 cartas.
 - **Entre amigos:** uma pessoa não pode prejudicar a outra.
 - **Fim:** não há onda final. A partida vai até todas as pessoas caírem.
+- **Vida dos bots:** cresce com as ondas.
+- **Entre as ondas:** cada pessoa rola dois dados, um de vida e um de escudo.
+- **Falha na cura:** a cura de uma pessoa vai para o bot com menos vida.
+- **Recorde:** será guardado quando as contas forem ligadas.
 - **Dificuldade:** balancear com o tempo, testando.
 
 Falta decidir ❓: ver a seção 7.
@@ -599,13 +603,11 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 
 **Arena e Sobrevivência**
 
-10. Na Sobrevivência, de quantas em quantas rodadas chega cada bot, e até quanto esse intervalo diminui?
-11. Com quanta vida chega cada bot, e ela cresce com as ondas?
-12. As pessoas recuperam algo entre as ondas? O autor ainda vai explicar a ideia.
-13. Quando a Falha de um ataque ou de uma cura cairia em um amigo ou em um bot, o que acontece?
-14. O que a pessoa ganha ao zerar a mão quando nenhum amigo está morto, além das 7 cartas?
-15. Se houver mais de um amigo morto, quem revive?
-16. O recorde de ondas fica guardado?
+10. Na Sobrevivência, quando chega cada onda? O autor quer regras mais complexas, ainda por definir. O sistema deve estar pronto para elas.
+11. Com quanta vida chega o primeiro bot, quanto ela cresce por onda e qual é o máximo?
+12. Os dados de vida e escudo entre as ondas têm Sucesso e Falha?
+13. Quando um bot tira Falha em uma cura, quem é curado?
+14. O Block de uma pessoa pode fazer um amigo perder a vez?
 
 ---
 

@@ -166,12 +166,12 @@ func _abrir(nome: String, pela_ajuda := "") -> void:
 	var qual: String = Tutorial.ROTEIROS[nome].modo
 	tela.abrir_menu()
 	if pela_ajuda != "":
-		tela.camada._mostrar(pela_ajuda)
+		tela.camada.mostrar(pela_ajuda)
 	await _quadros()
 	await _apertar("MENU_TUTORIAIS")
 	if pela_ajuda == "":
 		await _apertar("MENU_" + qual.to_upper())
-	_conferir(tela.camada.atual == "tutoriais" and tela.camada.aba == qual, "a lista abre na aba do " + qual)
+	_conferir(tela.camada.atual == "tutoriais" and tela.camada.paginas_ajuda.aba == qual, "a lista abre na aba do " + qual)
 	await _clicar(tela.camada.find_child(nome.to_upper(), true, false).get_global_rect().get_center())
 	_conferir(tela.tutorial != null and tela.tutorial.nome == nome and tela.modo == qual and tela.camada != null, "o botão abre o tutorial " + nome)
 
@@ -256,12 +256,12 @@ func _seguir_a_seta(qual: String) -> void:
 func _testar_saidas() -> void:
 	await _abrir("mana", "ajuda_critical")
 	await _apertar("TUTORIAL_SAIR")
-	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.aba == "critical", "dá para sair já na abertura")
+	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.paginas_ajuda.aba == "critical", "dá para sair já na abertura")
 	await _abrir("combinar", "ajuda")
 	await _apertar("TUTORIAL_COMECAR")
 	await _ate(_sua_vez)
 	await _apertar("TUTORIAL_SAIR")
-	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.aba == "classico", "dá para sair no meio de uma lição")
+	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.paginas_ajuda.aba == "classico", "dá para sair no meio de uma lição")
 	await _abrir("combinar", "ajuda")
 	await _apertar("TUTORIAL_COMECAR")
 	await _ate(_sua_vez)
@@ -270,7 +270,7 @@ func _testar_saidas() -> void:
 	tela.voltar()
 	await _quadros()
 	_conferir(not get_tree().paused, "sair durante uma explicação descongela o jogo")
-	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.aba == "classico", "o Voltar do Android também sai")
+	_conferir(tela.regras == null and tela.camada.atual == "tutoriais" and tela.camada.paginas_ajuda.aba == "classico", "o Voltar do Android também sai")
 	tela.nova_partida(1)
 	await _quadros()
 	_conferir(tela.botao_menu.text == "DESISTIR" and tela.registro.visible, "a partida comum continua com Desistir")

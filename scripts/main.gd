@@ -476,7 +476,7 @@ func _tirar_tutorial() -> void:
 func sair_do_tutorial(jogar := false) -> void:
 	var qual := modo
 	abrir_menu()
-	camada.depois_do_tutorial(qual, jogar)
+	camada.paginas_ajuda.depois_do_tutorial(qual, jogar)
 
 
 ## Marca onde a cena vai congelar para explicar o que está na tela.
@@ -912,7 +912,7 @@ func abrir_menu(manter_sala := false) -> void:
 	camada.criar_sala.connect(salas.criar_sala)
 	camada.ajustar_sala.connect(salas.ajustar_sala)
 	camada.pronto.connect(func(): salas.rede.pronto(not salas.rede.eu_pronto()))
-	camada.apelido.text = salas.rede.nome
+	camada.paginas_sala.apelido.text = salas.rede.nome
 	camada.renomear.connect(salas.rede.renomear)
 	camada.virar_mesa.connect(salas.rede.virar_mesa)
 	camada.voltar_partida.connect(salas.voltar_para_a_partida)

@@ -1032,7 +1032,7 @@ func _testar_tela_cheia() -> void:
 	_clicar(botao.get_global_rect().get_center())
 	_conferir(not botao.dica.visible, "e o toque também esconde o aviso")
 	for nome in tela.camada.telas:
-		tela.camada._mostrar(nome)
+		tela.camada.mostrar(nome)
 		await _quadros()
 		if botao.visible:
 			for no in tela.camada.telas[nome].find_children("*", "Button", true, false):

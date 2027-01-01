@@ -18,7 +18,11 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
   - `scripts/salas.gd`: o multijogador dentro da partida (criar e entrar, mandar e receber jogadas, quedas e voltas).
   - `scripts/avisos.gd`: o que vira aviso grande ou dado, e quanto tempo cada coisa leva.
   - `scripts/janelas.gd`: as janelas de cor, alvo, combo, resposta, desistir e fim.
-- `scripts/menu.gd`: menu inicial, escolha do modo, ajuda e configurações.
+- `scripts/menu.gd`: o menu: tela inicial, partida contra o computador, configurações e a troca de páginas. As outras páginas ficam em arquivos próprios:
+  - `scripts/menu_ajuda.gd`: ajuda de cada modo e lista de tutoriais.
+  - `scripts/menu_conta.gd`: páginas da conta.
+  - `scripts/menu_sala.gd`: entrar em uma sala, sala de espera, convite e configurações da sala.
+  - `scripts/pecas_menu.gd`: botões, frases, campos e setas do menu. `scripts/regua.gd`: a barra do custo de mana.
 - `idiomas/`: todos os textos do jogo, um arquivo por idioma. `scripts/idiomas.gd` lê a pasta sozinho: para um idioma novo, basta copiar `pt.gd` com o código do idioma no nome (como `fr.gd`), trocar o `NOME` e traduzir.
 - `scripts/pecas.gd`: botões, textos, janelas e cartas paradas, iguais no menu, na partida e no histórico.
 - `scripts/opcoes.gd`: lê e guarda as opções deste aparelho (idioma, som, apelido e escolhas da partida).
@@ -84,7 +88,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O jogo avisa sozinho quando alguém fica com 1 carta. Esse aviso não usa a palavra Critical, para não confundir com o dado.
 - Três modos prontos. Clássico: o UNO como está hoje. Critical: tem vida, dano e efeitos especiais. Arena: o Critical em que só vence quem eliminar todos.
 - Arena: valem todas as regras do Critical, inclusive os combos, menos estas. Ficar com 0 cartas não vence: a pessoa compra 7, e o efeito da última carta acontece. No +2 e no +4, quem joga é quem compra, sem pilha, e o próximo joga normalmente. O +2 não tem efeito especial. O +4 com mana quebra o escudo de quem você escolher. Se a última carta for um +2 ou +4, a pessoa compra só as 2 ou 4. A Arena é longa de propósito: o dano não cresce com o tempo.
-- Sobrevivência (decidida, ainda não programada): cooperativo, com as regras da Arena, contra bots. Até 3 pessoas, ou 4 se der para tirar o limite de bots. Cada onda traz 1 bot, e eles chegam em intervalos de rodadas cada vez menores. Não há onda final. Quem fica com 0 cartas compra 7 e revive um amigo morto, que volta com metade da vida, 10 de mana e 7 cartas. As pessoas não podem prejudicar umas às outras. A dificuldade será balanceada com o tempo. O que falta decidir está na seção 7 de `Documentação Game.md`.
+- Sobrevivência (decidida, ainda não programada): cooperativo, com as regras da Arena, contra bots. Até 3 pessoas, ou 4 se der para tirar o limite de bots. Cada onda traz 1 bot, e eles chegam em intervalos de rodadas cada vez menores. Não há onda final. Quem fica com 0 cartas sempre compra 7 e revive um amigo morto, sorteado se houver mais de um, que volta com metade da vida, 10 de mana e 7 cartas. As pessoas não podem prejudicar umas às outras. A vida dos bots cresce com as ondas. Entre as ondas, cada pessoa rola um dado de vida e um de escudo. A Falha na cura de uma pessoa cura o bot com menos vida. O recorde só será guardado quando as contas forem ligadas. O ritmo das ondas terá regras mais complexas, ainda por definir. A dificuldade será balanceada com o tempo. O que falta decidir está na seção 7 de `Documentação Game.md`.
 - Menu: Jogar, depois Um jogador ou Multijogador, depois o modo e o número de adversários (1 a 3, mudado por duas setas). No multijogador, isso é escolhido dentro da sala.
 - Avisos flutuantes no meio da tela: Draw (compra automática), Last Card (alguém com 1 carta), +2 (em uma pilha, o total: +4, +6...), +4, Block e Reverse. No Critical, também Break (escudo quebrado), KO (jogador eliminado), Skip (alguém perdeu a vez pela Falha da azul), Combo (a segunda carta de um combo), Sucesso (20 no dado) e Falha (1 no dado).
 - Quando alguém responde com Block ou Reverse, um aviso próprio mostra as duas cartas, quem respondeu a quem e o que aconteceu com o efeito: cancelado, ou para quem ele volta. O dado e a próxima jogada esperam esse aviso.
@@ -160,11 +164,11 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Atualize a versão sozinho, sem perguntar, em todo envio que muda o jogo: novidade sobe o número do meio e zera o último (0.14.1 vira 0.15.0); ajuste ou correção sobe o último (0.14.1 vira 0.14.2). Só documentação, testes ou ferramentas não mudam o número. A 1.0.0 só com o autor pedindo. Mude `config/version` em `project.godot`, ponha uma linha no topo da lista de `VERSOES.md`, gere o jogo de novo, rode `node testes/teste_versao.js` antes do commit e diga a versão nova na resposta.
 - Convenções do código:
   - Nomes em português e claros, como `cartas_jogaveis`. Funções e variáveis em minúsculas com `_`; constantes em maiúsculas.
-  - Função usada só dentro do próprio arquivo começa com `_`. Variável interna nova também; as antigas mudam quando o arquivo for dividido.
+  - Função usada só dentro do próprio arquivo começa com `_`. Variável interna nova também; as antigas ficam como estão.
   - Ordem no arquivo: descrição, sinais, constantes, variáveis, funções. Arquivo grande tem seções `# --- Nome ---`.
   - Comentário explica o porquê, não repete o código. `##` antes de arquivo, sinal ou função; `#` no resto. Mudou o código, confira o comentário.
   - Cada arquivo cuida de uma coisa só. As regras não conhecem a tela nem a rede; a tela não decide regra.
   - Nunca pergunte qual é o modo fora de `scripts/regras.gd`: faça a pergunta sobre a regra, como `regras.zerar_vence()`.
-  - Botão, texto, janela ou carta parada: use `scripts/pecas.gd`. Opção guardada: use `scripts/opcoes.gd`. Cor repetida: dê um nome em `scripts/desenho.gd`.
+  - Botão, texto, janela ou carta parada: use `scripts/pecas.gd` (no menu, `scripts/pecas_menu.gd`). Opção guardada: use `scripts/opcoes.gd`. Cor repetida: dê um nome em `scripts/desenho.gd`.
 - Teste sempre no navegador, com o jogo montado por `testes/montar.js`. Os resultados aparecem no console da página.
 - Trabalhe na branch `claude`. Não altere a `main`, não abra pull request e não faça merge sem o autor pedir.
