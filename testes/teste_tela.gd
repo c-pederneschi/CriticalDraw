@@ -45,6 +45,7 @@ func _ready() -> void:
 	await _testar_fim_critical()
 	await _testar_idiomas_critical()
 	await _testar_barras()
+	await _testar_quadro_apagado()
 	_testar_nomes()
 	await _testar_historico()
 	await _testar_mana_roxa()
@@ -635,6 +636,34 @@ func _testar_historico() -> void:
 	_conferir(tela.revisao.visible, "dá para rever a partida depois do fim")
 	tela._abrir_menu()
 	_conferir(not tela.revisao.visible and tela.revisao.linhas == 0 and not tela.botao_historico.visible, "no menu, a lista some")
+
+
+## O quadro de quem morreu espera o dado só na primeira vez. Depois, nunca mais acende.
+func _testar_quadro_apagado() -> void:
+	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)], 3)
+	var quadro := func(j: int) -> Control:
+		return tela.linha_adversarios.get_children().filter(func(q): return not q.is_queued_for_deletion())[j - 1]
+	tela.regras.vida[1] = 0
+	tela.eventos = [["vermelha", 0, 10, 10, 7]]
+	tela._atualizar()
+	_conferir(quadro.call(1).modulate.a == 1.0, "o quadro de quem morre espera o dado parar")
+	tela.eventos = []
+	tela._atualizar()
+	await _esperar(0.2)
+	_conferir(quadro.call(1).modulate.a < 0.5, "depois, ele se apaga")
+	var acendeu := false
+	for i in 3:
+		tela.eventos = [["vermelha", 2, 10, 10, 7]]
+		tela._atualizar()
+		acendeu = acendeu or quadro.call(1).modulate.a > 0.5
+		await _quadros()
+		acendeu = acendeu or quadro.call(1).modulate.a > 0.5
+	_conferir(not acendeu, "e não volta a acender quando outro dado rola")
+	_conferir(quadro.call(2).modulate.a == 1.0, "os outros quadros continuam acesos")
+	tela.eventos = []
+	tela.nova_partida(3, "critical")
+	await _quadros()
+	_conferir(quadro.call(1).modulate.a == 1.0, "na partida seguinte, todos começam acesos")
 
 
 func _testar_nomes() -> void:

@@ -60,6 +60,8 @@ var tutorial: Tutorial = null  # só durante o tutorial interativo
 var paradas: Tween = null  # as explicações marcadas para esta cena do tutorial
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
 
+var apagados := {}  # eliminados cujo quadro já se apagou: ele não volta a acender
+
 # Só no multijogador.
 var rede := Rede.new()
 var conta := Conta.new()
@@ -1341,10 +1343,16 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 		linha_adversarios.add_child(painel)
 		if critical:
 			_encher(baixo, jogador)
-		if not regras.vivo(jogador):
+		# Os quadros são refeitos a cada mudança. Só na primeira vez o de quem morreu espera o dado parar.
+		if regras.vivo(jogador):
+			apagados.erase(jogador)
+		elif apagados.has(jogador):
+			painel.modulate.a = 0.45
+		else:
 			var apagar := painel.create_tween()
 			apagar.tween_interval(_espera_do_dado())
 			apagar.tween_property(painel, "modulate:a", 0.45, 0.01)
+			apagar.tween_callback(func(): apagados[jogador] = true)
 		if da_vez and mudou_vez:
 			_pulsar(painel)
 
