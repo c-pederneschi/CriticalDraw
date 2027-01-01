@@ -78,7 +78,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 
 - [ ] Balancear os números do Critical, em `scripts/numeros.gd`.
 - [x] Modo Arena, sozinho e online, com ajuda e 3 tutoriais.
-- [x] Decidir reviver, dados entre as ondas, Falha na cura e recorde da Sobrevivência.
+- [x] Decidir reviver, dados a cada inimigo morto, Falha na cura e recorde da Sobrevivência.
 - [ ] Decidir o que falta da Sobrevivência, como o ritmo das ondas: seção 7 de `Documentação Game.md`.
 - [ ] Programar a Sobrevivência. É a próxima.
 
@@ -146,7 +146,7 @@ Nada muda para quem joga. Cada etapa tem o próprio envio, com todos os testes a
 - [x] 3. Perguntas sobre a regra no lugar do nome do modo.
 - [x] 4. Dividir `scripts/main.gd`: salas online (`salas.gd`), avisos (`avisos.gd`) e janelas (`janelas.gd`).
 - [x] 5. Dividir `scripts/menu.gd`: ajuda (`menu_ajuda.gd`), conta (`menu_conta.gd`) e salas (`menu_sala.gd`).
-- [ ] 6. Preparar times e a entrada de bots no meio da partida, junto com a Sobrevivência.
+- [x] 6. Preparar times e a entrada de bots no meio da partida, só nas regras. Faltam a tela e as salas, junto com a Sobrevivência.
 
 ### Arte desenhada à mão
 

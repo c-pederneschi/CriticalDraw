@@ -339,7 +339,8 @@ func _testar_mesa_que_cria() -> void:
 	for tela in [bia, caio]:
 		tela.automatico = false
 	await _prontos()
-	_conferir(juiz.sou_mesa() and juiz.regras.maos[0].is_empty() and juiz.regras.vez == 1 and juiz.salas.aguardando in [-1, 1], "quem criou só mostra, e o primeiro convidado começa")
+	# Se a mão dela não tem carta que sirva, a compra automática já pode ter passado a vez.
+	_conferir(juiz.sou_mesa() and juiz.regras.maos[0].is_empty() and (juiz.regras.vez == 1 or juiz.salas.lances[0][1] == 1), "quem criou só mostra, e o primeiro convidado começa")
 	_conferir(bia.minha_vez() or bia.comprando or juiz.regras.vez != 1, "o convidado joga")
 	_conferir(bia.regras.nomes[1] == juiz.Idiomas.texto("JOGADOR_NUMERO", {"total": 2}), "os nomes não contam a mesa")
 	await _arrumar([[], [_num(0, 5)], [_num(0, 7), _num(0, 8)]], 1, _num(0, 1))

@@ -9,8 +9,8 @@ const COMPUTADOR := ["Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca"
 const CHANCE_DE_JOGADOR := 0.35  # de um computador usar o nome de uma pessoa, se houver algum
 # O que é copiado das regras sem mudar. Um campo novo e simples das regras entra em uma destas listas.
 # O que todos podem ver também precisa de uma linha em tirar(); com cartas dentro, em salvar() e restaurar().
-const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "escudo", "energia"]
-const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez"]
+const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "vida_maxima", "escudo", "energia", "times", "rodada", "onda"]
+const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez", "jogadas_da_rodada", "rodada_da_onda", "bots_derrotados", "baralhos"]
 
 
 ## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
@@ -48,8 +48,12 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"acumulado": regras.acumulado,
 		"vencedor": visto.call(regras.vencedor),
 		"vida": virar.call(regras.vida),
+		"vida_maxima": virar.call(regras.vida_maxima),
 		"escudo": virar.call(regras.escudo),
 		"energia": virar.call(regras.energia),
+		"times": virar.call(regras.times),
+		"rodada": regras.rodada,
+		"onda": regras.onda,
 		"pendente": pendente,
 		"combo": not regras.combo.is_empty(),  # qual é a segunda carta, ninguém vê antes da hora
 		"relatos": guardar_lances(relatos).map(func(r):
@@ -103,7 +107,7 @@ static func salvar(regras: Regras) -> Dictionary:
 static func restaurar(tudo: Dictionary, regras: Regras) -> void:
 	var cartas := {}
 	for chave in PARA_TODOS + SO_DO_JUIZ:
-		regras.set(chave, tudo[chave])
+		regras.set(chave, tudo.get(chave, regras.get(chave)))  # uma partida guardada por outra versão pode não ter tudo
 	regras.maos = tudo.maos.map(func(mao): return mao.map(abrir.bind(cartas)))
 	regras.monte = tudo.monte.map(abrir.bind(cartas))
 	regras.descarte = tudo.descarte.map(abrir.bind(cartas))

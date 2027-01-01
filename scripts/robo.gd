@@ -68,7 +68,7 @@ static func _escolher_alvo(carta: Carta, regras: Regras) -> int:
 		return maior
 	match carta.cor:
 		Carta.Cor.VERDE:
-			return eu if regras.vida[eu] <= Numeros.VIDA - 12 else -1
+			return eu if regras.vida[eu] <= regras.vida_maxima[eu] - 12 else -1
 		Carta.Cor.AMARELO:
 			return eu if regras.escudo[eu] <= Numeros.ESCUDO_MAXIMO / 2 else -1
 	# Ataca quem está quase vencendo. Senão, sorteia, sem repetir quem acabou de levar dano:

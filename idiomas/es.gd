@@ -109,6 +109,11 @@ const TEXTOS := {
 	"ESCUDO_QUEBROU_VOCE": "Te quedaste sin escudo",
 	"ELIMINADO": "{jogador} quedó fuera",
 	"ELIMINADO_VOCE": "Quedaste fuera",
+	"REVIVEU": "{jogador} volvió a la partida",
+	"REVIVEU_VOCE": "Volviste a la partida",
+	"CHEGOU": "{jogador} llegó en la oleada {onda}",
+	"CHEGOU_VOCE": "Llegaste en la oleada {onda}",
+	"PREMIO": "Cayó un enemigo: todos recuperan {vida} de vida y {escudo} de escudo",
 	"MAO_FORA": "{jogador}: fuera",
 	# Avisos no meio da tela. As palavras DRAW, LAST CARD, BLOCK, REVERSE, BREAK e KO são iguais em todos os idiomas
 	"NENHUMA_SERVE": "Ninguna carta sirve",

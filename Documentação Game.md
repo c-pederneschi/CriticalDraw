@@ -57,13 +57,14 @@ A Arena funciona sozinho, contra 1 a 3 bots, e em salas de 2 a 8 jogadores. As o
 Será programada em seguida.
 
 - **Cooperativo:** pessoas juntas contra bots. A luta segue as regras da Arena.
-- **Pessoas:** até 3. Se der para tirar o limite de bots, até 4.
+- **Pessoas:** até 4.
+- **Bots:** sem limite. Se as cartas acabarem, entra outro baralho.
 - **Ondas:** cada onda traz 1 bot. Eles chegam de tantas em tantas rodadas, e esse intervalo fica cada vez menor.
 - **Reviver:** quem fica com 0 cartas sempre recebe 7 e, se houver, revive um amigo morto. Com mais de um morto, o sorteio escolhe. Ele volta com metade da vida, 10 de mana e 7 cartas.
 - **Entre amigos:** uma pessoa não pode prejudicar a outra.
 - **Fim:** não há onda final. A partida vai até todas as pessoas caírem.
-- **Vida dos bots:** cresce com as ondas.
-- **Entre as ondas:** cada pessoa rola dois dados, um de vida e um de escudo.
+- **Vida máxima:** a dos bots e a das pessoas podem ser maiores ou menores, para balancear. A dos bots cresce com as ondas.
+- **Inimigo morto:** cada bot que cai rola um dado verde, de vida, e um amarelo, de escudo. O resultado vale para todas as pessoas vivas.
 - **Falha na cura:** a cura de uma pessoa vai para o bot com menos vida.
 - **Recorde:** será guardado quando as contas forem ligadas.
 - **Dificuldade:** balancear com o tempo, testando.
@@ -604,8 +605,9 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 **Arena e Sobrevivência**
 
 10. Na Sobrevivência, quando chega cada onda? O autor quer regras mais complexas, ainda por definir. O sistema deve estar pronto para elas.
-11. Com quanta vida chega o primeiro bot, quanto ela cresce por onda e qual é o máximo?
-12. Os dados de vida e escudo entre as ondas têm Sucesso e Falha?
+11. Com quanta vida chega o primeiro bot, quanto ela cresce por onda e qual é o máximo? E o que faz a vida máxima das pessoas subir ou descer?
+    Mostrar mais de 7 adversários na tela também pede um desenho novo.
+12. Os dados de um inimigo morto têm Sucesso e Falha?
 13. Quando um bot tira Falha em uma cura, quem é curado?
 14. O Block de uma pessoa pode fazer um amigo perder a vez?
 

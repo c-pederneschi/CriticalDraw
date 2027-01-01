@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.21.5 | 01/01/2027 | Menu dividido em partes menores por dentro; nada muda para quem joga | |
+| 0.21.6 | 01/01/2027 | Regras preparadas por dentro para o modo Sobrevivência, que ainda não aparece no menu | |
+| 0.21.5 | 01/01/2027 | Menu dividido em partes menores por dentro; nada muda para quem joga | `96ef1fd` |
 | 0.21.4 | 01/01/2027 | Tela do jogo dividida em partes menores por dentro; nada muda para quem joga | `6b27d16` |
 | 0.21.3 | 01/01/2027 | Código mais organizado por dentro; nada muda para quem joga | `9cf2150` |
 | 0.21.2 | 31/12/2026 | O quadro de quem foi eliminado não volta a acender | `37ea3c7` |

@@ -27,7 +27,7 @@ func _init(altura := 33.0) -> void:
 
 static func ler(regras, jogador: int) -> Array:
 	return [
-		float(regras.vida[jogador]) / Numeros.VIDA,
+		float(regras.vida[jogador]) / regras.vida_maxima[jogador],
 		minf(1.0, float(regras.energia[jogador]) / Numeros.ENERGIA_MAXIMA),
 		float(regras.escudo[jogador]) / Numeros.ESCUDO_MAXIMO,
 		float(regras.roxa(jogador)) / Numeros.ENERGIA_MAXIMA,

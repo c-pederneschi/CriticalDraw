@@ -13,4 +13,11 @@ const CUSTO_ROXO := [10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
 const LADOS_DO_DADO := 20
 const SUCESSO := 20  # o dado que dá a surpresa boa
 const FALHA := 1  # e o que dá a ruim
+# Só na Sobrevivência.
+const ONDA_INTERVALO := 5  # rodadas entre a primeira onda e a segunda; cada onda tira 1
+const ONDA_INTERVALO_MINIMO := 2
+const ONDA_VIDA := 15  # do primeiro bot
+const ONDA_VIDA_CRESCE := 5  # a mais, por onda
+const ONDA_VIDA_MAIOR := 40  # onde o crescimento para
+const VIDA_DAS_PESSOAS := [40, 40, 40, 40]  # a vida máxima, com 1, 2, 3 ou 4 pessoas na partida
 const AJUSTE_MAXIMO := 3  # a barra do custo vai de -3 a +3; cada passo muda 25% do preço

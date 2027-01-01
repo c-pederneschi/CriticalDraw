@@ -3,6 +3,8 @@ extends Node
 
 const Carta := preload("res://scripts/carta.gd")
 const Regras := preload("res://scripts/regras.gd")
+const Ondas := preload("res://scripts/ondas.gd")
+const Barras := preload("res://scripts/barras.gd")
 const Robo := preload("res://scripts/robo.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
@@ -48,6 +50,9 @@ func _ready() -> void:
 	_testar_arena()
 	_testar_partidas_critical()
 	_testar_partidas_arena()
+	_testar_times()
+	_testar_ondas()
+	_testar_partidas_sobrevivencia()
 	print("RESULTADO: %d certos, %d falhas" % [certos, falhas])
 
 
@@ -61,12 +66,13 @@ func _conferir(condicao: bool, nome: String) -> void:
 
 ## O resto do jogo pergunta pela regra, e não pelo nome do modo.
 func _testar_perguntas_do_modo() -> void:
-	for caso in [[Regras.CLASSICO, false, true, false], [Regras.CRITICAL, true, true, false], [Regras.ARENA, true, false, true]]:
+	for caso in [[Regras.CLASSICO, false, true, false], [Regras.CRITICAL, true, true, false], [Regras.ARENA, true, false, true], [Regras.SOBREVIVENCIA, true, false, true]]:
 		var r := Regras.new()
 		r.modo = caso[0]
 		_conferir(r.tem_vida() == caso[1] and Regras.modo_tem_vida(caso[0]) == caso[1], caso[0] + ": vida")
 		_conferir(r.zerar_vence() == caso[2], caso[0] + ": zerar a mão vence")
 		_conferir(r.quem_joga_compra() == caso[3], caso[0] + ": quem joga compra")
+		_conferir(r.tem_ondas() == (caso[0] == Regras.SOBREVIVENCIA), caso[0] + ": ondas")
 
 
 ## Guardar uma opção não mexe nas outras, e o que não existe volta no padrão.
@@ -1001,3 +1007,158 @@ func _testar_partidas_critical() -> void:
 		print("Critical com %d%s: %d%% por eliminação, média de %d jogadas e %.1f respostas; %d com eliminação na primeira volta" % [jogadores, "" if caso[1] else ", sem alvo livre", eliminou * 100 / 150, jogadas / 150, respostas[0] / 150.0, cedo])
 		_conferir(terminou == 150, "Critical com %d: todas as partidas terminam" % jogadores)
 		_conferir(intactas == 150, "Critical com %d: cartas e barras sempre certas" % jogadores)
+
+
+## Três pessoas (0, 1 e 2) e o primeiro bot (3), com energia para tudo.
+func _sobrevivencia(pessoas := 3) -> Regras:
+	var r := Regras.new()
+	r.modo = Regras.SOBREVIVENCIA
+	r.iniciar(pessoas, 7)
+	for j in r.maos.size():
+		r.energia[j] = Numeros.ENERGIA_MAXIMA
+	r.falta_rolar = false
+	r.cor_ativa = Carta.Cor.VERMELHO
+	r.dado_fixo = 5
+	return r
+
+
+func _dar(r: Regras, jogador: int, cartas: Array) -> void:
+	r.descarte = r.maos[jogador] + r.descarte
+	r.maos[jogador] = cartas
+
+
+func _testar_times() -> void:
+	var vermelha := Carta.new(Carta.Cor.VERMELHO, Carta.Tipo.NUMERO, 3)
+	var verde := Carta.new(Carta.Cor.VERDE, Carta.Tipo.NUMERO, 3)
+	var resto := Carta.new(Carta.Cor.AZUL, Carta.Tipo.NUMERO, 8)
+	var r := _sobrevivencia()
+	_conferir(r.times == [0, 0, 0, 1] and r.vida == [40, 40, 40, 15] and r.maos[3].size() == 7 and r.onda == 1, "começa com as pessoas e um bot fraco")
+	_dar(r, 0, [vermelha, verde, resto, resto])
+	_conferir(r.alvos(vermelha) == [3] and r.alvos(verde) == [0, 1, 2], "ataque só em bot, cura só em pessoa")
+	_conferir(r.alvos(Carta.new(4, Carta.Tipo.CORINGA)) == [3], "o Coringa só quebra o escudo de um bot")
+	_conferir(not r.jogar(vermelha, -1, 1), "não dá para atacar um amigo")
+	r.alvo_livre = false
+	_conferir(r.alvos(vermelha) == [3] and r.alvos(verde) == [0, 1], "sem alvo livre: o inimigo e o amigo mais próximos")
+	r.alvo_livre = true
+	r.vez = 3
+	_conferir(r.alvos(vermelha) == [0, 1, 2] and r.alvos(verde) == [3], "o bot ataca pessoas e só cura a si mesmo")
+	r.vida[3] = 0
+	r.vez = 0
+	_conferir(r.alvos(vermelha) == [] and not r.pode_ativar(vermelha), "sem inimigo, o ataque não pode ser ativado")
+	# A Falha da cura vai para o bot com menos vida.
+	r = _sobrevivencia(1)
+	r._chegar_bot(20)
+	r.vida = [30, 12, 6]
+	_dar(r, 0, [verde, resto])
+	r.cor_ativa = Carta.Cor.VERDE
+	r.dado_fixo = Numeros.FALHA
+	r.jogar(verde, -1, 0)
+	_conferir(r.vida == [30, 12, 10], "a Falha da cura cura o bot com menos vida")
+	r.dado_fixo = 20
+	r._usar_dado(verde, "vida", 2, 2)
+	_conferir(r.vida[2] == 20, "a vida do bot não passa da que ele trouxe")
+	# O Block passa pelo amigo e tira a vez do bot.
+	r = _sobrevivencia(2)
+	var pulados := []
+	r.destaque.connect(func(nome, j, _total): if nome == "SKIP": pulados.append(j))
+	_dar(r, 0, [Carta.new(Carta.Cor.VERMELHO, Carta.Tipo.BLOQUEIO), resto, resto])
+	_dar(r, 1, [vermelha, resto, resto])
+	r.jogar(r.maos[0][0])
+	_conferir(r.vez == 1 and pulados.is_empty(), "o Block não tira a vez de um amigo")
+	r.jogar(vermelha)
+	_conferir(r.vez == 0 and pulados == [2], "quem perde a vez é o próximo bot")
+
+
+func _testar_ondas() -> void:
+	var vermelha := Carta.new(Carta.Cor.VERMELHO, Carta.Tipo.NUMERO, 3)
+	_conferir(range(1, 7).map(Ondas.intervalo) == [5, 4, 3, 2, 2, 2] and range(1, 8).map(Ondas.vida_do_bot) == [15, 20, 25, 30, 35, 40, 40], "as ondas vêm mais perto e mais fortes")
+	# Rodadas, com qualquer número de vivos.
+	var r := _sobrevivencia(2)
+	for i in 3 * 5 - 1:
+		r._avancar(1)
+	_conferir(r.rodada == 5 and r.onda == 1 and r.maos.size() == 3, "antes da hora, ninguém chega")
+	r.vida = [20, 39, 15]
+	r._avancar(1)
+	_conferir(r.rodada == 6 and r.onda == 2 and r.maos.size() == 4 and r.vida[3] == 20, "na hora, chega o segundo bot, mais forte")
+	_conferir(r.vida.slice(0, 3) == [20, 39, 15], "a chegada de uma onda não cura ninguém")
+	var dados := []
+	r.rolou.connect(func(_d, _b, tipo, _j): dados.append(tipo))
+	# Um bot novo usa o lugar de um que já saiu.
+	r._causar_dano(2, 99)
+	_conferir(r.vencedor < 0 and r.bots_derrotados == 1, "eliminar um bot não acaba a partida, e conta para a próxima onda")
+	_conferir(dados == ["premio_vida", "premio_escudo"] and r.vida == [25, 40, 0, 20] and r.escudo == [5, 5, 0, 0], "um bot cai: os mesmos dois dados valem para todas as pessoas")
+	r._causar_dano(3, 99)
+	r._avancar(1)
+	_conferir(r.onda == 3 and r.maos.size() == 4 and r.vivo(2) and not r.vivo(3) and r.vida[2] == 25 and r.maos[2].size() == 7 and r.bots_derrotados == 0, "mesa sem bots: outro chega, no lugar de um que saiu")
+	# Reviver.
+	r = _sobrevivencia()
+	r._causar_dano(1, 99)
+	r._causar_dano(2, 99)
+	_dar(r, 0, [vermelha])
+	r.jogar(vermelha)
+	var voltaram := [1, 2].filter(r.vivo)
+	_conferir(r.maos[0].size() == 7 and voltaram.size() == 1, "zerar a mão dá 7 cartas e revive um amigo")
+	_conferir(r.vida[voltaram[0]] == 20 and r.maos[voltaram[0]].size() == 7 and r.escudo[voltaram[0]] == 0, "ele volta com metade da vida e 7 cartas")
+	var sorteados := {}
+	for semente in 20:
+		r.vida = [40, 0, 0, 15]
+		r.sorteio.seed = semente
+		r._reviver_amigo(0)
+		sorteados[1 if r.vivo(1) else 2] = true
+	_conferir(sorteados.size() == 2, "quem volta é sorteado")
+	r.vida = [40, 0, 0, 15]
+	r._reviver_amigo(3)
+	_conferir(not r.vivo(1) and not r.vivo(2), "um bot não revive ninguém")
+	# Sem limite de bots: quando as cartas acabam, entra outro baralho.
+	var cheia := _sobrevivencia(4)
+	for i in 20:
+		cheia._chegar_bot(15)
+	var ids := {}
+	for lista in cheia.maos + [cheia.monte, cheia.descarte]:
+		for carta in lista:
+			ids[carta.id] = true
+	_conferir(cheia.maos.size() == 25 and cheia.maos.all(func(mao): return mao.size() == 7), "25 na mesa, todos com 7 cartas")
+	_conferir(cheia.baralhos == 2 and ids.size() == 216, "o segundo baralho não repete nenhuma carta guardada")
+	# Vida máxima por lugar.
+	r.vida_maxima[0] = 60
+	_conferir(Barras.ler(r, 0)[0] == 40.0 / 60, "a barra segue a vida máxima de cada um")
+	# Fim, e a partida guardada.
+	var outra := Regras.new()
+	Visao.restaurar(Visao.salvar(r), outra)
+	_conferir(outra.times == r.times and outra.onda == r.onda and outra.rodada == r.rodada and outra.vida_maxima == r.vida_maxima, "a partida guardada volta com times e ondas")
+	var antiga := Visao.salvar(r)
+	antiga.erase("times")
+	Visao.restaurar(antiga, outra)
+	_conferir(outra.vida == r.vida, "uma partida guardada sem os campos novos ainda abre")
+	_conferir(Visao.tirar(r, 1, [], [], []).times == [0, 0, 1, 0], "cada pessoa vê os times a partir do próprio lugar")
+	r._causar_dano(0, 99)
+	_conferir(r.vencedor == 3, "sem pessoas vivas, os bots vencem")
+
+
+func _testar_partidas_sobrevivencia() -> void:
+	for pessoas in [1, 2, 3, 4]:
+		var partidas := 60
+		var terminou := 0
+		var intactas := 0
+		var ondas := []
+		for i in partidas:
+			var r := Regras.new()
+			r.modo = Regras.SOBREVIVENCIA
+			r.iniciar(pessoas, i)
+			var limite := 4000
+			var intacta := true
+			while r.vencedor < 0 and limite > 0:
+				Robo.jogar(r)
+				limite -= 1
+				var total: int = r.monte.size() + r.descarte.size()
+				for mao in r.maos:
+					total += mao.size()
+				intacta = intacta and total == 108 * r.baralhos and (r.vencedor >= 0 or r.vivo(r.vez))
+				for j in r.maos.size():
+					intacta = intacta and r.vida[j] >= 0 and r.vida[j] <= r.vida_maxima[j]
+			terminou += int(r.vencedor >= 0 and r.times[r.vencedor] == Regras.BOTS)
+			intactas += int(intacta)
+			ondas.append(r.onda)
+		ondas.sort()
+		print("Sobrevivência com %d: %d de %d terminam; onda típica %d, maior %d" % [pessoas, terminou, partidas, ondas[partidas / 2], ondas[-1]])
+		_conferir(intactas == partidas, "Sobrevivência com %d: cartas, barras e lugares sempre certos" % pessoas)

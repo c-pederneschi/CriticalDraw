@@ -2,7 +2,8 @@ extends RefCounted
 ## Regras da partida. Nada visual entra aqui.
 ## _aplicar_efeito() tem o que cada carta faz no UNO. Os efeitos do Critical, que valem também na Arena,
 ## ficam no fim do arquivo; o dado do começo da vez fica junto da troca de vez.
-## O que muda de um modo para outro é perguntado em tem_vida(), zerar_vence() e quem_joga_compra().
+## O que muda de um modo para outro é perguntado em tem_vida(), zerar_vence(), quem_joga_compra() e tem_ondas().
+## Os times e as ondas da Sobrevivência ficam no fim; o ritmo das ondas, em ondas.gd.
 
 ## Algo aconteceu, ainda sem idioma: cada pessoa lê no seu. narrar() monta a frase.
 signal contou(chave: String, jogador: int, dados: Dictionary)
@@ -16,15 +17,20 @@ signal destaque(nome: String, jogador: int, total: int)
 ## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
 ## "vez" é a energia do começo da vez, "roxa" é o dado que cria a energia roxa,
 ## e "cheia" é uma azul que não dá nada, porque a pessoa ainda tem energia roxa.
+## "premio_vida" e "premio_escudo" são os dados de quando um bot cai na Sobrevivência; valem para todas as pessoas.
 signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
 
 const Carta := preload("res://scripts/carta.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Numeros := preload("res://scripts/numeros.gd")
+const Ondas := preload("res://scripts/ondas.gd")
 const CARTAS_INICIAIS := 7
 const CLASSICO := "classico"
 const CRITICAL := "critical"  # tem vida, escudo, energia e efeitos especiais
 const ARENA := "arena"  # o Critical em que só vence quem eliminar todos
+const SOBREVIVENCIA := "sobrevivencia"  # a Arena com pessoas juntas contra ondas de bots; ainda não está no menu
+const PESSOAS := 0  # os times da Sobrevivência
+const BOTS := 1
 
 var modo := CLASSICO
 var nomes: Array = [Idiomas.texto("VOCE"), "Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca", "Iara", "Beto", "Cida"]
@@ -47,6 +53,7 @@ var dado_fixo := 0  # nos testes, o número que o D20 vai tirar
 var dados_marcados := []  # no tutorial, os próximos resultados do D20, em ordem
 # Só no Critical e na Arena. Cada lista tem um valor por jogador.
 var vida: Array = []
+var vida_maxima: Array = []
 var escudo: Array = []
 var energia: Array = []  # o que passa de ENERGIA_MAXIMA é a energia roxa; por isso ela é gasta primeiro
 var castigo: Array = []  # quem perde a próxima vez, por uma Falha na carta azul
@@ -54,6 +61,14 @@ var ajudar_outros := true  # verdes e amarelas podem ser usadas em outro jogador
 var alvo_livre := true  # desligado, os efeitos só atingem o próximo jogador
 var ajuste_custo := 0  # de -3 (efeitos mais baratos) a +3 (mais caros); vale para todos
 var ultimo_ferido := -1  # quem levou dano por último: os adversários do computador variam o alvo
+# Só na Sobrevivência.
+var times: Array = []  # por lugar: PESSOAS ou BOTS. Vazio: cada um por si
+var rodada := 1  # uma rodada tem tantas vezes quantos estão vivos
+var jogadas_da_rodada := 0
+var onda := 0
+var rodada_da_onda := 1  # quando a última onda chegou
+var bots_derrotados := 0  # desde a última onda
+var baralhos := 1  # com muita gente viva, entra outro baralho
 ## Efeito esperando resposta: alvo, primeiro (alvo original), carta, respondendo e devolvido.
 var pendente := {}
 ## A segunda carta de um combo, esperando a primeira terminar: carta e alvo.
@@ -81,10 +96,9 @@ func iniciar(quantos: int, semente := -1) -> void:
 		sorteio.seed = semente
 	else:
 		sorteio.randomize()
-	monte = criar_baralho()
-	for i in monte.size():
-		monte[i].id = i
-	_embaralhar(monte)
+	monte = []
+	baralhos = 0
+	_por_baralho()
 	maos = []
 	for jogador in quantos:
 		maos.append([])
@@ -107,15 +121,29 @@ func iniciar(quantos: int, semente := -1) -> void:
 	combo = {}
 	ultimo_ferido = -1
 	vida = []
+	vida_maxima = []
 	escudo = []
 	energia = []
 	castigo = []
+	times = []
+	rodada = 1
+	jogadas_da_rodada = 0
+	onda = 0
+	rodada_da_onda = 1
+	bots_derrotados = 0
 	falta_rolar = false
 	if tem_vida():
 		for jogador in quantos:
 			vida.append(Numeros.VIDA)
+			vida_maxima.append(Numeros.VIDA)
 			escudo.append(Numeros.ESCUDO_INICIAL)
 			energia.append(Numeros.ENERGIA_INICIAL)
+		if tem_ondas():
+			times.resize(quantos)
+			times.fill(PESSOAS)
+			vida.fill(Ondas.vida_da_pessoa(jogadores()))
+			vida_maxima.fill(Ondas.vida_da_pessoa(jogadores()))
+			_ver_onda()
 		_comecar_vez()
 
 
@@ -132,14 +160,19 @@ static func modo_tem_vida(qual: String) -> bool:
 	return qual != CLASSICO
 
 
-## Ficar com 0 cartas vence. Na Arena, não: a pessoa recebe uma mão nova.
+## Ficar com 0 cartas vence. Na Arena e na Sobrevivência, não: a pessoa recebe uma mão nova.
 func zerar_vence() -> bool:
-	return modo != ARENA
+	return not modo in [ARENA, SOBREVIVENCIA]
 
 
 ## Quem joga um +2 ou um +4 é quem compra, sem pilha e sem ninguém perder a vez.
 func quem_joga_compra() -> bool:
-	return modo == ARENA
+	return modo in [ARENA, SOBREVIVENCIA]
+
+
+## Pessoas juntas contra bots que vão chegando.
+func tem_ondas() -> bool:
+	return modo == SOBREVIVENCIA
 
 
 # --- A mesa e as jogadas ---
@@ -147,7 +180,6 @@ func quem_joga_compra() -> bool:
 ## Quem o jogo espera agora: quem pode responder a um efeito ou, sem nenhum, o dono da vez.
 func quem_age() -> int:
 	return vez if pendente.is_empty() else pendente.respondendo
-
 
 
 func topo() -> Carta:
@@ -239,12 +271,14 @@ func eu_que_compro(carta: Carta) -> bool:
 
 ## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa. "avisar" é falso para quem ainda vai comprar.
 ## Na Arena ninguém vence assim: a pessoa recebe uma mão nova, e o efeito da carta acontece.
+## Na Sobrevivência, ela também revive um amigo.
 func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
 	if not zerar_vence():
 		if avisar and maos[jogador].is_empty():
 			var total := _dar_cartas(jogador, CARTAS_INICIAIS).size()
 			_contar("NOVA_MAO", jogador, {"total": total})
 			destaque.emit("+7", jogador, total)
+			_reviver_amigo(jogador)
 		return false
 	if maos[jogador].is_empty():
 		vencedor = jogador
@@ -318,6 +352,9 @@ func _aplicar_efeito(carta: Carta) -> void:
 			destaque.emit("+4", proximo(), 4)
 			_comprar_e_perder_vez(4)
 		Carta.Tipo.BLOQUEIO:
+			if amigos(vez, proximo()):
+				_bloquear_inimigo()
+				return
 			_contar("PERDEU_VEZ", proximo())
 			destaque.emit("BLOCK", proximo(), 0)
 			_avancar(2)
@@ -355,6 +392,8 @@ func _avancar(passos: int, joga := true) -> void:
 		_contar("PERDEU_VEZ", vez)
 		destaque.emit("SKIP", vez, 0)
 		vez = proximo()
+	if tem_ondas():
+		_contar_rodada()
 	if tem_vida() and joga:
 		_comecar_vez()
 
@@ -410,6 +449,16 @@ func _dar_cartas(jogador: int, quantidade: int) -> Array:
 		novas.append(monte.pop_back())
 	maos[jogador].append_array(novas)
 	return novas
+
+
+## Mistura no monte mais um baralho inteiro.
+func _por_baralho() -> void:
+	var novo := criar_baralho()
+	for i in novo.size():
+		novo[i].id = baralhos * novo.size() + i  # nunca repete
+	baralhos += 1
+	monte.append_array(novo)
+	_embaralhar(monte)
 
 
 func _reciclar_descarte() -> void:
@@ -502,15 +551,19 @@ func _terminar_carta() -> void:
 
 
 func pode_ativar(carta: Carta) -> bool:
-	return tem_efeito(carta) and energia[vez] >= custo(carta)
+	return tem_efeito(carta) and energia[vez] >= custo(carta) and not alvos(carta).is_empty()
 
 
 ## Em quem o efeito da carta pode ser usado agora. O do +2 é sempre em quem joga.
+## Com times, só se ajuda um amigo e só se ataca um inimigo.
 func alvos(carta: Carta) -> Array:
 	if carta.tipo == Carta.Tipo.MAIS_DOIS:
 		return [vez]
-	var outros := vivos().filter(func(j): return j != vez) if alvo_livre else [proximo()]
-	if carta.tipo == Carta.Tipo.NUMERO and carta.cor in [Carta.Cor.VERDE, Carta.Cor.AMARELO]:
+	var ajuda := carta.tipo == Carta.Tipo.NUMERO and carta.cor in [Carta.Cor.VERDE, Carta.Cor.AMARELO]
+	var outros := vivos().filter(func(j): return j != vez and (times.is_empty() or amigos(vez, j) == ajuda))
+	if not alvo_livre:
+		outros = _mais_perto(outros)
+	if ajuda:
 		return [vez] + (outros if ajudar_outros else [])
 	return outros
 
@@ -630,14 +683,14 @@ func _usar_dado(carta: Carta, tipo: String, alvo: int, dono: int) -> void:
 	if tipo == "energia" and roxa(alvo) > 0 and not falha:
 		tipo = "cheia"
 	if falha:
-		alvo = proximo() if tipo == "vida" else dono
+		alvo = _quem_a_falha_cura(dono) if tipo == "vida" else dono
 	rolou.emit(dado, bonus, tipo, alvo)
 	_contar(chave_do_dado(dado, tipo), alvo, {"total": total})
 	match tipo:
 		"dano":
 			_causar_dano(alvo, total, sucesso)
 		"vida":
-			_somar(vida, alvo, Numeros.VIDA if sucesso else total, Numeros.VIDA)
+			_somar(vida, alvo, vida_maxima[alvo] if sucesso else total, vida_maxima[alvo])
 		"escudo":
 			_somar(escudo, alvo, _ou_tudo(total, sucesso, falha, Numeros.ESCUDO_MAXIMO), Numeros.ESCUDO_MAXIMO)
 		"energia":
@@ -690,7 +743,13 @@ func _causar_dano(jogador: int, dano: int, direto := false) -> void:
 	# As cartas de quem saiu vão para o fundo do descarte.
 	descarte = maos[jogador] + descarte
 	maos[jogador] = []
-	if vivos().size() == 1:
+	if tem_ondas():
+		if times[jogador] == BOTS:
+			bots_derrotados += 1
+			_premiar_pessoas()
+		if vivos_do_time(PESSOAS).is_empty():
+			vencedor = times.find(BOTS)  # os bots venceram, mesmo sem nenhum vivo
+	elif vivos().size() == 1:
 		vencedor = vivos()[0]
 
 
@@ -698,3 +757,118 @@ func _quebrar_escudo(jogador: int) -> void:
 	escudo[jogador] = 0
 	_contar("ESCUDO_QUEBROU", jogador)
 	destaque.emit("BREAK", jogador, 0)
+
+
+# --- Times e ondas da Sobrevivência ---
+
+## Os dois são do mesmo time. Sem times, ninguém é amigo.
+func amigos(um: int, outro: int) -> bool:
+	return not times.is_empty() and times[um] == times[outro]
+
+
+func vivos_do_time(time: int) -> Array:
+	return vivos().filter(func(j): return times[j] == time)
+
+
+## Da lista, só quem joga antes, a partir da vez. Uma lista com um lugar, ou vazia.
+func _mais_perto(lugares: Array) -> Array:
+	var jogador := vez
+	for i in maos.size():
+		jogador = posmod(jogador + sentido, maos.size())
+		if lugares.has(jogador):
+			return [jogador]
+	return []
+
+
+## O Block nunca faz um amigo perder a vez: quem perde é o próximo inimigo, quando a vez dele chegar.
+func _bloquear_inimigo() -> void:
+	for alvo in _mais_perto(vivos().filter(func(j): return not amigos(vez, j))):
+		destaque.emit("BLOCK", alvo, 0)
+		if not castigo.has(alvo):
+			castigo.append(alvo)
+	_avancar(1)
+
+
+## A cura que falhou vai para o próximo ou, com times, para o inimigo com menos vida.
+func _quem_a_falha_cura(dono: int) -> int:
+	if times.is_empty():
+		return proximo()
+	var inimigos := vivos().filter(func(j): return not amigos(dono, j))
+	if inimigos.is_empty():
+		return proximo()
+	return inimigos.reduce(func(menor, j): return j if vida[j] < vida[menor] else menor)
+
+
+## Quem zerou a mão traz de volta um amigo sorteado. Os bots não revivem ninguém.
+func _reviver_amigo(jogador: int) -> void:
+	if not tem_ondas() or times[jogador] != PESSOAS:
+		return
+	var mortos := range(maos.size()).filter(func(j): return times[j] == PESSOAS and not vivo(j) and not mesas.has(j))
+	if mortos.is_empty():
+		return
+	var amigo: int = mortos[sorteio.randi_range(0, mortos.size() - 1)]
+	_entrar(amigo, vida_maxima[amigo] / 2)
+	_contar("REVIVEU", amigo)
+
+
+## Alguém entra, ou volta, no meio da partida: barras do começo e 7 cartas.
+func _entrar(jogador: int, com_vida: int) -> void:
+	vida[jogador] = com_vida
+	escudo[jogador] = Numeros.ESCUDO_INICIAL
+	energia[jogador] = Numeros.ENERGIA_INICIAL
+	castigo.erase(jogador)
+	if monte.size() + descarte.size() <= CARTAS_INICIAIS * 2:
+		_por_baralho()
+	_dar_cartas(jogador, CARTAS_INICIAIS)
+
+
+func _contar_rodada() -> void:
+	jogadas_da_rodada += 1
+	if jogadas_da_rodada >= vivos().size():
+		jogadas_da_rodada = 0
+		rodada += 1
+	_ver_onda()
+
+
+## Pergunta a ondas.gd se chegou alguém. Não há limite de bots.
+func _ver_onda() -> void:
+	var chegam := Ondas.chegam(self)
+	if chegam.is_empty():
+		return
+	onda += 1
+	rodada_da_onda = rodada
+	bots_derrotados = 0
+	for com_vida in chegam:
+		_chegar_bot(com_vida)
+
+
+## O lugar de um bot que já saiu ou um novo, no fim.
+func _lugar_para_bot() -> int:
+	for j in maos.size():
+		if times[j] == BOTS and not vivo(j):
+			return j
+	return maos.size()
+
+
+func _chegar_bot(com_vida: int) -> void:
+	var lugar := _lugar_para_bot()
+	if lugar == maos.size():
+		maos.append([])
+		times.append(BOTS)
+		for barra in [vida, vida_maxima, escudo, energia]:
+			barra.append(0)
+	vida_maxima[lugar] = com_vida
+	_entrar(lugar, com_vida)
+	_contar("CHEGOU", lugar, {"onda": onda})
+
+
+## Um bot caiu: um dado verde e um amarelo, e o resultado vale para todas as pessoas vivas.
+func _premiar_pessoas() -> void:
+	var de_vida := _d20()
+	var de_escudo := _d20()
+	rolou.emit(de_vida, 0, "premio_vida", -1)
+	rolou.emit(de_escudo, 0, "premio_escudo", -1)
+	for jogador in vivos_do_time(PESSOAS):
+		_somar(vida, jogador, de_vida, vida_maxima[jogador])
+		_somar(escudo, jogador, de_escudo, Numeros.ESCUDO_MAXIMO)
+	_contar("PREMIO", -1, {"vida": de_vida, "escudo": de_escudo})
