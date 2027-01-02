@@ -175,7 +175,7 @@ Tudo o que está decidido nesta seção já está no jogo. 🎮
 
 Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. Embaixo fica a mana. Os jogadores veem as barras, mas não os números.
 
-A mana aparece em 8 cristais, cada um com 5 de mana. O que ainda não está completo enche só em parte e fica mais escuro. É só o desenho: os custos e o dado continuam com os números. Um efeito de 20 gasta 4 cristais, e um de 10 gasta 2.
+A mana aparece em 8 cristais, cada um com 5 de mana. O que ainda não está completo enche só em parte e fica mais escuro, e os completos têm um brilho sutil da própria cor. É só o desenho: os custos e o dado continuam com os números. Um efeito de 20 gasta 4 cristais, e um de 10 gasta 2.
 
 | Barra | Cor | Para que serve | Como enche |
 | :--- | :--- | :--- | :--- |
@@ -501,7 +501,7 @@ Estas palavras são iguais em todos os idiomas, menos Sucesso e Falha, que são 
 
 ### Ritmo das animações ✅ 🎮
 
-Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A mana gasta é a exceção: desce assim que a carta sai da mão ou, em uma resposta, quando o aviso dela aparece. A próxima jogada do computador espera tudo aparecer.
+Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A mana gasta vem antes: os cristais voam da barra até a carta, os outros andam para trás, e só então a carta vai para a mesa. Na resposta, é igual, e o aviso aparece quando a carta chega. Quando um dado dá mana, cada cristal que se completa voa do dado até a barra. A próxima jogada do computador espera tudo aparecer.
 
 - Quem compra, leva dano, se cura ou ganha escudo ou mana mostra um número ao lado da própria placa, como "+2" ou "-8".
 - A barra que mudou acende, e o pedaço que entrou ou saiu fica claro por um instante.

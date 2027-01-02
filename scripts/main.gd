@@ -82,6 +82,7 @@ var emblema := Arte.new("emblema", Vector2(52, 52))
 var placa_voce := PanelContainer.new()
 var nome_voce := Label.new()
 var barras_voce := Barras.new(39.0)
+var carta_em := Rect2()  # a carta que está sendo paga: os cristais voam até ela
 var espaco_voce := Control.new()
 var efeitos := Efeitos.new()
 var gire := Label.new()
@@ -589,10 +590,18 @@ func atualizar() -> void:
 	for evento in avisos.eventos.filter(avisos.eh_reacao):
 		de_quem = evento[1]  # a carta do topo é a de quem respondeu, fora da vez
 	var origem := _assento(de_quem) - CartaVisual.TAMANHO / 2
+	var trocou := regras != null and ultima_mostrada != null and ultima_mostrada != regras.topo()
+	avisos.preparo = Ritmo.voo(Barras.cristais_do_gasto(avisos.gasto_de(de_quem))) if trocou else 0.0
+	if avisos.preparo > 0 and de_quem != HUMANO:
+		origem.y += 86 if _compacto() else 118  # embaixo do quadro, para não cobrir as barras
+	efeitos.tirar_cristais()
 	if regras != null:
 		for visual in mao.get_children():
 			if visual.carta == regras.topo():
 				origem = visual.position
+	if avisos.preparo > 0 and de_quem == HUMANO:
+		origem.y -= 50  # acima da mão, que já se fecha embaixo dela
+	carta_em = Rect2(origem + CartaVisual.TAMANHO / 2 - Vector2(13, 10), Vector2(26, 20))
 	for no in [linha_adversarios, mesa]:
 		for filho in no.get_children():
 			no.remove_child(filho)
@@ -612,7 +621,7 @@ func atualizar() -> void:
 		efeitos.limpar()
 		return
 	botao_passar.text = Idiomas.texto("COMPRAR_TOTAL", {"total": regras.acumulado}) if regras.acumulado > 0 else Idiomas.texto("PASSAR")
-	avisos.chegada = Ritmo.JOGAR if ultima_mostrada != null and ultima_mostrada != regras.topo() else 0.0
+	avisos.chegada = avisos.preparo + Ritmo.JOGAR if trocou else 0.0
 	avisos.cena = avisos.chegada
 	avisos.reacao_em = avisos.chegada
 	# Primeiro a reação inteira; só depois o dado, as barras e os outros avisos.
@@ -620,7 +629,7 @@ func atualizar() -> void:
 		avisos.chegada += Ritmo.REACAO
 	var mudou_vez := vez_mostrada != regras.vez
 	_mostrar_adversarios(mudou_vez)
-	_mostrar_mesa(origem)
+	_mostrar_mesa(origem, de_quem)
 	_mostrar_mao()
 	_mostrar_textos(mudou_vez)
 	_mostrar_compras()
@@ -834,7 +843,23 @@ func _pulsar(no: Control) -> void:
 
 func _encher(barras: Barras, jogador: int) -> void:
 	var premio := avisos.espera_do_premio() if regras.tem_ondas() and regras.times[jogador] == Regras.PESSOAS else 0.0
-	barras.mostrar(Barras.ler(regras, jogador), barras_antes[jogador] if jogador < barras_antes.size() else [], avisos.espera_do_dado(), avisos.espera_da_roxa(), premio, avisos.gasto_de(jogador), avisos.espera_do_gasto(jogador))
+	var rola := avisos.rola_mana(jogador)
+	var antes: Array = barras_antes[jogador] if jogador < barras_antes.size() else []
+	# Fora dos dados grandes, só o do começo da vez dá mana, e quem ganha é o jogador da vez.
+	var voos := barras.mostrar(Barras.ler(regras, jogador), antes, {"dado": avisos.espera_do_dado(), "roxa": avisos.espera_da_roxa(), "premio": premio, "gasto": avisos.gasto_de(jogador), "voam": rola or jogador == regras.vez})
+	for voo in voos:
+		var na_barra := barras.lugar_do_cristal.bind(voo.lugar)
+		var cor: Color = Desenho.ROXO if voo.roxo else Desenho.CORES[1].lightened(0.12)
+		if voo.sai:
+			efeitos.voar_cristal(cor, true, voo.espera, na_barra, func(): return get_global_transform() * carta_em)
+		else:
+			var do_dado := efeitos.lugar_do_dado.bind(voo.roxo) if rola else _lugar_do_dadinho.bind(jogador)
+			efeitos.voar_cristal(cor, false, voo.espera, do_dado, na_barra)
+			avisos.cena = maxf(avisos.cena, voo.espera + Ritmo.VOO + 0.4)
+
+
+func _lugar_do_dadinho(jogador: int) -> Rect2:
+	return get_global_transform() * Rect2(lugar_do_saldo(jogador) - Vector2(13, 10), Vector2(26, 20))
 
 
 func _texto_aviso() -> String:
@@ -942,7 +967,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 			_pulsar(painel)
 
 
-func _mostrar_mesa(origem: Vector2) -> void:
+func _mostrar_mesa(origem: Vector2, de_quem: int) -> void:
 	dado.position = _centro() - dado.size / 2
 	dado.sentido = regras.sentido if regras.jogadores() > 2 else 0
 	dado.queue_redraw()
@@ -968,13 +993,25 @@ func _mostrar_mesa(origem: Vector2) -> void:
 		if ultima_mostrada != null:
 			var destino := topo.position
 			topo.position = origem
-			topo.rotation_degrees = -12
+			var saida := avisos.preparo
+			if saida > 0:  # espera os cristais, e pulsa quando eles chegam
+				var tamanho := Vector2.ONE if de_quem == HUMANO else Vector2(0.7, 0.7)
+				topo.scale = tamanho
+				topo.z_index = 1
+				var receber := topo.create_tween()
+				if de_quem != HUMANO:
+					receber.tween_property(topo, "modulate:a", 1.0, 0.15).from(0.0)
+				receber.tween_interval(saida - (0.15 if de_quem != HUMANO else 0.0) - 0.16)
+				receber.tween_property(topo, "scale", tamanho * 1.1, 0.08)
+				receber.tween_property(topo, "scale", tamanho, 0.08)
+			else:
+				topo.rotation_degrees = -12
 			var voo := topo.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			voo.tween_property(topo, "position", destino, Ritmo.JOGAR)
-			voo.tween_property(topo, "rotation", 0.0, Ritmo.JOGAR)
+			voo.tween_property(topo, "position", destino, Ritmo.JOGAR).set_delay(saida)
+			voo.tween_property(topo, "rotation", 0.0, Ritmo.JOGAR).set_delay(saida)
 			# Levanta no meio do caminho e pousa.
-			voo.tween_property(topo, "scale", Vector2(1.2, 1.2), Ritmo.JOGAR / 2)
-			voo.tween_property(topo, "scale", Vector2.ONE, Ritmo.JOGAR / 2).set_delay(Ritmo.JOGAR / 2)
+			voo.tween_property(topo, "scale", Vector2(1.2, 1.2), Ritmo.JOGAR / 2).set_delay(saida)
+			voo.tween_property(topo, "scale", Vector2.ONE, Ritmo.JOGAR / 2).set_delay(saida + Ritmo.JOGAR / 2)
 			var especial: bool = regras.topo().tipo != Carta.Tipo.NUMERO
 			voo.chain().tween_callback(som.play)
 			voo.tween_callback(efeitos.bater.bind(_centro(), Desenho.CORES[regras.cor_ativa], especial))

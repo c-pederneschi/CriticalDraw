@@ -7,6 +7,7 @@ const Numeros := preload("res://scripts/numeros.gd")
 const Carta := preload("res://scripts/carta.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
 const Pecas := preload("res://scripts/pecas.gd")
+const Barras := preload("res://scripts/barras.gd")
 const LINHA := 112.0  # distância entre avisos que aparecem juntos
 
 var meio := 285.0  # altura dos avisos no meio da mesa
@@ -83,6 +84,53 @@ class Dadinho extends Control:
 		Desenho.talhado(self, str(face), Vector2.ZERO, 17, Desenho.OSSO, 3.5)
 
 
+## Um cristal de mana que voa da barra até a carta, ou do dado até a barra.
+class Cristal extends Control:
+	const TAMANHO := Vector2(26, 20)
+
+	var cor := Color.WHITE
+	var sai := true  # sai da barra: aparece nela desde o começo, até chegar a vez dele
+	var espera := 0.0
+	var de: Callable  # dão o lugar na hora de voar, quando os quadros já estão arrumados
+	var ate: Callable
+	var _de: Rect2
+	var _ate: Rect2
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = 1
+		visible = false
+		var movimento := create_tween()
+		if sai:
+			movimento.tween_callback(_aparecer)
+		movimento.tween_interval(espera)
+		if not sai:
+			movimento.tween_callback(_aparecer)
+		movimento.tween_method(_voar, 0.0, 1.0, Ritmo.VOO).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		movimento.tween_property(self, "modulate:a", 0.0, 0.1 if sai else 0.3)
+		movimento.tween_callback(queue_free)
+
+	func _aparecer() -> void:
+		if not de.is_valid() or not ate.is_valid():
+			queue_free()
+			return
+		_de = de.call()
+		_ate = ate.call()
+		visible = true
+		_voar(0.0)
+
+	## Cresce no meio do caminho e faz uma curva leve.
+	func _voar(quanto: float) -> void:
+		var meio_do_voo := sin(quanto * PI)
+		position = _de.get_center().lerp(_ate.get_center(), quanto) + Vector2(0, -26 * meio_do_voo)
+		scale = _de.size.lerp(_ate.size, quanto) / TAMANHO * (1.0 + 0.35 * meio_do_voo)
+
+	func _draw() -> void:
+		var area := Rect2(-TAMANHO / 2, TAMANHO)
+		Barras.acender(self, area, cor)
+		draw_colored_polygon(Barras.pedaco(area, 0.0, 1.0), cor)
+
+
 ## Faixa com uma palavra grande e uma frase pequena embaixo.
 class Faixa extends Control:
 	signal virou  # o dado parou e mostrou o que aconteceu
@@ -101,6 +149,7 @@ class Faixa extends Control:
 	var trocou := 0
 	var giro := 1.0  # chega a 0 quando o dado para
 	var espera := 0.0  # segundos antes de aparecer
+	var centro_do_dado := Vector2.ZERO
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,6 +226,7 @@ class Faixa extends Control:
 			draw_polyline(area, Color(cor, abertura), 5, true)
 		# Fechada, o dado fica no meio; ao abrir, ele vai para a ponta esquerda.
 		var centro := Vector2(lerpf(0.0, -x + 22, abertura), 0)
+		centro_do_dado = centro
 		var falhou := mostrou and dado == Numeros.FALHA and surpresa
 		if falhou:
 			centro.x += sin(clarao * 40.0) * 9.0 * clarao
@@ -469,6 +519,36 @@ func tremer(tela: Control, espera := 0.0) -> void:
 	movimento.tween_interval(espera)
 	for lugar in [Vector2(9, -5), Vector2(-8, 5), Vector2(6, 4), Vector2(-4, -3), Vector2.ZERO]:
 		movimento.tween_property(tela, "position", lugar, 0.07)
+
+
+## Os lugares vêm em coordenadas da janela, e a tela pode estar tremendo.
+func voar_cristal(cor: Color, sai: bool, espera: float, de: Callable, ate: Callable) -> void:
+	var cristal := Cristal.new()
+	cristal.cor = cor
+	cristal.sai = sai
+	cristal.espera = espera
+	var aqui := func(lugar: Callable) -> Rect2: return get_global_transform().affine_inverse() * (lugar.call() as Rect2)
+	cristal.de = aqui.bind(de)
+	cristal.ate = aqui.bind(ate)
+	add_child(cristal)
+
+
+## Os de uma cena que já passou.
+func tirar_cristais() -> void:
+	for filho in get_children():
+		if filho is Cristal:
+			remove_child(filho)
+			filho.queue_free()
+
+
+## O dado grande que dá energia: o primeiro da cena ou, para a roxa, o último.
+func lugar_do_dado(roxo: bool) -> Rect2:
+	var dados := avisos.filter(func(a): return is_instance_valid(a) and a is Faixa and a.dado > 0)
+	var centro := Vector2(size.x / 2, meio)
+	if not dados.is_empty():
+		var qual: Faixa = dados[-1 if roxo else 0]
+		centro = qual.position + qual.centro_do_dado
+	return get_global_transform() * Rect2(centro - Cristal.TAMANHO / 2, Cristal.TAMANHO)
 
 
 func limpar() -> void:

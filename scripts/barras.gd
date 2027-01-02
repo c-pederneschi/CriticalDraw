@@ -10,10 +10,11 @@ const VAO := 4.0
 const PARTE_DE_CIMA := 0.5  # da altura da barra, para o escudo: embaixo dele, a vida continua à vista
 
 const CRISTAIS := Numeros.ENERGIA_MAXIMA / Numeros.CRISTAL
-const VAO_CRISTAL := 2.0
+const VAO_CRISTAL := 5.0  # cabe o brilho dos completos, sem um encostar no outro
 
 var valores := [0.0, 0.0, 0.0, 0.0]  # vida, energia, escudo e energia roxa, de 0 a 1
 var gasto := 0.0  # parte da energia que o efeito vai gastar, de 0 a 1
+var deslize := [0.0, 0.0]  # quantos cristais a azul e a roxa ainda têm que andar para trás
 var altura_vida := 0.0
 var altura_energia := 0.0
 var de := [0.0, 0.0, 0.0, 0.0]  # de onde cada barra saiu
@@ -37,35 +38,79 @@ static func ler(regras, jogador: int) -> Array:
 	]
 
 
+## Quantos cristais voam para pagar este gasto.
+static func cristais_do_gasto(quanto: int) -> int:
+	return ceili(float(quanto) / Numeros.CRISTAL)
+
+
 ## Com "antes", as barras andam do valor antigo até o novo. Cada coisa muda na hora em que acontece:
-## a mana gasta desce primeiro, sem esperar o dado; depois vem o que o dado mudou; a roxa e o prêmio têm os próprios dados.
-func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0.0, espera_do_premio := 0.0, quanto_gastou := 0, espera_do_gasto := 0.0) -> void:
+## a energia gasta sai primeiro, sem esperar o dado; depois vem o que o dado mudou; a roxa e o prêmio têm os próprios dados.
+## "quando" tem os segundos de "dado", "roxa" e "premio", o "gasto" e se os cristais "voam" ao ganhar energia.
+## Devolve os cristais que voam, para a tela desenhar: {sai, lugar, roxo, espera}.
+func mostrar(novos: Array, antes: Array = [], quando := {}) -> Array:
 	if movimento != null:
 		movimento.kill()
 	brilho = 0.0
+	deslize = [0.0, 0.0]
+	var quanto_gastou: int = quando.get("gasto", 0)
 	if antes.is_empty() or (antes == novos and quanto_gastou == 0):
 		_escrever(1.0, novos, novos)
-		return
-	_escrever(0.0, antes, novos)
+		return []
 	movimento = create_tween()
+	var voos := []
 	var agora := antes
 	var livre := 0.0  # quando o passo anterior acaba
 	if quanto_gastou > 0:
 		agora = _pagar(antes, quanto_gastou)
-		_andar(antes, agora, espera_do_gasto)
-		livre = espera_do_gasto + Ritmo.BARRA * 1.8
+		var total := cristais_do_gasto(quanto_gastou)
+		var roxos := ceili((antes[3] - agora[3]) * CRISTAIS - 0.001)
+		for k in total:
+			voos.append({"sai": true, "lugar": mini(k, CRISTAIS - 1), "roxo": k < roxos, "espera": k * Ritmo.ENTRE_CRISTAIS})
+		# Os do começo saem, e os outros andam para trás até ocupar o lugar deles.
+		livre = Ritmo.voo(total)
+		movimento.tween_method(_deslizar.bind([(antes[1] - agora[1]) * CRISTAIS, (antes[3] - agora[3]) * CRISTAIS]), 1.0, 0.0, livre).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_deslizar(1.0, [(antes[1] - agora[1]) * CRISTAIS, (antes[3] - agora[3]) * CRISTAIS])
+	de = agora.duplicate()
+	_escrever(0.0, agora, novos)
 	var pago := agora
-	var vida_em := maxf(espera, espera_do_premio)
-	var quando := [vida_em, espera, vida_em, maxf(espera, espera_da_roxa)]
-	var tempos := quando.duplicate()
+	var do_dado: float = quando.get("dado", 0.0)
+	var vida_em := maxf(do_dado, quando.get("premio", 0.0))
+	var horas := [vida_em, do_dado, vida_em, maxf(do_dado, quando.get("roxa", 0.0))]
+	var tempos := horas.duplicate()
 	tempos.sort()
 	for tempo in tempos:
-		var depois := range(4).map(func(k): return novos[k] if quando[k] <= tempo else pago[k])
+		var depois := range(4).map(func(k): return novos[k] if horas[k] <= tempo else pago[k])
 		if range(4).all(func(k): return is_equal_approx(depois[k], agora[k])):
 			continue
-		_andar(agora, depois, tempo - livre)
-		livre = maxf(tempo, livre) + Ritmo.BARRA * 1.8
+		var chegam := _que_chegam(agora, depois, tempo) if quando.get("voam", false) else []
+		voos.append_array(chegam)
+		var comeca: float = tempo
+		var dura := Ritmo.BARRA
+		if not chegam.is_empty():  # a barra enche à medida que eles pousam
+			comeca += Ritmo.VOO
+			dura = 0.2 + chegam.size() * Ritmo.ENTRE_CRISTAIS
+		_andar(agora, depois, comeca - livre, dura)
+		livre = maxf(comeca, livre) + dura * 1.8
 		agora = depois
+	return voos
+
+
+## Cada cristal que se completa vem voando. O que sobra, sem completar um, só enche a barra.
+func _que_chegam(antes: Array, depois: Array, tempo: float) -> Array:
+	var voos := []
+	for qual in [1, 3]:
+		for lugar in range(_completos(antes[qual]), _completos(depois[qual])):
+			voos.append({"sai": false, "lugar": lugar, "roxo": qual == 3, "espera": tempo + voos.size() * Ritmo.ENTRE_CRISTAIS})
+	return voos
+
+
+static func _completos(valor: float) -> int:
+	return floori(valor * CRISTAIS + 0.001)
+
+
+func _deslizar(quanto: float, de_onde: Array) -> void:
+	deslize = [de_onde[0] * quanto, de_onde[1] * quanto]
+	queue_redraw()
 
 
 ## As barras logo depois de gastar: a roxa é gasta primeiro, e a azul paga o resto.
@@ -74,12 +119,12 @@ func _pagar(antes: Array, quanto: int) -> Array:
 	return [antes[0], minf(sobra, 1.0), antes[2], maxf(sobra - 1.0, 0.0)]
 
 
-func _andar(antes: Array, novos: Array, espera: float) -> void:
+func _andar(antes: Array, novos: Array, espera: float, dura: float) -> void:
 	movimento.tween_interval(maxf(espera, 0.0))
 	movimento.tween_callback(func(): de = antes.duplicate())
-	movimento.tween_method(_escrever.bind(antes, novos), 0.0, 1.0, Ritmo.BARRA).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	movimento.parallel().tween_property(self, "brilho", 0.0, Ritmo.BARRA * 1.8).from(1.0).set_ease(Tween.EASE_IN)
-	movimento.parallel().tween_method(func(_t): queue_redraw(), 0.0, 1.0, Ritmo.BARRA * 1.8)
+	movimento.tween_method(_escrever.bind(antes, novos), 0.0, 1.0, dura).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	movimento.parallel().tween_property(self, "brilho", 0.0, dura * 1.8).from(1.0).set_ease(Tween.EASE_IN)
+	movimento.parallel().tween_method(func(_t): queue_redraw(), 0.0, 1.0, dura * 1.8)
 
 
 func _escrever(quanto: float, antes: Array, novos: Array) -> void:
@@ -94,16 +139,15 @@ func _draw() -> void:
 	_desenhar_fundo(0, trilho)
 	_encher(0, trilho, _cor(0))
 	_encher(2, _de_cima(trilho), Desenho.CORES[3].lightened(0.45))
-	trilho = Rect2(inicio, altura_vida + VAO, trilho.size.x, altura_energia)
+	trilho = _trilho_da_energia()
 	_emblema(1, trilho)
 	_cristais(trilho, 0.0, 1.0, Desenho.PEDRA_CLARA)
+	_acender(1, trilho, _cor(1))
+	_acender(3, trilho, Desenho.ROXO)
 	_encher_cristais(1, trilho, _cor(1))
 	_encher_cristais(3, trilho, Desenho.ROXO)
 	if gasto > 0:
-		# A roxa é gasta primeiro, e a azul paga o resto.
-		var da_roxa := minf(gasto, valores[3])
-		_cristais(trilho, valores[3] - da_roxa, valores[3], Desenho.OSSO)
-		_cristais(trilho, maxf(valores[1] - gasto + da_roxa, 0.0), valores[1], Desenho.OSSO)
+		_cristais(trilho, 0.0, minf(gasto, 1.0), Desenho.OSSO)  # saem do começo da fileira, a roxa antes da azul
 
 
 ## A metade de cima de uma barra.
@@ -126,8 +170,9 @@ func _emblema(qual: int, trilho: Rect2) -> void:
 
 ## A energia enche um cristal de cada vez. O que ainda não está completo fica mais escuro, para contar os prontos de relance.
 func _encher_cristais(qual: int, trilho: Rect2, cor: Color) -> void:
+	trilho.position.x += deslize[qual / 2] * _passo(trilho)
 	var cheio: float = valores[qual]
-	var prontos := floorf(cheio * CRISTAIS + 0.001) / CRISTAIS
+	var prontos := float(_completos(cheio)) / CRISTAIS
 	_cristais(trilho, 0.0, prontos, cor)
 	if cheio > prontos + 0.001:
 		_cristais(trilho, prontos, maxf(cheio, prontos + 0.25 / CRISTAIS), cor.darkened(0.25))  # um resto pequeno ainda aparece
@@ -136,15 +181,44 @@ func _encher_cristais(qual: int, trilho: Rect2, cor: Color) -> void:
 		_cristais(trilho, minf(cheio, de[qual]), maxf(cheio, de[qual]), Color(Desenho.OSSO, brilho * 0.8))
 
 
+## Um brilho pequeno em volta dos cristais completos. É um desenho comum e parado, e por isso aparece em qualquer placa de vídeo.
+func _acender(qual: int, trilho: Rect2, cor: Color) -> void:
+	trilho.position.x += deslize[qual / 2] * _passo(trilho)
+	var primeiro := _completos(valores[3]) if qual == 1 else 0  # os roxos cobrem os azuis
+	for i in range(primeiro, _completos(valores[qual])):
+		acender(self, _lugar(trilho, i), cor)
+
+
+static func acender(tela: CanvasItem, lugar: Rect2, cor: Color) -> void:
+	for volta in [[3.0, 0.22], [1.5, 0.6]]:
+		tela.draw_colored_polygon(pedaco(lugar.grow(volta[0]), 0.0, 1.0), Color(cor.lightened(0.5), volta[1]))
+
+
+func _trilho_da_energia() -> Rect2:
+	var inicio := altura_vida + 8
+	return Rect2(inicio, altura_vida + VAO, size.x - inicio, altura_energia)
+
+
+func _passo(trilho: Rect2) -> float:
+	return (trilho.size.x + VAO_CRISTAL) / CRISTAIS
+
+
+func _lugar(trilho: Rect2, i: int) -> Rect2:
+	return Rect2(trilho.position.x + _passo(trilho) * i, trilho.position.y, _passo(trilho) - VAO_CRISTAL, trilho.size.y)
+
+
+## Onde está um cristal da fileira, para outro voar de lá ou até lá.
+func lugar_do_cristal(i: int) -> Rect2:
+	return get_global_transform() * _lugar(_trilho_da_energia(), i)
+
+
 ## Pinta a fileira de cristais de um ponto a outro, de 0 a 1.
 func _cristais(trilho: Rect2, inicio: float, fim: float, cor: Color) -> void:
-	var passo := (trilho.size.x + VAO_CRISTAL) / CRISTAIS
 	for i in CRISTAIS:
 		var x0 := clampf(inicio * CRISTAIS - i, 0.0, 1.0)
 		var x1 := clampf(fim * CRISTAIS - i, 0.0, 1.0)
 		if x1 - x0 > 0.03:
-			var lugar := Rect2(trilho.position.x + passo * i, trilho.position.y, passo - VAO_CRISTAL, trilho.size.y)
-			draw_colored_polygon(pedaco(lugar, x0, x1), cor)
+			draw_colored_polygon(pedaco(_lugar(trilho, i), x0, x1), cor)
 
 
 ## O pedaço de um cristal, que tem uma ponta de cada lado, entre duas partes da largura dele.

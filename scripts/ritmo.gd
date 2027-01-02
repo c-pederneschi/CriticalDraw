@@ -15,8 +15,15 @@ const VIRADA := 0.3  # no 20 e no 1: o número aparece, e só depois o dado se t
 const LER_DADO := 1.5  # o resultado do D20 fica parado
 const ANTES_DA_ROXA := 1.2  # entre o Sucesso da carta azul e o dado roxo
 const BARRA := 0.9  # as barras de vida, energia e escudo mudam
+const VOO := 0.5  # um cristal de mana voa da barra até a carta, ou do dado até a barra
+const ENTRE_CRISTAIS := 0.08  # quando são vários, um sai depois do outro
 const FIM := 0.8  # a última carta chega à mesa antes da janela final
 const ROLAR_VEZ := 0.9  # o D20 da energia, no começo da vez
 const RESPIRO := 0.7  # entre a energia e a jogada do computador
 const PULSO := 2.4  # o brilho azul das cartas cresce e diminui
 const VOLTA := 3.2  # a luz dá uma volta na carta
+
+
+## Segundos até o último destes cristais chegar.
+static func voo(cristais: int) -> float:
+	return VOO + (cristais - 1) * ENTRE_CRISTAIS if cristais > 0 else 0.0

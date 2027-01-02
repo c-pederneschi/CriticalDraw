@@ -105,6 +105,8 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `56-gire-o-aparelho.png` | Aviso para girar o aparelho | Celular em pé (aqui, a tela aparece deitada) |
 | `57-partida-esperando-a-resposta-do-adversario.png` | Esperando a resposta do adversário | Você atacou alguém que tem Block ou Reverse |
 | `58-mana-roxa-chegando.png` | O dado roxo, que dá a mana roxa | Tirar 20 com uma carta azul |
+| `131-cristais-voando-ate-a-carta.png` | Os cristais gastos voando até a carta | Usar o efeito de uma carta |
+| `132-cristais-voando-do-dado.png` | Os cristais ganhos voando do dado até a barra | Jogar uma carta azul |
 | `59-mana-roxa-perdida.png` | A mana roxa perdida | Tirar 1 no dado roxo, no começo da vez |
 | `118-sobrevivencia-sozinho.png` | Sobrevivência: você contra 2 bots | Partida de Sobrevivência |
 | `119-sobrevivencia-3-pessoas.png` | Sobrevivência: 3 pessoas contra 4 bots | Sala de Sobrevivência |

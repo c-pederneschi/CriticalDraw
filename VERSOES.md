@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.26.0 | 02/01/2027 | A mana aparece em 8 cristais de 5, que enchem aos poucos | |
+| 0.27.0 | 02/01/2027 | Os cristais de mana voam até a carta e do dado até a barra; os completos têm um brilho sutil | |
+| 0.26.0 | 02/01/2027 | A mana aparece em 8 cristais de 5, que enchem aos poucos | `659beba` |
 | 0.25.0 | 02/01/2027 | Brilho azul apagado nas cartas que a sua mana paga, mas que não servem agora | `bac16aa` |
 | 0.24.1 | 02/01/2027 | A mana gasta desce assim que a carta sai da mão ou quando o aviso da reação aparece, sem esperar o dado | `acd6bec` |
 | 0.24.0 | 02/01/2027 | A resposta vira a carta do topo e muda a cor; Block contra Reverse só bloqueia o dano; inimigos da Sobrevivência são Bot 1, Bot 2...; a mana não desce mais junto com os dados do prêmio; o jogo avisa dos erros, com urgência | `330c834` |

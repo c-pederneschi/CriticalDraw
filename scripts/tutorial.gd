@@ -447,7 +447,7 @@ func marcar(eventos: Array, chegada: float, resultado: float, premio := 0.0, che
 			elif parada[3] == "meio":
 				quando = chegada + Ritmo.ENTRAR + Ritmo.DADO * 0.3
 			elif resultado > 0:
-				quando = resultado + Ritmo.BARRA + 0.1
+				quando = resultado + Ritmo.BARRA + 0.1 + (Ritmo.VOO if evento[0] in ["energia", "roxa"] else 0.0)  # os cristais voam primeiro
 			elif evento[-1] is Dictionary:
 				quando = chegada + Ritmo.ENTRAR + 0.9  # a resposta já marcou a carta que atacou
 			var dados := {}

@@ -19,6 +19,7 @@ const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # o
 var tela: Tela
 var eventos: Array = []  # avisos grandes que ainda vão aparecer
 var reacao_em := 0.0  # quando aparece o aviso de uma resposta; o que ela causou vem depois
+var preparo := 0.0  # os cristais que pagam a carta voam até ela, e só depois ela sai
 var chegada := 0.0  # segundos até a carta jogada chegar à mesa; os avisos vêm depois
 var cena := 0.0  # segundos até tudo ser mostrado; a próxima jogada espera
 var dado_rolou := false  # a janela final espera o resultado
@@ -184,9 +185,9 @@ func gasto_de(jogador: int) -> int:
 	return eventos.reduce(func(soma, e): return soma + e[2] if e[0] == "gasto" and e[1] == jogador else soma, 0)
 
 
-## A mana desce assim que a carta sai da mão; em uma resposta, junto com o aviso dela. Nunca espera o dado.
-func espera_do_gasto(jogador: int) -> float:
-	return reacao_em if eventos.any(func(e): return eh_reacao(e) and e[1] == jogador) else 0.0
+## Um dado grande está dando mana a este jogador.
+func rola_mana(jogador: int) -> bool:
+	return eventos.any(func(e): return e[0] in ["energia", "roxa"] and e[1] == jogador)
 
 
 ## Segundos até o dado mostrar o resultado, ou 0 quando nenhum está rolando. O resultado só aparece depois.

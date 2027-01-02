@@ -436,8 +436,8 @@ func _ondas() -> void:
 	tela.atualizar()
 	var premio: float = tela.avisos.espera_do_premio()
 	tela.avisos.mostrar_eventos()
-	await _foto("122-aviso-inimigo-derrotado", DADO_PAROU)
-	await _foto("123-dados-do-premio", premio + 0.9 - DADO_PAROU)
+	await _foto("122-aviso-inimigo-derrotado", DADO_PAROU + tela.avisos.preparo)
+	await _foto("123-dados-do-premio", premio + 0.9 - DADO_PAROU - tela.avisos.preparo)
 	_montar_ondas(2, 2)
 	await _esperar(2.5)
 	regras.quedas = [-20]
@@ -575,7 +575,7 @@ func _avisos() -> void:
 		await _foto(dados[0], NO_AVISO)
 	await _pronta(3, "critical")
 	_jogar(regras.maos[0][5], 2, 2)
-	await _foto("76-aviso-break", NO_AVISO)
+	await _foto("76-aviso-break", NO_AVISO + tela.avisos.preparo)
 	await _pronta(3, "critical", [], func():
 		regras.falta_rolar = true
 		regras.energia[0] = 10
@@ -584,18 +584,26 @@ func _avisos() -> void:
 	tela.seguir()
 	await _foto("77-dado-da-mana-no-comeco-da-vez", Ritmo.ROLAR_VEZ + 0.7)
 	await _dado(12)
-	await _foto("78-aviso-dado-rolando", DADO_RODANDO)
+	await _foto("131-cristais-voando-ate-a-carta", 0.38)
+	await _pronta(3, "critical", [], func():
+		regras.cor_ativa = 1
+		regras.energia[0] = 12
+		regras.dado_fixo = 15)
+	_jogar(regras.maos[0][1])
+	await _foto("132-cristais-voando-do-dado", Ritmo.JOGAR + Ritmo.ENTRAR + Ritmo.DADO + 0.4)
+	await _dado(12)
+	await _foto("78-aviso-dado-rolando", DADO_RODANDO + tela.avisos.preparo)
 	await _foto("79-aviso-dado-dano", DADO_PAROU - DADO_RODANDO)
 	await _dado(20, 36)
-	await _foto("80-aviso-dado-sucesso", DADO_PAROU + Ritmo.VIRADA)
+	await _foto("80-aviso-dado-sucesso", DADO_PAROU + Ritmo.VIRADA + tela.avisos.preparo)
 	await _dado(1)
-	await _foto("81-aviso-dado-falha", DADO_PAROU + Ritmo.VIRADA)
+	await _foto("81-aviso-dado-falha", DADO_PAROU + Ritmo.VIRADA + tela.avisos.preparo)
 	await _dado(12, 5)
-	await _foto("82-aviso-ko", DADO_PAROU)
+	await _foto("82-aviso-ko", DADO_PAROU + tela.avisos.preparo)
 	await _reagir(BLOCK)
-	await _foto("83-aviso-reacao-block", NA_REACAO)
+	await _foto("83-aviso-reacao-block", NA_REACAO + tela.avisos.preparo)
 	await _reagir(REVERSE, [_num(0, 7), _num(1, 6), _num(3, 9)])
-	await _foto("84-aviso-reacao-reverse", NA_REACAO)
+	await _foto("84-aviso-reacao-reverse", NA_REACAO + tela.avisos.preparo)
 
 
 ## Você ataca a Bia com o 7 vermelho e tira este número no dado.

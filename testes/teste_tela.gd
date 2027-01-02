@@ -7,6 +7,7 @@ const Retratos := preload("res://scripts/retratos.gd")
 const Regras := preload("res://scripts/regras.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Barras := preload("res://scripts/barras.gd")
+const Cristal := preload("res://scripts/efeitos.gd").Cristal
 const Robo := preload("res://scripts/robo.gd")
 const Efeitos := preload("res://scripts/efeitos.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
@@ -40,6 +41,7 @@ func _ready() -> void:
 	await _testar_erros()
 	_testar_gasto()
 	_testar_cristais()
+	await _testar_voo()
 	await _testar_folha_nova()
 	await _testar_dado_da_vez()
 	await _testar_sucesso_e_falha()
@@ -459,7 +461,7 @@ func _testar_mana_roxa() -> void:
 		_conferir(segundo > primeiro + tela.Ritmo.DADO, "um dado de cada vez")
 		tela.avisos.mostrar_eventos()
 		_conferir(tela.avisos.cena > segundo, "a próxima jogada espera o dado roxo")
-		await get_tree().create_timer(primeiro + 1.1).timeout
+		await get_tree().create_timer(primeiro + 1.5).timeout
 		_conferir(is_equal_approx(tela.barras_voce.valores[1], 1.0) and tela.barras_voce.valores[3] == 0.0, "primeiro a azul enche")
 		await get_tree().create_timer(segundo - primeiro).timeout
 		_conferir(is_equal_approx(tela.barras_voce.valores[3], 14 / 40.0 if dados[1] == 14 else 0.0), "depois vem a roxa: %s" % tela.barras_voce.valores[3])
@@ -960,6 +962,44 @@ func _testar_brilho() -> void:
 	await _testar_reserva_do_brilho()
 
 
+func _cristais_no_ar() -> int:
+	return tela.efeitos.get_children().filter(func(n): return n is Cristal).size()
+
+
+## Primeiro os cristais voam até a carta, depois ela vai para a mesa. Os do dado voam até a barra.
+func _testar_voo() -> void:
+	var ataque := _num(0, 7)
+	await _preparar_critical([ataque, _num(1, 1), _num(2, 2)], 3)
+	tela.pausa = 30.0
+	tela.regras.energia[0] = 40
+	tela.regras.dado_fixo = 10
+	tela.atualizar()
+	await _esperar(1.5)  # a mão ainda está chegando do monte
+	tela.janelas._jogar_com_efeito(ataque, -1, 2, false)
+	await _quadros()
+	_conferir(_cristais_no_ar() == 4, "um efeito de 20 solta 4 cristais: %d" % _cristais_no_ar())
+	_conferir(is_equal_approx(tela.avisos.chegada, tela.Ritmo.voo(4) + tela.Ritmo.JOGAR), "a carta espera os cristais")
+	var topo: Control = tela.mesa.get_child(-1)
+	var saida := topo.position
+	var mesa: Vector2 = tela._centro() - topo.size / 2
+	_conferir(topo.carta == ataque and saida.y > mesa.y + 100, "a carta ainda está na mão: %s %s %s" % [topo.carta.nome(), saida, mesa])
+	_conferir(tela.carta_em.get_center().is_equal_approx(saida + topo.size / 2), "os cristais vão até ela")
+	await _esperar(tela.Ritmo.voo(4) * 0.7)
+	_conferir(topo.position == saida, "ela não sai antes de eles chegarem")
+	await _esperar(tela.Ritmo.voo(4) * 0.3 + tela.Ritmo.JOGAR + 0.3)
+	_conferir(topo.position.is_equal_approx(mesa) and _cristais_no_ar() == 0, "depois ela vai para a mesa")
+	var azul := _num(1, 7)
+	await _preparar_critical([azul, _num(0, 1), _num(2, 2)], 3)
+	tela.regras.cor_ativa = 1
+	tela.regras.energia[0] = 12
+	tela.regras.dado_fixo = 10
+	tela.atualizar()
+	tela.regras.jogar(azul)
+	tela.atualizar()
+	_conferir(tela.avisos.preparo == 0.0 and _cristais_no_ar() == 3, "de 12 para 29, 3 cristais se completam: %d" % _cristais_no_ar())
+	tela.abrir_menu()
+
+
 ## A mana aparece em 8 cristais de 5, e o último enche só até onde ela chega.
 func _testar_cristais() -> void:
 	_conferir(Barras.CRISTAIS == 8 and tela.Numeros.CUSTO == 4 * tela.Numeros.CRISTAL, "são 8 cristais, e um efeito gasta 4")
@@ -975,11 +1015,14 @@ func _testar_cristais() -> void:
 func _testar_gasto() -> void:
 	var barras := Barras.new()
 	tela.add_child(barras)
-	for caso in [[[1.0, 0.5, 0.0, 0.0], [1.0, 0.5, 0.0, 0.0], 10, [0.25, 0.0]], [[1.0, 1.0, 0.0, 0.3], [1.0, 0.8, 0.0, 0.0], 20, [0.8, 0.0]]]:
-		barras.mostrar(caso[1], caso[0], 2.0, 0.0, 0.0, caso[2])
+	for caso in [[[1.0, 0.5, 0.0, 0.0], [1.0, 0.5, 0.0, 0.0], 10, [0.25, 0.0], 0, 2], [[1.0, 1.0, 0.0, 0.3], [1.0, 0.8, 0.0, 0.0], 20, [0.8, 0.0], 3, 0]]:
+		var voos: Array = barras.mostrar(caso[1], caso[0], {"dado": 2.0, "gasto": caso[2], "voam": true})
+		_conferir(voos.filter(func(v): return v.sai).size() == caso[2] / 5 and voos.filter(func(v): return v.sai and v.roxo).size() == caso[4], "voa um cristal para cada 5 de mana: %s" % [voos])
+		_conferir(voos.filter(func(v): return not v.sai).size() == caso[5] and voos.all(func(v): return v.sai or v.espera >= 2.0), "cada cristal que se completa vem do dado: %s" % [voos])
 		barras.movimento.custom_step(tela.Ritmo.BARRA)
 		_conferir(is_equal_approx(barras.valores[1], caso[3][0]) and is_equal_approx(barras.valores[3], caso[3][1]), "a mana gasta desce primeiro, e a roxa antes da azul: %s" % [barras.valores])
 		barras.movimento.custom_step(10.0)
+		_conferir(barras.deslize == [0.0, 0.0], "os outros cristais andaram para trás")
 		_conferir(is_equal_approx(barras.valores[1], caso[1][1]), "depois vem o que o dado deu: %s" % [barras.valores])
 	barras.queue_free()
 
@@ -1074,7 +1117,7 @@ func _testar_sucesso_e_falha() -> void:
 			_conferir(aviso.dado == numero and aviso.texto == palavra, "%s: o dado mostra %s" % [codigo, palavra])
 			_conferir(aviso.cor == tela.Desenho.CORES[0] and not aviso.mostrou, codigo + ": enquanto rola, nada conta o resultado")
 			if codigo == "pt":
-				await _esperar(tela.Ritmo.JOGAR + tela.Ritmo.ENTRAR + tela.Ritmo.DADO + tela.Ritmo.VIRADA + 0.3)
+				await _esperar(tela.avisos.preparo + tela.Ritmo.JOGAR + tela.Ritmo.ENTRAR + tela.Ritmo.DADO + tela.Ritmo.VIRADA + 0.3)
 				_conferir(aviso.mostrou and aviso.cor != tela.Desenho.CORES[0] and aviso.face == numero, "depois do número, o dado muda de cor")
 			_conferir(Array(palavra.split("")).all(func(l): return tela.Desenho.TALHOS.has(l)), codigo + ": as letras do aviso existem")
 			_conferir((tela.regras.vida[2] < 40) == (numero == 20) and (tela.regras.vida[0] < 40) == (numero == 1), codigo + ": atinge quem deve")
@@ -1137,9 +1180,8 @@ func _testar_aviso_da_resposta() -> void:
 				_conferir(tela.efeitos.avisos.size() == 2 and tela.efeitos.avisos[1].espera >= aviso.espera + tela.Ritmo.REACAO, "o dado só rola depois do aviso")
 				_conferir(is_equal_approx(tela.barras_voce.valores[0], 1.0), "a vida ainda não desceu")
 			var dela: Control = tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]
-			var cheia: float = dela.valores[1]
-			dela.movimento.custom_step(aviso.espera + tela.Ritmo.BARRA)
-			_conferir(is_equal_approx(dela.valores[1], cheia - 0.25), "a mana da resposta desce junto com o aviso: %s de %s" % [dela.valores[1], cheia])
+			_conferir(is_equal_approx(dela.valores[1], 0.75) and dela.deslize[0] > 0 and _cristais_no_ar() == 2, "a resposta é paga antes de sair da mão: %s" % [dela.valores])
+			_conferir(is_equal_approx(aviso.espera, tela.Ritmo.voo(2) + tela.Ritmo.JOGAR), "o aviso vem quando a carta chega à mesa")
 	TranslationServer.set_locale("pt")
 	# O Block de quem atacou cancela o Reverse: o efeito volta para o primeiro alvo.
 	var ataque := _num(0, 7)
