@@ -758,6 +758,10 @@ func _ordem() -> void:
 	tela.avisos.mostrar_eventos()
 	await _foto("135-quem-comeca", 1.0)
 	tela.sortear_ordem = false
+	_montar(7, "critical")
+	tela.placas.abrir(true)
+	await _foto("136-lista-de-jogadores-aberta", 2.5)
+	tela.placas.abrir(false)
 
 
 func _tutoriais() -> void:

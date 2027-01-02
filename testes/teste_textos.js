@@ -15,7 +15,7 @@ for(const [l,t] of Object.entries(idiomas)){
 const existe=(c,onde)=>conferir(c in pt,`${onde}: falta a chave ${c}`);
 
 // Nomes de peças da tela e respostas do servidor parecem chaves, mas nunca aparecem escritos.
-const INTERNOS=new Set(['SETA_MENOS','SETA_MAIS','SALA_MENOS','SALA_MAIS','CUSTO_SALA','NOME_RUIM','NOME_USADO','NAO_ACHEI','MAIS_DOIS']);
+const INTERNOS=new Set(['SETA_MENOS','SETA_MAIS','SALA_MENOS','SALA_MAIS','JANELA_MENOS','JANELA_MAIS','CUSTO_SALA','NOME_RUIM','NOME_USADO','NAO_ACHEI','MAIS_DOIS']);
 // Nomes próprios, exemplos de código e identificação dos avisos. O resto precisa estar em idiomas/.
 const LIVRES=new Set(['CriticalDraw','LAST CARD','AB23-CD45-EF67-GH89','Label','modulate:a','position:y','Idioma ignorado, falta NOME ou TEXTOS: ','Content-Type: application/json']);
 const NOMES=/const COMPUTADOR|"Bia", "Caio"/,TECNICO=/JavaScriptBridge|preload\(|RegEx/;

@@ -137,6 +137,9 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		const d=await novo();d.f({t:'entrar',codigo,versao:1});conferir((await d.espera('dentro')).lugar===3,'outra pessoa ocupa o lugar');
 		p=await mesa(a,false);conferir(p[1].mesa,'sem lugar livre, continua mesa');
 		const e=await novo();e.f({t:'entrar',codigo,versao:1});conferir((await e.espera('recusa')).motivo==='CHEIA','com a mesa, a sala enche no mesmo número');
+		e.f({t:'entrar',codigo,versao:1,mesa:true,nome:'Ana'});conferir(await ate(()=>j.u('sala').pessoas.length===5)&&j.u('sala').pessoas[4].mesa,'uma mesa que caiu volta como mesa, mesmo com a sala cheia');
+		b.f({t:'nome',valor:'Ana'});await dormir(70);conferir(j.u('sala').pessoas[2].nome==='Ana','o nome de uma mesa fica livre para quem joga');
+		b.f({t:'nome',valor:''});e.f({t:'sair'});await dormir(70);
 		a.w.close();conferir(await ate(()=>j.u('sala').pessoas.length===3)&&await ate(()=>b.u('dentro').lugar===1),'a mesa sai e o lugar extra some');
 		j.f({t:'ajustar',vagas:4,ajustes:{}});await dormir(70);
 		p=await mesa(j,true);conferir(p.length===5&&p[0].mesa,'quem criou pode ser a mesa');

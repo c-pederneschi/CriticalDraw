@@ -38,6 +38,7 @@ var botao_ajustes: Button
 var botao_sala: Button
 var botao_mesa: Button
 var sou_mesa := false
+var titulo_apelido: Label
 var regra_sala: Label
 # Configurações da sala, vindas do servidor.
 var ajustes := SALA_PADRAO.duplicate()
@@ -215,7 +216,8 @@ func _criar_sala_de_espera() -> void:
 	var direita := VBoxContainer.new()
 	direita.add_theme_constant_override("separation", 12)
 	lados.add_child(direita)
-	direita.add_child(Pecas.criar_texto("MENU_APELIDO", 24))
+	titulo_apelido = Pecas.criar_texto("MENU_APELIDO", 24)
+	direita.add_child(titulo_apelido)
 	apelido.max_length = menu.MAIOR_NOME
 	apelido.placeholder_text = "MENU_APELIDO_VAZIO"
 	PecasMenu.preparar_campo(apelido, Vector2(420, 64), 28)
@@ -271,21 +273,24 @@ func _marcar_caixa() -> void:
 		botao_mesa.draw_polyline(PackedVector2Array([caixa.position + Vector2(6, 15), caixa.position + Vector2(13, 22), caixa.position + Vector2(25, 7)]), Desenho.LUZ if not botao_mesa.disabled else cor, 5)
 
 
-## O cartão de um lugar: dado com o número, nome e situação. A mesa tem número -1.
+## O cartão de um lugar: dado com o número, nome e situação. A mesa tem número -1, e uma tela no lugar do dado.
 func _criar_lugar(nome: String, estado: String, tom: Color, meu: bool, vazio: bool, numero: int, altura: int) -> void:
-	var cartao := PecasMenu.criar_placa(Desenho.PEDRA_ESCURA if vazio else Desenho.NOITE, Desenho.LATAO if meu else Desenho.PEDRA_CLARA, 18, 6)
+	var cartao := PecasMenu.criar_placa(Desenho.PEDRA_ESCURA if vazio or numero < 0 else Desenho.NOITE, Desenho.LATAO if meu else Desenho.PEDRA_CLARA, 18, 6)
 	cartao.custom_minimum_size.y = altura
 	cartao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lugares_sala.add_child(cartao)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 16)
 	cartao.add_child(linha)
-	var figura := Arte.new("dado", Vector2(altura - 20, altura - 20))
-	figura.texto = str(numero + 1) if numero >= 0 else ""
-	figura.letra = 2.1
-	figura.pintar(Desenho.AMEIXA if numero < 0 else (Desenho.CORES[4] if vazio else Desenho.CORES[numero % 4].darkened(0.0 if numero < 4 else 0.35)))
-	figura.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	linha.add_child(figura)
+	if numero < 0:
+		linha.add_child(_criar_tela(altura - 20))
+	else:
+		var figura := Arte.new("dado", Vector2(altura - 20, altura - 20))
+		figura.texto = str(numero + 1)
+		figura.letra = 2.1
+		figura.pintar(Desenho.CORES[4] if vazio else Desenho.CORES[numero % 4].darkened(0.0 if numero < 4 else 0.35))
+		figura.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(figura)
 	# Em duas colunas, a situação fica embaixo do nome.
 	var apertado := lugares_sala.columns > 1
 	var textos: BoxContainer = linha
@@ -308,6 +313,21 @@ func _criar_lugar(nome: String, estado: String, tom: Color, meu: bool, vazio: bo
 	var situacao := Pecas.criar_texto(estado, 16 if apertado else 22)
 	situacao.add_theme_color_override("font_color", tom)
 	textos.add_child(situacao)
+
+
+## O desenho de uma televisão, para o aparelho que só mostra o jogo.
+func _criar_tela(lado: float) -> Control:
+	var figura := Control.new()
+	figura.custom_minimum_size = Vector2(lado, lado)
+	figura.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	figura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	figura.draw.connect(func() -> void:
+		var vidro := Rect2(lado * 0.05, lado * 0.14, lado * 0.9, lado * 0.56)
+		figura.draw_rect(vidro, Desenho.NOITE)
+		figura.draw_rect(vidro, Desenho.LATAO, false, 2.5)
+		figura.draw_line(Vector2(lado / 2, lado * 0.7), Vector2(lado / 2, lado * 0.86), Desenho.LATAO, 2.5)
+		figura.draw_line(Vector2(lado * 0.28, lado * 0.87), Vector2(lado * 0.72, lado * 0.87), Desenho.LATAO, 2.5))
+	return figura
 
 
 func _marcar_pronto() -> void:
@@ -345,8 +365,11 @@ func mostrar_sala(rede: Node) -> void:
 	lugares_sala.columns = 2 if rede.pessoas.size() > 5 else 1
 	lugares_sala.add_theme_constant_override("h_separation", 12)
 	lugares_sala.add_theme_constant_override("v_separation", 12 if altura > 58 else (9 if lugares_sala.columns == 1 else 6))
-	for lugar in rede.pessoas.size():
-		var numero := -1 if mesas.has(lugar) else Visao.numero(lugar, mesas)
+	# Nas ondas, um lugar vazio não joga e também não conta no número de cada um.
+	var sem_numero: Array = mesas + (range(rede.pessoas.size()).filter(func(i): return not rede.pessoa(i)) if Regras.modo_tem_ondas(ajustes.modo) else [])
+	# As mesas não são jogadores: ficam depois de todos, com outro desenho.
+	for lugar in range(rede.pessoas.size()).filter(func(i): return not mesas.has(i)) + mesas:
+		var numero := -1 if mesas.has(lugar) else Visao.numero(lugar, sem_numero)
 		if not rede.pessoa(lugar):
 			_criar_lugar("MENU_SALA_VAZIO", "MENU_SALA_LIVRE" if Regras.modo_tem_ondas(ajustes.modo) else "MENU_SALA_COMPUTADOR", Desenho.ESTANHO, false, true, numero, altura)
 			continue
@@ -358,12 +381,12 @@ func mostrar_sala(rede: Node) -> void:
 			estado = ["MENU_SALA_CAIU", Desenho.CORES[0].lightened(0.35)]
 		elif rede.pessoas[lugar].pronto:
 			estado = ["MENU_SALA_PRONTO", Desenho.CORES[2].lightened(0.4)]
-		if mesas.has(lugar):
-			estado[0] = "%s · %s" % [Idiomas.texto("MESA"), Idiomas.texto(estado[0])]
 		_criar_lugar(nome, estado[0], estado[1], lugar == rede.lugar, false, numero, altura)
 	total_sala = rede.vagas()
 	gente_sala = rede.pessoas.filter(func(p): return p != null and not p.get("mesa", false)).size()
 	sou_mesa = mesas.has(rede.lugar)
+	for no in [titulo_apelido, apelido]:  # a mesa não tem nome: não é um jogador
+		no.visible = not sou_mesa
 	# Para voltar a jogar é preciso um lugar livre.
 	botao_mesa.disabled = rede.eu_pronto() or not rede.conectada or (gente_sala >= total_sala if sou_mesa else mesas.size() >= MAXIMO_MESAS)
 	botao_mesa.queue_redraw()

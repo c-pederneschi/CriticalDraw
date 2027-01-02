@@ -55,6 +55,7 @@ class Dadinho extends Control:
 	var giro := TAU
 	var trocou := 0
 	var fica := 0.8  # parado com o resultado
+	var raio := 34.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,9 +81,9 @@ class Dadinho extends Control:
 
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, giro)
-		Desenho.dado(self, Vector2.ZERO, 34, [cor], Desenho.NOITE, 2.0)
-		Desenho.talhado(self, str(face), Vector2.ZERO, 17, Desenho.NOITE, 7)
-		Desenho.talhado(self, str(face), Vector2.ZERO, 17, Desenho.OSSO, 3.5)
+		Desenho.dado(self, Vector2.ZERO, raio, [cor], Desenho.NOITE, 2.0)
+		Desenho.talhado(self, str(face), Vector2.ZERO, raio / 2, Desenho.NOITE, 7)
+		Desenho.talhado(self, str(face), Vector2.ZERO, raio / 2, Desenho.OSSO, 3.5)
 
 
 ## Um cristal de mana que voa da barra até a carta, ou do dado até a barra.
@@ -501,13 +502,15 @@ func rolar_vez(numero: int, lugar: Vector2, roxo: bool) -> void:
 
 
 ## O dado de cada um no começo da partida. Dourado e sem surpresas: o 20 e o 1 aqui são só números.
-func rolar_ordem(numero: int, lugar: Vector2) -> void:
+## Na lista, com um jogador em cada linha, os dados são menores.
+func rolar_ordem(numero: int, lugar: Vector2, raio := 34.0) -> void:
 	var dadinho := Dadinho.new()
 	dadinho.dado = numero
 	dadinho.cor = Desenho.LATAO
 	dadinho.cor_final = Desenho.LATAO
 	dadinho.fica = Ritmo.LER_ORDEM
 	dadinho.position = lugar
+	dadinho.raio = raio
 	add_child(dadinho)
 
 

@@ -42,7 +42,7 @@ func _ready() -> void:
 		_testar_dado_da_vez, _testar_sucesso_e_falha, _testar_respostas_critical, _testar_aviso_da_resposta, _testar_fim_critical,
 		_testar_idiomas_critical, _testar_barras, _testar_quadro_apagado, _testar_nomes, _testar_historico,
 		_testar_mana_roxa, _testar_janela_depois_da_reacao, _testar_combo, _testar_menos, _testar_ondas,
-		_testar_partida_inteira, _testar_ordem,
+		_testar_partida_inteira, _testar_ordem, _testar_lista,
 	]
 	for teste in testes.slice(testes.size() * parte / partes, testes.size() * (parte + 1) / partes):
 		await teste.call()
@@ -415,7 +415,7 @@ func _testar_idiomas_na_mesa() -> void:
 	tela.atualizar()
 	tela.janelas.oferecer_efeito(tela.regras.maos[0][0], -1)
 	await _quadros()
-	_conferir(tela.linha_adversarios.get_children().all(func(p): return p.size.x <= tela.LARGURA_PAINEL), "apelido largo cabe no painel")
+	_conferir(tela.placas.linha.get_children().all(func(p): return p.size == Vector2(tela.Placas.LARGURA, 76)) and tela.placas._todos.values().all(func(p): return p.size.x == tela.Placas.LARGURA_LINHA), "apelido largo cabe no quadro")
 	_conferir(_botoes().slice(0, 3).all(func(b): return b.size.x <= 190), "apelido largo cabe no botão de alvo")
 	tela.voltar()
 
@@ -425,7 +425,7 @@ func _testar_barras() -> void:
 	await _preparar_critical([_num(0, 7), _num(0, 1)], 3)
 	tela.atualizar()
 	await _quadros()
-	for barras in [tela.barras_voce, tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]]:
+	for barras in [tela.barras_voce, tela.placas.linha.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]]:
 		_conferir(barras.altura_vida >= 17 and barras.altura_energia >= 12 and barras.size.y >= barras.altura_vida + barras.altura_energia, "as barras são mais grossas e cabem")
 	tela.abrir_menu()
 
@@ -637,7 +637,7 @@ func _testar_historico() -> void:
 func _testar_quadro_apagado() -> void:
 	await _preparar_critical([_num(0, 7), _num(0, 1), _num(2, 2)], 3)
 	var quadro := func(j: int) -> Control:
-		return tela.linha_adversarios.get_children().filter(func(q): return not q.is_queued_for_deletion())[j - 1]
+		return tela.placas._todos[j]
 	tela.regras.vida[1] = 0
 	tela.avisos.eventos = [["vermelha", 0, 10, 10, 7]]
 	tela.atualizar()
@@ -724,7 +724,7 @@ func _testar_ondas() -> void:
 	tela.nova_partida(0, "sobrevivencia")
 	await _quadros()
 	var regras = tela.regras
-	_conferir(tela.linha_adversarios.get_child_count() == 1 and regras.nomes[1] == "Bot 1", "a partida começa com um bot, sem nome: " + regras.nomes[1])
+	_conferir(tela.nesta_linha() == [1] and tela.placas.em_lista() and tela.placas.linha.get_child_count() == 2 and regras.nomes[1] == "Bot 1", "a partida começa com um bot, sem nome: " + regras.nomes[1])
 	_conferir(tela.placar.visible and tela.placar.text.contains("1"), "o placar mostra a onda")
 	tela.partida += 1  # a partida sorteada não continua
 	# Você derruba o bot: os dois dados rolam depois do KO, e as suas barras esperam por eles.
@@ -781,11 +781,18 @@ func _testar_ondas() -> void:
 			TranslationServer.set_locale(codigo)
 			tela.atualizar()
 			await _quadros()
-			var quadros: Array = tela.linha_adversarios.get_children().filter(func(q): return not q.is_queued_for_deletion())
-			_conferir(quadros.size() == total and quadros.all(func(q): return Rect2(0, 0, 1280, 152).encloses(q.get_global_rect()) and not q.get_global_rect().intersects(tela.botao_menu.get_global_rect())), "%d quadros cabem em %s: %s" % [total, codigo, quadros[-1].get_global_rect()])
-			for i in quadros.size():
-				_conferir(quadros.slice(i + 1).all(func(q): return not q.get_global_rect().intersects(quadros[i].get_global_rect())), "%d quadros: um não cobre o outro" % total)
-				_conferir(quadros[i].get_global_rect().has_point(tela._assento(i + 1)), "%d quadros: os avisos apontam para o certo" % total)
+			await _esperar(0.4)  # os quadros deslizam
+			var quadros: Array = tela.placas.linha.get_children()
+			_conferir_quadros(quadros + [tela.placas.botao], "%d bots em %s" % [total, codigo])
+			_conferir_quadros(tela.placas._todos.values(), "%d bots na lista em %s" % [total, codigo])
+			_conferir(tela.placas._todos.size() == total + 1, "a lista inteira tem todos os %d, e você" % total)
+			tela.placas.abrir(true)
+			for j in range(1, total + 1):
+				_conferir(tela.placas._todos[j].get_global_rect().has_point(tela._assento(j)), "%d bots: com a lista aberta, os avisos apontam para o certo" % total)
+			tela.placas.abrir(false)
+			tela.atualizar()
+			await _quadros()
+			quadros = tela.placas.linha.get_children()
 			for no in [tela.info, tela.emblema, tela.contagem]:
 				_conferir(not tela.placar.get_global_rect().intersects(no.get_global_rect()), "o placar não cobre nada em %s" % codigo)
 			_conferir(tela.placar.get_global_rect().end.x <= 1280 and quadros.all(func(q): return not q.get_global_rect().intersects(tela.placar.get_global_rect())), "o placar cabe em %s: %s" % [codigo, tela.placar.get_global_rect()])
@@ -815,6 +822,83 @@ func _testar_ondas() -> void:
 		await get_tree().process_frame
 	_conferir(tela.regras.vencedor > 0 and not tela.regras.vivo(0), "uma partida inteira termina quando você cai")
 	tela.automatico = false
+
+
+## Nenhum cobre o outro nem sai da tela, e o que está dentro cabe.
+func _conferir_quadros(nos: Array, nome: String) -> void:
+	for i in nos.size():
+		var lugar: Rect2 = nos[i].get_global_rect()
+		_conferir(Rect2(Vector2.ZERO, tela.size).encloses(lugar), "%s: cabe na tela: %s" % [nome, lugar])
+		_conferir(nos[i].get_combined_minimum_size().y <= nos[i].size.y + 0.5 and nos[i].get_combined_minimum_size().x <= nos[i].size.x + 0.5, "%s: o conteúdo cabe: %s em %s" % [nome, nos[i].get_combined_minimum_size(), nos[i].size])
+		_conferir(nos.slice(i + 1).all(func(n): return not n.get_global_rect().intersects(lugar)), "%s: um não cobre o outro: %s" % [nome, lugar])
+
+
+## Um adversário fica em cima; vários, na lista da direita, com quem jogou, quem joga e o próximo.
+func _testar_lista() -> void:
+	for modo in ["classico", "critical"]:
+		tela.pausa = 30.0
+		tela.nova_partida(1, modo)
+		tela.partida += 1
+		await _quadros()
+		_conferir(not tela.placas.em_lista() and tela.placas.a_vista == [1] and not tela.placas.botao.visible, modo + ": um adversário, sem lista")
+		_conferir(absf(tela._assento(1).x - 640) < 1 and tela._assento(1).y < 80, modo + ": ele fica em cima, no meio")
+		_conferir_quadros(tela.placas.linha.get_children() + [tela.botao_menu, tela.placa_voce], modo + ": um adversário")
+		tela.nova_partida(5, modo)
+		tela.partida += 1
+		var r = tela.regras
+		r.falta_rolar = false
+		r.vez = 0
+		tela.atualizar()
+		await _quadros()
+		_conferir(tela.placas.a_vista == [5, 0, 1], modo + ": no começo, o de trás, você e o próximo: %s" % [tela.placas.a_vista])
+		r.vez = 1
+		tela.atualizar()
+		_conferir(tela.placas.a_vista == [0, 1, 2], modo + ": a lista anda com a vez: %s" % [tela.placas.a_vista])
+		r.vez = 3
+		tela.atualizar()
+		_conferir(tela.placas.a_vista == [1, 3, 4], modo + ": o último é quem jogou, mesmo se alguém perdeu a vez: %s" % [tela.placas.a_vista])
+		r.sentido = -1
+		tela.atualizar()
+		_conferir(tela.placas.a_vista == [1, 3, 2], modo + ": o próximo segue o sentido: %s" % [tela.placas.a_vista])
+		tela.avisos.eventos = [["+2", 5, 2]]
+		tela.atualizar()
+		await _esperar(0.4)
+		_conferir(tela.placas.a_vista == [1, 3, 2, 5], modo + ": quem foi atingido aparece também: %s" % [tela.placas.a_vista])
+		_conferir_quadros(tela.placas.linha.get_children() + [tela.placas.botao, tela.botao_menu, tela.info, tela.emblema], modo + ": a lista")
+		_conferir(tela.mao.get_children().all(func(c): return not c.get_global_rect().intersects(tela.placas.linha.get_child(3).get_global_rect())), modo + ": e não cobre a mão")
+		tela.avisos.eventos = []
+		tela.atualizar()
+		await _quadros()
+		# Segurar mostra enquanto segura; um toque curto deixa aberta até outro toque.
+		for no in [tela.placas.botao, tela.placas.toque]:
+			var meio: Vector2 = no.get_global_rect().get_center()
+			_apertar_em(meio, true)
+			_conferir(tela.placas.painel.visible and tela.placas._todos.size() == 6, modo + ": apertar mostra todos")
+			tela.atualizar()
+			_conferir(tela.placas.painel.visible, modo + ": e continua quando a mesa muda")
+			await _esperar(0.35)
+			_apertar_em(meio, false)
+			_conferir(not tela.placas.painel.visible, modo + ": soltar esconde")
+			_apertar_em(meio, true)
+			_apertar_em(meio, false)
+			_conferir(tela.placas.painel.visible, modo + ": um toque curto deixa aberta")
+			await _quadros()
+			_apertar_em(tela.placas.painel.get_global_rect().get_center(), true)
+			_apertar_em(tela.placas.painel.get_global_rect().get_center(), false)
+			_conferir(not tela.placas.painel.visible, modo + ": outro toque fecha")
+		tela.placas.abrir(true)
+		tela.voltar()
+		_conferir(not tela.placas.aberta and tela.camada == null, modo + ": o botão Voltar fecha a lista antes de perguntar")
+	tela.abrir_menu()
+
+
+func _apertar_em(lugar: Vector2, aperta: bool) -> void:
+	var evento := InputEventMouseButton.new()
+	evento.button_index = MOUSE_BUTTON_LEFT
+	evento.pressed = aperta
+	evento.position = lugar
+	evento.global_position = lugar
+	get_viewport().push_input(evento, true)
 
 
 ## Todos rolam um D20, ninguém joga antes, e os quadros se arrumam na ordem das vezes.
@@ -898,7 +982,7 @@ func _apertar(qual: int) -> void:
 func _testar_efeitos_critical() -> void:
 	var ataque := _num(0, 7)
 	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 3)
-	_conferir(tela.barras_voce.is_visible_in_tree() and not tela.espaco_voce.visible, "o Critical mostra as barras")
+	_conferir(tela.barras_voce.is_visible_in_tree(), "o Critical mostra as barras")
 	_clicar(_meio(ataque))
 	await _quadros()
 	_conferir(_botoes().size() == 5 and tela.barras_voce.gasto > 0, "a vermelha oferece 3 alvos, sem efeito e voltar")
@@ -1244,7 +1328,7 @@ func _testar_aviso_da_resposta() -> void:
 			if tipo == Carta.Tipo.INVERTER:
 				_conferir(tela.efeitos.avisos.size() == 2 and tela.efeitos.avisos[1].espera >= aviso.espera + tela.Ritmo.REACAO, "o dado só rola depois do aviso")
 				_conferir(is_equal_approx(tela.barras_voce.valores[0], 1.0), "a vida ainda não desceu")
-			var dela: Control = tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]
+			var dela: Control = tela.placas.linha.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]
 			_conferir(is_equal_approx(dela.valores[1], 0.75) and dela.deslize[0] > 0 and _cristais_no_ar() == 2, "a resposta é paga antes de sair da mão: %s" % [dela.valores])
 			_conferir(is_equal_approx(aviso.espera, tela.Ritmo.voo(2) + tela.Ritmo.JOGAR), "o aviso vem quando a carta chega à mesa")
 	TranslationServer.set_locale("pt")
@@ -1313,11 +1397,14 @@ func _testar_idiomas_critical() -> void:
 		tela.tela_cheia.jeito = "ensina"
 		tela.atualizar()
 		await _quadros()
-		var paineis: Array = tela.linha_adversarios.get_children()
-		_conferir(paineis.size() == total and paineis.all(func(p): return Rect2(0, 0, tela.size.x, 148).encloses(p.get_global_rect())), "%d painéis cabem em cima: %s" % [total, paineis[-1].get_global_rect()])
+		await _esperar(0.4)
+		var paineis: Array = tela.placas.linha.get_children()
+		_conferir(paineis.size() == 3, "com %d adversários, aparecem três" % total)
+		_conferir_quadros(paineis + [tela.placas.botao, tela.info, tela.emblema, tela.botao_passar], "%d adversários" % total)
+		_conferir_quadros(tela.placas._todos.values(), "%d adversários na lista" % total)
 		for no in paineis + tela.mao.get_children() + [tela.info, tela.placa_voce, tela.tela_cheia]:
 			_conferir(not no.get_global_rect().intersects(tela.botao_menu.get_global_rect()), "%d painéis: o Desistir não cobre nada" % total)
-		_conferir([1, total].all(func(j): return absf(tela._assento(j).x - paineis[j - 1].get_rect().get_center().x) < 2), "%d painéis: os avisos apontam para o painel certo" % total)
+		_conferir(tela.placas.a_vista.filter(func(j): return j != 0).all(func(j): return tela.placas.quadro_de(j).get_rect().has_point(tela._assento(j))), "%d painéis: os avisos apontam para o painel certo" % total)
 		for carta in [_num(0, 7), _num(2, 3)]:
 			tela.regras.maos[0].append(carta)
 			tela.janelas.oferecer_efeito(carta, 0)
@@ -1348,7 +1435,6 @@ func _testar_idiomas_critical() -> void:
 		tela.regras.pendente = {}
 		_conferir(not tela.aviso.get_rect().intersects(tela.placa_voce.get_rect()), codigo + ": o aviso não cobre as suas barras")
 		_conferir(tela.placa_voce.get_combined_minimum_size().y <= tela.placa_voce.size.y, codigo + ": as barras cabem na sua placa")
-		_conferir(tela.linha_adversarios.get_global_rect().end.y <= 148, codigo + ": os painéis não cobrem o registro")
 	TranslationServer.set_locale("pt")
 
 
@@ -1383,7 +1469,7 @@ func _testar_tela_cheia() -> void:
 	_clicar(botao.get_global_rect().get_center())
 	_conferir(botao.dica.visible, "e recebe o toque na partida")
 	_clicar(botao.get_global_rect().get_center())
-	for no in tela.linha_adversarios.get_children() + tela.mao.get_children() + [tela.botao_menu, tela.info, tela.placa_voce]:
+	for no in tela.placas.linha.get_children() + tela.mao.get_children() + [tela.botao_menu, tela.info, tela.placa_voce]:
 		_conferir(not no.get_global_rect().intersects(botao.get_global_rect()), "o botão não cobre a mesa: %s" % [no.get_global_rect()])
 	tela.janelas.perguntar_desistir()
 	await _quadros()

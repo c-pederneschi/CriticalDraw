@@ -23,7 +23,7 @@ func _init() -> void:
 	dica.add_theme_font_size_override("font_size", 24)
 	dica.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dica)
-	pressed.connect(_trocar)
+	pressed.connect(trocar)
 
 
 func _ready() -> void:
@@ -48,7 +48,8 @@ func atualizar() -> void:
 	queue_redraw()
 
 
-func _trocar() -> void:
+## Também vale para o botão das configurações.
+func trocar() -> void:
 	if dica.visible:
 		_esconder()
 		if jeito == "ensina":

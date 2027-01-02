@@ -17,8 +17,6 @@ const TEXTOS := {
 	"CARTA_E_COR": "{carta} {cor}",
 	"CARTAS_UMA": "1 carta",
 	"CARTAS_VARIAS": "{total} cartas",
-	"MAO_UMA": "{jogador}: 1 carta",
-	"MAO_VARIAS": "{jogador}: {total} cartas",
 	# O que aconteceu. As frases terminadas em _VOCE falam com quem está jogando
 	"JOGOU": "{jogador} jogou {carta}",
 	"JOGOU_VOCE": "Você jogou {carta}",
@@ -194,6 +192,7 @@ const TEXTOS := {
 	# Usados em várias telas
 	"MENU": "Menu",
 	"VOLTAR": "Voltar",
+	"VER_TODOS": "Ver todos ({total})",
 	"HISTORICO": "Histórico",
 	"HISTORICO_TITULO": "Histórico da partida",
 	"HISTORICO_FECHAR": "Fechar",
@@ -303,6 +302,7 @@ const TEXTOS := {
 	"MESA_OPCAO": "Só assistir (mesa)",
 	"MESA_REGRA": "Este aparelho mostra o jogo. Cada um joga no seu.",
 	"MESA_FIM": "Fim da partida.",
+	"MESA_SAIR": "Sair da partida?",
 	"DESISTIR_FRASE_MESA": "A partida continua sem a mesa. Não dá para voltar.",
 	"CONTA_EM_BREVE": "Contas: em breve",
 	"CONTA_CONVIDADO": "Entrar ou criar conta",
@@ -349,6 +349,9 @@ const TEXTOS := {
 	"MENU_IDIOMA": "Idioma",
 	"MENU_SOM_LIGADO": "Som: ligado",
 	"MENU_SOM_DESLIGADO": "Som: desligado",
+	"MENU_TELA_CHEIA_LIGADA": "Tela cheia: sim",
+	"MENU_TELA_CHEIA_DESLIGADA": "Tela cheia: não",
+	"MENU_JANELA": "Tamanho da janela",
 	# Como jogar: até 2 linhas por frase, para caber na tela
 	"MENU_A_PARTIDA": "A partida",
 	"MENU_REGRA_INICIO": "Cada jogador começa com 7 cartas. Um D20 define a ordem.",

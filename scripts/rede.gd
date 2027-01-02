@@ -110,9 +110,9 @@ func renomear(novo: String) -> void:
 		_falar({"t": "nome", "valor": nome})
 
 
-## O apelido de cada lugar, ou "" para quem não escolheu.
+## O apelido de cada lugar, ou "" para quem não escolheu e para as mesas, que não são jogadores.
 func apelidos() -> Array:
-	return pessoas.map(func(p): return "" if p == null else str(p.get("nome", "")))
+	return pessoas.map(func(p): return "" if p == null or p.get("mesa", false) else str(p.get("nome", "")))
 
 
 func eu_pronto() -> bool:
@@ -294,7 +294,7 @@ func _perder() -> void:
 	conectada = false
 	_desde = _agora()
 	# Na partida, só vale o mesmo lugar. Na sala de espera, serve qualquer um.
-	_pedido = {"t": "entrar", "versao": VERSAO, "codigo": codigo, "ficha": _ficha, "voltar": comecou or dono}
+	_pedido = {"t": "entrar", "versao": VERSAO, "codigo": codigo, "ficha": _ficha, "voltar": comecou or dono, "mesa": mesas().has(lugar)}
 	mudou.emit()
 
 

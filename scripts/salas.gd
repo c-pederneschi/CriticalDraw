@@ -197,6 +197,9 @@ func _ver_presentes() -> Array:
 
 
 func _sala_mudou() -> void:
+	# O nome de uma mesa não serve para os bots: ela não joga.
+	for lugar in rede.mesas():
+		conhecidos.erase(str(rede.pessoas[lugar].get("nome", "")))
 	for nome in rede.apelidos():
 		if nome != "" and not conhecidos.has(nome):
 			conhecidos.append(nome)
@@ -221,9 +224,11 @@ func _sala_mudou() -> void:
 			continue
 		var jogador := posmod(lugar - rede.lugar, presentes.size())
 		if presentes[lugar] == 2:
-			tela.registrar_texto(tela.frase("CAIU", jogador))
+			if not tela.regras.mesas.has(jogador):
+				tela.registrar_texto(tela.frase("CAIU", jogador))
 		elif foi == 2 and presentes[lugar] == 1:
-			tela.registrar_texto(tela.frase("VOLTOU", jogador))
+			if not tela.regras.mesas.has(jogador):
+				tela.registrar_texto(tela.frase("VOLTOU", jogador))
 			if rede.dono and rede.conectada and lugar > 0:
 				_enviar_visao(lugar)
 		elif presentes[lugar] == 0 and not tela.regras.mesas.has(jogador):
@@ -371,6 +376,7 @@ func _perdeu_a_sala(motivo: String) -> void:
 		return
 	if tela.regras != null:
 		tela.abrir_menu()
+	tela.camada.oferecer_volta(not rede.lugar_guardado().is_empty())  # a partida pode não existir mais
 	_avisar_rede(motivo)
 
 

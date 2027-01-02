@@ -1,7 +1,7 @@
 # CriticalDraw: documento do jogo
 
-**Versão do jogo:** 0.22.0
-**Última atualização:** 01/01/2027
+**Versão do jogo:** 0.30.0
+**Última atualização:** 02/01/2027
 
 Como ler este documento:
 
@@ -80,7 +80,7 @@ Como está no jogo, provisório 🟡:
 - **Sozinho:** o menu não pergunta quantos adversários. Começa você contra 1 bot.
 - **Online:** a sala tem até 4 lugares para pessoas, além das mesas. Um lugar vazio não joga. Só com mesas na sala, o computador joga no lugar das pessoas.
 - **Quem sai** é trocado pelo computador, que continua no time das pessoas.
-- **Mesa:** o quadro dos amigos é verde. O bot que cai some, e o novo pode usar o lugar dele, com outro número. Com mais de 8 quadros, eles ficam pequenos, em duas linhas.
+- **Mesa:** o quadro dos amigos é verde. O bot que cai some, e o novo pode usar o lugar dele, com outro número. Os quadros ficam na lista da direita.
 - **Placar:** ao lado da mesa ficam a onda, os bots derrotados e quantas jogadas faltam para o próximo.
 - **Fim:** não há vitória. A janela mostra a onda em que a partida parou e quantos bots caíram.
 
@@ -406,10 +406,19 @@ O menu inicial também tem:
 
 - **Como jogar:** cinco páginas, "Como jogar", "Modo Critical", "Mana roxa e combo", "Modo Arena" e "Modo Sobrevivência".
 - **Tutoriais:** partidas curtas que ensinam um assunto de cada vez.
-- **Configurações:** idioma e som.
+- ✅ **Configurações:** idioma, som, tela cheia (sim ou não) e, no computador, o tamanho da janela. No navegador, quem manda no tamanho é ele: só há tela cheia.
 - **Sair:** só fora do navegador.
 - **Conta:** o botão no canto de cima, à esquerda, ainda cinza, com "Contas: em breve".
-- **Voltar à partida:** aparece para quem caiu de uma sala.
+- ✅ **Voltar à partida:** aparece para quem caiu de uma sala, e some quando a partida não existe mais.
+
+Na partida, os quadros dos jogadores:
+
+- ✅ **Cada quadro:** à esquerda, o símbolo de cartas e o número; ao lado, o nome. No Critical, o número é maior que o nome, e a vida e a mana ficam embaixo do nome.
+- ✅ **Um adversário:** o quadro fica em cima, no meio.
+- ✅ **Vários adversários:** uma lista na direita mostra quem jogou por último, quem joga agora e o próximo. O botão "Ver todos" abre a lista inteira.
+- 🟡 **Ver todos:** segurar mostra só enquanto segura; um toque curto deixa aberta até outro toque. Ela abre sozinha enquanto os dados da ordem rolam.
+- 🟡 **Quem é atingido:** se não está entre os três, aparece embaixo do botão por um momento.
+- 🟡 **Tela de mesa:** mostra todos em cima, sem lista.
 
 Com o aparelho em pé, um aviso pede para girar. No Android, o Voltar do aparelho sobe uma tela.
 
@@ -552,6 +561,7 @@ Um aparelho pode ser só a mesa, como uma TV ou um computador. Ele mostra as bar
 
 - ✅ **Como ligar:** na sala de espera, marcar "Só assistir (mesa)". Vale para qualquer pessoa, inclusive quem criou a sala.
 - ✅ **Mais de uma mesa:** cabem até 4 por sala, em lugares extras. Elas não contam nos 2 a 8 jogadores.
+- ✅ **Não é um jogador:** a mesa não tem nome nem número. Na sala, fica depois de todos, com o desenho de uma tela. Nenhum computador usa o apelido daquele aparelho.
 - **Pronto:** a mesa também marca. Depois disso, não dá para mudar. Para esperar alguém, deixe para marcar depois que a pessoa entrar.
 - ✅ **Só bots:** uma mesa sozinha já pode começar. A partida fica só entre os computadores.
 - **Voltar a jogar:** é só desmarcar, se ainda houver um lugar livre.

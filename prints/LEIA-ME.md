@@ -109,6 +109,7 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `132-cristais-voando-do-dado.png` | Os cristais ganhos voando do dado até a barra | Jogar uma carta azul |
 | `134-dados-da-ordem.png` | Cada jogador rola um D20 para a ordem | Começar uma partida |
 | `135-quem-comeca.png` | Quem começa, com os quadros na ordem das vezes | Logo depois dos dados |
+| `136-lista-de-jogadores-aberta.png` | A lista com todos os jogadores | Partida com 2 adversários ou mais > Ver todos |
 | `133-cristais-estourando-na-falha.png` | Os cristais estourando | Tirar 1 em uma carta azul |
 | `59-mana-roxa-perdida.png` | A mana roxa perdida | Tirar 1 no dado roxo, no começo da vez |
 | `118-sobrevivencia-sozinho.png` | Sobrevivência: você contra 2 bots | Partida de Sobrevivência |

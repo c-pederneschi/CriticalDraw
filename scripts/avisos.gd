@@ -88,7 +88,7 @@ func mostrar_eventos() -> void:
 			tela.efeitos.rolar_vez(evento[3], tela.lugar_do_saldo(jogador), tela.regras.roxa(jogador) > 0)
 			continue
 		if nome == "ordem":
-			tela.efeitos.rolar_ordem(evento[3], tela.lugar_do_saldo(jogador))
+			tela.efeitos.rolar_ordem(evento[3], tela.lugar_do_saldo(jogador), tela.placas.raio_do_dado(jogador))
 			continue
 		if CORES_DO_DADO.has(nome):
 			_mostrar_dado(evento)
@@ -175,11 +175,11 @@ func _mostrar_reacao(evento: Array) -> void:
 
 
 func _sacudir(jogador: int, espera: float) -> void:
-	var qual := tela.nesta_linha().find(jogador)
+	var quadro := tela.placas.quadro_de(jogador)
 	if jogador == tela.HUMANO:
 		tela.efeitos.sacudir(tela.placa_voce, espera)
-	elif qual >= 0:
-		tela.efeitos.sacudir(tela.linha_adversarios.get_child(qual), espera)
+	elif quadro != null:
+		tela.efeitos.sacudir(quadro, espera)
 
 
 ## Uma pessoa caiu na Sobrevivência, e ainda há um amigo de pé para trazê-la de volta.

@@ -29,12 +29,11 @@ const Pecas := preload("res://scripts/pecas.gd")
 const Salas := preload("res://scripts/salas.gd")
 const Avisos := preload("res://scripts/avisos.gd")
 const Janelas := preload("res://scripts/janelas.gd")
+const Placas := preload("res://scripts/placas.gd")
+const Video := preload("res://scripts/video.gd")
 const HUMANO := 0
 const ALTO_DO_REGISTRO := 170.0  # 6 linhas
-const LARGURA_PAINEL := 250.0  # com muita gente, os painéis ficam mais estreitos
-const ESPACO_PAINEL := 16.0
-const UMA_LINHA := 8  # com mais quadros que isso, eles ficam pequenos, em duas linhas
-const ALTO_COMPACTO := 62.0
+const LARGURA_VOCE := 250.0
 const DESCANSO := 250  # milésimos sem aceitar outro toque depois de uma jogada
 
 var regras: Regras = null
@@ -60,7 +59,6 @@ var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
 var tutorial: Tutorial = null  # só durante o tutorial interativo
 var paradas: Tween = null  # as explicações marcadas para esta cena do tutorial
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
-var quadros := {}  # onde está o quadro de cada adversário, para deslizar quando a ordem sai
 var apagados := {}  # eliminados cujo quadro já se apagou: ele não volta a acender
 
 var salas := Salas.new(self)
@@ -72,7 +70,7 @@ var erros := Erros.new()
 var dado := Arte.new("dado", Vector2(320, 320))
 var mesa := Control.new()
 var mao := Leque.new()
-var linha_adversarios := Control.new()  # os quadros de cima, na ordem de nesta_linha()
+var placas := Placas.new(self)  # os quadros dos outros jogadores
 var aviso := Label.new()
 var registro := Label.new()
 var botao_historico := Button.new()
@@ -82,10 +80,10 @@ var placar := Label.new()  # a onda e quando chega o próximo bot
 var contagem := Label.new()
 var emblema := Arte.new("emblema", Vector2(52, 52))
 var placa_voce := PanelContainer.new()
+var cartas_voce := HBoxContainer.new()  # o símbolo e o número
 var nome_voce := Label.new()
 var barras_voce := Barras.new(39.0)
 var carta_em := Rect2()  # a carta que está sendo paga: os cristais voam até ela
-var espaco_voce := Control.new()
 var efeitos := Efeitos.new()
 var gire := Label.new()
 var botao_passar := Button.new()
@@ -104,9 +102,9 @@ func _ready() -> void:
 	var retratos := Retratos.new()
 	retratos.pronta.connect(_mostrar_jogo, CONNECT_ONE_SHOT)
 	add_child(retratos)
-	for no in [linha_adversarios, dado, mesa, registro, info, placar, contagem, emblema, placa_voce, aviso, mao, botao_historico, botao_passar, botao_menu, efeitos, som, revisao, gire, tela_cheia]:
+	for no in [dado, mesa, registro, info, placar, contagem, emblema, placa_voce, aviso, mao, botao_historico, botao_passar, botao_menu, placas, efeitos, som, revisao, gire, tela_cheia]:
 		add_child(no)
-	for no in [mesa, linha_adversarios, placa_voce]:
+	for no in [mesa, placa_voce]:
 		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.add_theme_font_size_override("font_size", 26)
@@ -121,12 +119,17 @@ func _ready() -> void:
 	registro.clip_text = true
 	registro.add_theme_color_override("font_color", Desenho.discreto)
 	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 0)
+	coluna.add_theme_constant_override("separation", 2)
+	coluna.alignment = BoxContainer.ALIGNMENT_CENTER
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nome_voce.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	coluna.add_child(nome_voce)
-	espaco_voce.custom_minimum_size.y = 12
-	coluna.add_child(espaco_voce)
 	coluna.add_child(barras_voce)
-	placa_voce.add_child(coluna)
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 10)
+	lados.add_child(cartas_voce)
+	lados.add_child(coluna)
+	placa_voce.add_child(lados)
 	mao.escolhida.connect(_clicar_carta)
 	Pecas.estilizar(botao_passar, "", true)
 	botao_passar.pressed.connect(func(): agir(regras.comprar if regras.acumulado > 0 else regras.passar))
@@ -153,6 +156,8 @@ func _ready() -> void:
 	conta.servidor = salas.rede.servidor
 	add_child(conta)
 	erros.site = conta.site()
+	if get_parent() == get_tree().root:  # nos testes, a janela não é do jogo
+		Video.carregar()
 	abrir_menu()
 	_ajustar_tela()
 	salas.entrar_pelo_link(Rede.codigo_do_link())
@@ -172,10 +177,12 @@ func _ajustar_tela() -> void:
 		janelas.fechar_camada()  # a escolha de cor depende da altura da tela
 	atualizar()
 	tela_cheia.atualizar()
+	if camada is Menu:
+		camada.escrever_video()
 	por_tela_cheia()
 
 
-## No canto de cima do menu, ou embaixo do "Desistir" na partida. Some quando cobriria uma janela.
+## No canto de cima do menu. Na partida, embaixo do "Desistir" ou, quando a lista dos jogadores está lá, ao lado dele. Some quando cobriria uma janela.
 func por_tela_cheia() -> void:
 	await get_tree().process_frame  # o menu precisa se arrumar antes
 	var lugar := Rect2(size.x - _margem() - tela_cheia.size.x, 16, tela_cheia.size.x, tela_cheia.size.y)
@@ -186,6 +193,8 @@ func por_tela_cheia() -> void:
 		cabe = false
 	elif regras != null and sou_mesa():
 		lugar.position = botao_menu.position - Vector2(lugar.size.x + 12, 0)
+	elif regras != null and placas.em_lista():
+		lugar.position = Vector2(botao_menu.position.x - lugar.size.x - 12, botao_menu.position.y)
 	elif regras != null:
 		lugar.position.y = botao_menu.get_rect().end.y + 12
 	tela_cheia.move_to_front()  # os cliques seguem esta ordem, e não o z_index
@@ -287,6 +296,8 @@ func dar_nomes() -> void:
 
 
 func _conhecidos() -> Array:
+	if sou_mesa():
+		return salas.conhecidos
 	return salas.conhecidos + [salas.rede.nome.replace("{", "").replace("}", "")]
 
 
@@ -319,7 +330,7 @@ func limpar_partida() -> void:
 	vez_mostrada = -1
 	cor_mostrada = -1
 	quantidades = []
-	quadros.clear()
+	placas.limpar()
 	comprando = false
 	livre_em = 0
 	salas.limpar()
@@ -541,9 +552,9 @@ func _explicar(qual: int, dados: Dictionary) -> void:
 		"voce":
 			area = Rect2(placa_voce.position, placa_voce.size)
 		"bia":
-			area = linha_adversarios.get_child(0).get_global_rect()
+			area = placas.lugar_de(1)
 		"caio":
-			area = linha_adversarios.get_child(1).get_global_rect()
+			area = placas.lugar_de(2)
 		"monte":
 			area = Rect2(_lugar_do_monte(), CartaVisual.TAMANHO)
 		"cor":
@@ -581,7 +592,7 @@ func _mostrar_licao() -> void:
 func lugar_do_saldo(jogador: int) -> Vector2:
 	if jogador == HUMANO:
 		return placa_voce.position + Vector2(placa_voce.size.x + 62, 48)
-	return _assento(jogador) + Vector2(0, 106 if not _compacto() else 20)
+	return placas.lugar_do_saldo(jogador)
 
 
 func frase(chave: String, jogador: int, dados := {}) -> String:
@@ -596,11 +607,16 @@ func atualizar() -> void:
 	var de_quem := maxi(vez_mostrada, 0)
 	for evento in avisos.eventos.filter(avisos.eh_reacao):
 		de_quem = evento[1]  # a carta do topo é a de quem respondeu, fora da vez
+	placas.size = size
+	if regras != null:
+		placas.arrumar()
+	else:
+		placas.limpar()
 	var origem := _assento(de_quem) - CartaVisual.TAMANHO / 2
 	var trocou := regras != null and ultima_mostrada != null and ultima_mostrada != regras.topo()
 	avisos.preparo = Ritmo.voo(Barras.cristais_do_gasto(avisos.gasto_de(de_quem))) if trocou else 0.0
 	if avisos.preparo > 0 and de_quem != HUMANO:
-		origem.y += 86 if _compacto() else 118  # embaixo do quadro, para não cobrir as barras
+		origem = placas.saida_da_carta(de_quem) - CartaVisual.TAMANHO / 2
 	efeitos.tirar_cristais()
 	if regras != null:
 		for visual in mao.get_children():
@@ -609,10 +625,9 @@ func atualizar() -> void:
 	if avisos.preparo > 0 and de_quem == HUMANO:
 		origem.y -= 50  # acima da mão, que já se fecha embaixo dela
 	carta_em = Rect2(origem + CartaVisual.TAMANHO / 2 - Vector2(13, 10), Vector2(26, 20))
-	for no in [linha_adversarios, mesa]:
-		for filho in no.get_children():
-			no.remove_child(filho)
-			filho.queue_free()
+	for filho in mesa.get_children():
+		mesa.remove_child(filho)
+		filho.queue_free()
 	for no in [dado, mao, aviso, registro, info, contagem, emblema, placa_voce, botao_menu]:
 		no.visible = regras != null
 	placar.visible = regras != null and regras.tem_ondas()
@@ -635,7 +650,7 @@ func atualizar() -> void:
 	if avisos.eventos.any(avisos.eh_reacao) and avisos.eventos.any(func(e): return not e[0] in avisos.SEM_AVISO and not avisos.eh_reacao(e)):
 		avisos.chegada += Ritmo.REACAO
 	var mudou_vez := vez_mostrada != regras.vez or avisos.eventos.any(func(e): return e[0] == "ORDEM")
-	_mostrar_adversarios(mudou_vez)
+	placas.mostrar(mudou_vez)
 	_mostrar_mesa(origem, de_quem)
 	_mostrar_mao()
 	_mostrar_textos(mudou_vez)
@@ -684,16 +699,19 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 		_escrever_registro(historico.size())
 	registro.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var quantidade: int = regras.maos[HUMANO].size()
-	nome_voce.text = Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[HUMANO]})
-	placa_voce.add_theme_stylebox_override("panel", Desenho.placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 16, 8))
 	var critical := regras.tem_vida()
-	espaco_voce.visible = not critical
+	for filho in cartas_voce.get_children():
+		cartas_voce.remove_child(filho)
+		filho.queue_free()
+	cartas_voce.add_child(Placas.criar_cartas(str(quantidade), 36, Desenho.CORES[0].lightened(0.35) if quantidade == 1 and regras.zerar_vence() else Desenho.OSSO))
+	nome_voce.text = regras.nomes[HUMANO]
+	placa_voce.add_theme_stylebox_override("panel", Desenho.placa(Desenho.NOITE, 12, _borda(quantidade, minha or (regras.falta_rolar and regras.vez == HUMANO)), 3, 12, 6))
 	barras_voce.visible = critical
 	if critical:
 		_encher(barras_voce, HUMANO)
 	# Com as barras a placa é mais alta: sobe um pouco para não encostar na carta levantada.
 	placa_voce.position = Vector2(margem, 386 if critical else 404)
-	placa_voce.size = Vector2(210, 95 if critical else 62)
+	placa_voce.size = Vector2(LARGURA_VOCE, 95 if critical else 62)
 	emblema.cor = regras.cor_ativa
 	emblema.position = _centro() + Vector2(180, -92)
 	emblema.queue_redraw()
@@ -701,21 +719,25 @@ func _mostrar_textos(mudou_vez: bool) -> void:
 	if regras.jogadores() > 2:
 		info.text += "\n" + Idiomas.texto("SENTIDO_DIREITA" if regras.sentido == 1 else "SENTIDO_ESQUERDA")
 	info.position = _centro() + Vector2(180, -36)
+	# A lista dos jogadores começa logo à direita.
+	var livre := size.x - margem - (Placas.LARGURA + 14 if placas.em_lista() else 0.0) - info.position.x
+	caber(info, 24, livre)
+	info.reset_size()
 	if regras.tem_ondas():
 		var falta := Ondas.falta(regras)
 		placar.text = Idiomas.texto("PLACAR_ONDA", {"onda": regras.onda, "total": regras.derrotados})
 		placar.text += "\n" + (Idiomas.contar("PLACAR_FALTA", falta) if falta > 0 else "")
 		placar.position = _centro() + Vector2(180, -148)
+		caber(placar, 20, livre)
+		placar.reset_size()
 	contagem.text = Idiomas.contar("CARTAS", regras.monte.size())
 	contagem.position = _centro() + Vector2(-292, 88)
 	contagem.size = Vector2(130, 30)
 	botao_passar.position = _centro() + Vector2(180, 38)
-	botao_passar.size = Vector2(190, 66)
+	botao_passar.size = Vector2(180, 66)
 	botao_menu.text = "TUTORIAL_SAIR" if tutorial != null else ("MENU" if sou_mesa() else "DESISTIR")
 	botao_menu.size = Vector2(150 if tutorial == null else 250, 66)
-	# Com mais de 3 painéis, a linha de cima é toda deles e o botão desce.
-	var alto := 14.0 if nesta_linha().size() <= 3 else 150.0
-	botao_menu.position = Vector2(size.x - margem - botao_menu.size.x, size.y - 80 if sou_mesa() else alto)
+	botao_menu.position = Vector2(size.x - margem - botao_menu.size.x, size.y - 80 if sou_mesa() else 14.0)
 
 
 ## Acesa para quem está na vez; vermelha para quem está com 1 carta.
@@ -729,34 +751,10 @@ func _borda(quantidade: int, da_vez: bool) -> Color:
 func _assento(jogador: int) -> Vector2:
 	if jogador == HUMANO:
 		return Vector2(size.x / 2, size.y - 90)
-	var linha := nesta_linha()
-	var qual := maxi(linha.find(jogador), 0)
-	var cabem := _por_linha()
-	var nesta := mini(cabem, linha.size() - qual / cabem * cabem)  # quantos há na linha de cima ou na de baixo
-	var x := size.x / 2 + (qual % cabem - (nesta - 1) / 2.0) * (_largura_painel() + _espaco_painel())
-	return Vector2(x, 14 + (qual / cabem + 0.5) * ALTO_COMPACTO + qual / cabem * 6 if _compacto() else 76.0)
+	return placas.lugar_de(jogador).get_center()
 
 
-## Muitos quadros, como na Sobrevivência com 4 pessoas: pequenos e em duas linhas.
-func _compacto() -> bool:
-	return nesta_linha().size() > UMA_LINHA
-
-
-func _por_linha() -> int:
-	var quantos := maxi(nesta_linha().size(), 1)
-	return ceili(quantos / 2.0) if quantos > UMA_LINHA else quantos
-
-
-func _largura_painel() -> float:
-	var quantos := _por_linha()
-	return minf(LARGURA_PAINEL, floorf((size.x - _margem() * 2 - _espaco_painel() * (quantos - 1)) / quantos))
-
-
-func _espaco_painel() -> float:
-	return ESPACO_PAINEL if nesta_linha().size() <= 4 else 10.0
-
-
-## Quem aparece na linha de cima: todos, menos você e as mesas, na ordem em que jogam depois de você.
+## Quem tem quadro: todos, menos você e as mesas, na ordem em que jogam depois de você.
 ## Enquanto os dados da ordem rolam, na ordem dos lugares, para não contar o resultado. Nas ondas, o bot que caiu dá lugar aos outros.
 func nesta_linha() -> Array:
 	if regras == null:
@@ -783,6 +781,8 @@ func mudar_lugares(antes: int, agora: int, eu: int) -> void:
 		apagados[j] = true
 	if vez_mostrada >= 0:
 		vez_mostrada = novo.call(vez_mostrada)
+	if placas.anterior >= 0:
+		placas.anterior = novo.call(placas.anterior)
 
 
 ## Os adversários recebem cartas viradas saindo do monte. As suas são animadas em leque.gd.
@@ -851,13 +851,14 @@ func _pulsar(no: Control) -> void:
 	no.create_tween().tween_property(no, "scale", Vector2.ONE, 0.4).from(Vector2(1.08, 1.08)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-func _encher(barras: Barras, jogador: int) -> void:
+## O mesmo jogador pode ter mais de uma barra na tela: os cristais só voam de uma delas.
+func _encher(barras: Barras, jogador: int, com_voos := true) -> void:
 	var premio := avisos.espera_do_premio() if regras.tem_ondas() and regras.times[jogador] == Regras.PESSOAS else 0.0
 	var rola := avisos.rola_mana(jogador)
 	var antes: Array = barras_antes[jogador] if jogador < barras_antes.size() else []
 	# Fora dos dados grandes, só o do começo da vez dá mana, e quem ganha é o jogador da vez.
 	var voos := barras.mostrar(Barras.ler(regras, jogador), antes, {"dado": avisos.espera_do_dado(), "roxa": avisos.espera_da_roxa(), "premio": premio, "gasto": avisos.gasto_de(jogador), "voam": rola or jogador == regras.vez, "estouram": avisos.perdeu_mana(jogador)})
-	for voo in voos:
+	for voo in voos if com_voos else []:
 		var na_barra := barras.lugar_do_cristal.bind(voo.lugar)
 		var cor: Color = Desenho.ROXO if voo.roxo else Desenho.CORES[1].lightened(0.12)
 		if voo.faz == "estoura":
@@ -904,85 +905,6 @@ func _texto_aviso() -> String:
 	if regras.comprada != null:
 		return Idiomas.texto("COMPRADA_SERVE")
 	return Idiomas.texto("SUA_VEZ")
-
-
-func _mostrar_adversarios(mudou_vez: bool) -> void:
-	var largura := _largura_painel()
-	var estreito := nesta_linha().size() > 4
-	var compacto := _compacto()
-	var dentro := largura - (20 if estreito else 28)
-	for jogador in nesta_linha():
-		var quantidade: int = regras.maos[jogador].size()
-		var da_vez: bool = regras.vez == jogador and regras.vencedor < 0 and not regras.falta_ordem
-		var amigo: bool = regras.amigos(HUMANO, jogador)  # o quadro dele é verde
-		var painel := PanelContainer.new()
-		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		painel.add_theme_stylebox_override("panel", Desenho.placa(Desenho.NOITE if not amigo else Desenho.FUNDAS[2], 14, _borda(quantidade, da_vez) if da_vez or not amigo else Desenho.CORES[2], 4 if da_vez or quantidade == 1 else 3, 10 if estreito else 14, 8 if not compacto else 4))
-		painel.custom_minimum_size.x = largura
-		painel.pivot_offset = Vector2(largura / 2, 55 if not compacto else 30)
-		painel.position = Vector2(_assento(jogador).x - largura / 2, 14 if not compacto else _assento(jogador).y - ALTO_COMPACTO / 2)
-		var coluna := VBoxContainer.new()
-		coluna.add_theme_constant_override("separation", 2)
-		var nome := Label.new()
-		nome.text = regras.nomes[jogador] if estreito else Idiomas.contar("MAO", quantidade, {"jogador": regras.nomes[jogador]})
-		nome.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nome.custom_minimum_size.y = 34 if not compacto else 24  # igual para todos: a letra menor não desalinha as barras
-		nome.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		caber(nome, 24 if not compacto else 18, dentro - (44 if compacto else 0))
-		if da_vez:
-			nome.add_theme_color_override("font_color", Desenho.LUZ)
-		var cartas := HBoxContainer.new()
-		cartas.alignment = BoxContainer.ALIGNMENT_CENTER
-		cartas.add_theme_constant_override("separation", 8 if estreito else -10)
-		# No painel estreito, uma carta e o número. No largo, todas as cartas.
-		for i in mini(quantidade, 1 if estreito else 14):
-			var verso := Panel.new()
-			verso.custom_minimum_size = Vector2(25, 36) if not compacto else Vector2(13, 18)
-			verso.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			verso.add_theme_stylebox_override("panel", Desenho.placa(Desenho.AMEIXA, 5 if not compacto else 3, Desenho.LATAO, 2))
-			cartas.add_child(verso)
-		if estreito and quantidade > 0:
-			cartas.add_child(Pecas.criar_texto(str(quantidade), 26 if not compacto else 18))
-		if compacto:  # as cartas ficam ao lado do nome
-			var alto := HBoxContainer.new()
-			nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cartas.add_theme_constant_override("separation", 4)
-			alto.add_child(nome)
-			alto.add_child(cartas)
-			coluna.add_child(alto)
-		else:
-			coluna.add_child(nome)
-			coluna.add_child(cartas)
-		var critical := regras.tem_vida()
-		var baixo: Control = Barras.new(33.0 if not compacto else 24.0) if critical else Control.new()
-		if not critical:
-			baixo.custom_minimum_size.y = 12
-		coluna.add_child(baixo)
-		if not regras.vivo(jogador):
-			nome.text = Idiomas.texto("MAO_FORA", {"jogador": regras.nomes[jogador]})
-			caber(nome, 24 if not compacto else 18, dentro)
-			cartas.custom_minimum_size.y = 36 if not compacto else 0
-		painel.add_child(coluna)
-		linha_adversarios.add_child(painel)
-		if quadros.has(jogador) and avisos.eventos.any(func(e): return e[0] == "ORDEM"):
-			painel.create_tween().tween_property(painel, "position", painel.position, Ritmo.TROCAR).from(quadros[jogador]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		quadros[jogador] = painel.position
-		if critical:
-			_encher(baixo, jogador)
-		# Os quadros são refeitos a cada mudança. Só na primeira vez o de quem morreu espera o dado parar.
-		if regras.vivo(jogador):
-			apagados.erase(jogador)
-		elif apagados.has(jogador):
-			painel.modulate.a = 0.45
-		else:
-			var apagar := painel.create_tween()
-			apagar.tween_interval(avisos.espera_do_dado())
-			apagar.tween_property(painel, "modulate:a", 0.45, 0.01)
-			apagar.tween_callback(func(): apagados[jogador] = true)
-		if da_vez and mudou_vez:
-			_pulsar(painel)
 
 
 func _mostrar_mesa(origem: Vector2, de_quem: int) -> void:
@@ -1076,6 +998,7 @@ func abrir_menu(manter_sala := false) -> void:
 	janelas.permitir_selecao(false)
 	camada = Menu.new()
 	camada.conta = conta
+	camada.tela_cheia = tela_cheia
 	camada.pode_voltar = not manter_sala and not salas.rede.lugar_guardado().is_empty()
 	camada.z_index = 5
 	camada.jogar.connect(nova_partida)
@@ -1105,6 +1028,8 @@ func _notification(o_que: int) -> void:
 func voltar() -> void:
 	if revisao.visible:
 		revisao.esconder()
+	elif placas.aberta and camada == null:
+		placas.abrir(false)
 	elif regras == null:
 		if not camada.voltar():
 			get_tree().quit()
@@ -1124,7 +1049,7 @@ func voltar() -> void:
 ## Diminui a letra até o texto caber: um apelido pode ser largo.
 func caber(no: Control, letra: int, largura: float) -> void:
 	var fonte := no.get_theme_font("font") if no.is_inside_tree() else get_theme_font("font", "Label")
-	while letra > 13 and fonte.get_string_size(tr(no.text), HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x > largura:
+	while letra > 13 and fonte.get_multiline_string_size(tr(no.text), HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x > largura:
 		letra -= 1
 	no.add_theme_font_size_override("font_size", letra)
 

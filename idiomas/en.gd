@@ -17,8 +17,6 @@ const TEXTOS := {
 	"CARTA_E_COR": "{cor} {carta}",
 	"CARTAS_UMA": "1 card",
 	"CARTAS_VARIAS": "{total} cards",
-	"MAO_UMA": "{jogador}: 1 card",
-	"MAO_VARIAS": "{jogador}: {total} cards",
 	# O que aconteceu. As frases terminadas em _VOCE falam com quem está jogando
 	"JOGOU": "{jogador} played {carta}",
 	"JOGOU_VOCE": "You played {carta}",
@@ -194,6 +192,7 @@ const TEXTOS := {
 	# Usados em várias telas
 	"MENU": "Menu",
 	"VOLTAR": "Back",
+	"VER_TODOS": "See everyone ({total})",
 	"HISTORICO": "History",
 	"HISTORICO_TITULO": "Match history",
 	"HISTORICO_FECHAR": "Close",
@@ -303,6 +302,7 @@ const TEXTOS := {
 	"MESA_OPCAO": "Just watch (table)",
 	"MESA_REGRA": "This device shows the game. Everyone plays on their own.",
 	"MESA_FIM": "The match is over.",
+	"MESA_SAIR": "Leave the match?",
 	"DESISTIR_FRASE_MESA": "The match goes on without the table. You can't come back.",
 	"CONTA_EM_BREVE": "Accounts: coming soon",
 	"CONTA_CONVIDADO": "Sign in or create account",
@@ -349,6 +349,9 @@ const TEXTOS := {
 	"MENU_IDIOMA": "Language",
 	"MENU_SOM_LIGADO": "Sound: on",
 	"MENU_SOM_DESLIGADO": "Sound: off",
+	"MENU_TELA_CHEIA_LIGADA": "Full screen: yes",
+	"MENU_TELA_CHEIA_DESLIGADA": "Full screen: no",
+	"MENU_JANELA": "Window size",
 	# Como jogar: até 2 linhas por frase, para caber na tela
 	"MENU_A_PARTIDA": "The game",
 	"MENU_REGRA_INICIO": "Each player starts with 7 cards. A D20 sets the order.",

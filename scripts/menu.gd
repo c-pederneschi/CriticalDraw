@@ -30,6 +30,8 @@ const Regua := preload("res://scripts/regua.gd")
 const PaginasAjuda := preload("res://scripts/menu_ajuda.gd")
 const PaginasConta := preload("res://scripts/menu_conta.gd")
 const PaginasSala := preload("res://scripts/menu_sala.gd")
+const Video := preload("res://scripts/video.gd")
+const TelaCheia := preload("res://scripts/tela_cheia.gd")
 # Opções do Critical e da Arena, ligadas ou desligadas. Chave no arquivo -> começo da chave dos textos.
 const ESCOLHAS := {"alvo_livre": "MENU_ALVO", "ajudar_outros": "MENU_AJUDAR"}
 const MAXIMO_ADVERSARIOS := 3  # contra o computador
@@ -69,6 +71,14 @@ var atual := "inicio"
 var modo := Regras.CLASSICO
 var teclado := false  # mostra a seleção só para quem usa o teclado
 var pode_voltar := false  # caiu de uma partida há pouco: a tela inicial oferece a volta
+var espaco_inicio := Control.new()
+var botao_volta: Button
+var tela_cheia: TelaCheia  # o botão do navegador; quem abre o menu entrega
+var botao_tela_cheia: Button = null
+var linha_janela: Control = null  # o tamanho da janela, só no computador
+var tamanho_janela: Label
+var menor_janela: Button
+var maior_janela: Button
 var enfeite := Control.new()
 var sobre := Label.new()  # a marca e a versão, no canto de baixo
 var dado := Arte.new("dado", Vector2(330, 330))
@@ -163,12 +173,9 @@ func _criar_inicio() -> void:
 	var frase := Pecas.criar_texto("MENU_FRASE", 24)
 	frase.add_theme_color_override("font_color", Desenho.discreto)
 	coluna.add_child(frase)
-	var espaco := Control.new()
-	espaco.custom_minimum_size.y = 12
-	coluna.add_child(espaco)
-	if pode_voltar:
-		espaco.custom_minimum_size.y = 0
-		PecasMenu.criar_botao(coluna, "MENU_VOLTAR_PARTIDA", voltar_partida.emit, Vector2(360, 70), true)
+	coluna.add_child(espaco_inicio)
+	botao_volta = PecasMenu.criar_botao(coluna, "MENU_VOLTAR_PARTIDA", voltar_partida.emit, Vector2(360, 70), true)
+	oferecer_volta(pode_voltar)
 	var linha_de_ajuda := HBoxContainer.new()
 	var linha_de_baixo := HBoxContainer.new()
 	for linha in [linha_de_ajuda, linha_de_baixo]:
@@ -189,6 +196,13 @@ func _criar_inicio() -> void:
 		PecasMenu.criar_botao(linha_de_baixo, "MENU_SAIR", get_tree().quit, Vector2(272, 70))
 	botao_jogar.focus_neighbor_bottom = botao_jogar.get_path_to(linha_de_ajuda.get_child(0))
 	coluna.set_meta("primeiro", botao_jogar)
+
+
+## O botão de voltar para a partida some quando ela não existe mais.
+func oferecer_volta(pode: bool) -> void:
+	pode_voltar = pode
+	botao_volta.visible = pode
+	espaco_inicio.custom_minimum_size.y = 0 if pode else 12
 
 
 func _criar_jogadores() -> void:
@@ -311,7 +325,7 @@ func _escrever_escolha(qual: String) -> void:
 # --- Configurações ---
 
 func _criar_configuracoes() -> void:
-	var coluna := criar_coluna("configuracoes", 24)
+	var coluna := criar_coluna("configuracoes", 20)
 	coluna.add_child(Pecas.criar_texto("MENU_CONFIGURACOES", 48))
 	var idioma := Pecas.criar_texto("MENU_IDIOMA", 26)
 	idioma.add_theme_color_override("font_color", Desenho.LUZ)
@@ -324,10 +338,62 @@ func _criar_configuracoes() -> void:
 	for idioma_dele in Idiomas.lista:
 		botoes_idioma[idioma_dele] = PecasMenu.criar_botao(linha, Idiomas.lista[idioma_dele].NOME, _escolher_idioma.bind(idioma_dele), PecasMenu.BOTAO_PEQUENO)
 	_marcar_idioma()
-	botao_som = PecasMenu.criar_botao(coluna, "", _trocar_som, Vector2(360, 70))
+	var lado_a_lado := HBoxContainer.new()
+	lado_a_lado.add_theme_constant_override("separation", 16)
+	coluna.add_child(lado_a_lado)
+	botao_som = PecasMenu.criar_botao(lado_a_lado, "", _trocar_som, Vector2(280, 70))
 	_escrever_som()
+	_criar_video(coluna, lado_a_lado)
 	PecasMenu.criar_botao(coluna, "VOLTAR", voltar, PecasMenu.BOTAO_PEQUENO)
 	coluna.set_meta("primeiro", linha.get_child(0))
+
+
+## No computador, tela cheia e tamanho da janela. No navegador, quem manda no tamanho é ele: fica só a tela cheia.
+func _criar_video(coluna: Control, lado_a_lado: Control) -> void:
+	if not Video.tem() and (tela_cheia == null or tela_cheia.jeito == ""):
+		return
+	botao_tela_cheia = PecasMenu.criar_botao(lado_a_lado, "", _trocar_tela_cheia, Vector2(325, 70))
+	if Video.tem():
+		var titulo := Pecas.criar_texto("MENU_JANELA", 26)
+		titulo.add_theme_color_override("font_color", Desenho.LUZ)
+		coluna.add_child(titulo)
+		linha_janela = HBoxContainer.new()
+		linha_janela.add_theme_constant_override("separation", 16)
+		coluna.add_child(linha_janela)
+		menor_janela = PecasMenu.criar_seta(linha_janela, "JANELA_MENOS", -1, _mudar_janela.bind(-1), Vector2(90, 70))
+		tamanho_janela = Pecas.criar_texto("", 30)
+		tamanho_janela.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		tamanho_janela.custom_minimum_size.x = 230
+		tamanho_janela.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		linha_janela.add_child(tamanho_janela)
+		maior_janela = PecasMenu.criar_seta(linha_janela, "JANELA_MAIS", 1, _mudar_janela.bind(1), Vector2(90, 70))
+	escrever_video()
+
+
+func _trocar_tela_cheia() -> void:
+	if Video.tem():
+		Video.por_tela_cheia(not Video.cheia)
+		escrever_video()
+	else:
+		tela_cheia.trocar()  # quando a tela muda de tamanho, o botão é escrito de novo
+
+
+func _mudar_janela(quanto: int) -> void:
+	Video.mudar_tamanho(quanto)
+	escrever_video()
+
+
+## Em tela cheia, o tamanho da janela não vale.
+func escrever_video() -> void:
+	if botao_tela_cheia == null:
+		return
+	var cheia: bool = Video.cheia if Video.tem() else tela_cheia.cheia
+	botao_tela_cheia.text = "MENU_TELA_CHEIA_LIGADA" if cheia else "MENU_TELA_CHEIA_DESLIGADA"
+	if linha_janela != null:
+		tamanho_janela.text = "%d x %d" % [Video.tamanho.x, Video.tamanho.y]
+		tamanho_janela.modulate.a = 0.5 if cheia else 1.0
+		menor_janela.disabled = cheia or not Video.pode_mudar(-1)
+		maior_janela.disabled = cheia or not Video.pode_mudar(1)
 
 
 func _escolher_idioma(qual: String) -> void:

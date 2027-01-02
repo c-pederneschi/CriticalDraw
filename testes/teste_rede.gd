@@ -258,6 +258,8 @@ func _testar_ajustes() -> void:
 ## Um convidado vira a mesa: só mostra o jogo, e o lugar dele fica para outra pessoa.
 func _testar_mesa() -> void:
 	await _reunir(Regras.CRITICAL, 3)  # 4 jogadores e a mesa: o caso mais cheio
+	bia.salas.rede.renomear("TVSALA")
+	_conferir(await _ate(func(): return juiz.salas.conhecidos.has("TVSALA")), "o apelido chega antes de virar mesa")
 	bia.camada.virar_mesa.emit(true)
 	_conferir(await _ate(func(): return caio.salas.rede.mesas() == [1] and juiz.salas.rede.pessoas.size() == 5 and juiz.salas.rede.vagas() == 4), "a mesa ganha um lugar extra")
 	_conferir(not caio.camada.paginas_sala.botao_mesa.disabled and not bia.camada.paginas_sala.botao_mesa.disabled and bia.camada.paginas_sala.sou_mesa, "cabe mais de uma mesa")
@@ -265,18 +267,24 @@ func _testar_mesa() -> void:
 	_conferir(await _ate(func(): return caio.salas.rede.mesas().is_empty() and juiz.salas.rede.pessoas.size() == 4), "dá para voltar a jogar")
 	bia.camada.virar_mesa.emit(true)
 	await _ate(func(): return caio.salas.rede.mesas() == [1])
+	# Uma mesa não é jogador: o nome dela não aparece nem vai para um bot, e ela volta como mesa se cair.
+	_conferir([juiz, caio].all(func(t): return not t.salas.rede.apelidos().has("TVSALA") and not t._conhecidos().has("TVSALA")), "o nome da mesa não vai para os bots")
+	_derrubar(bia)
+	await _ate(func(): return juiz.salas.rede.mesas().is_empty())
+	bia.salas.rede._tentar_em = 0.0
+	_conferir(await _ate(func(): return juiz.salas.rede.mesas().size() == 1 and bia.salas.rede.conectada) and bia.camada.paginas_sala.sou_mesa and juiz.salas.rede.vagas() == 4, "a mesa que cai na sala de espera volta como mesa")
 	juiz.pausa = 30.0
 	await _prontos()
 	_conferir(await _ate(func(): return bia.regras != null and caio.regras != null), "a partida começa com a mesa")
 	_conferir(bia.sou_mesa() and bia.regras.maos.map(func(m): return m.size()) == [0, 7, 7, 7, 7], "a mesa não tem cartas e vê quantas os outros têm")
 	_conferir(range(1, 5).all(func(j): return bia.regras.maos[j].all(func(c): return c == null)), "e não recebe as cartas de ninguém")
-	_conferir(bia.linha_adversarios.get_child_count() == 4 and not bia.placa_voce.visible and not bia.mao.visible, "a mesa mostra todos os jogadores")
-	_conferir(caio.linha_adversarios.get_child_count() == 3 and juiz.linha_adversarios.get_child_count() == 3, "os outros não veem a mesa como adversário")
-	_conferir(caio.nesta_linha().map(func(j): return caio.regras.nomes[j]).has(_bot(4)), "o computador ocupa o lugar vazio")
+	_conferir(bia.placas.linha.get_child_count() == 4 and not bia.placa_voce.visible and not bia.mao.visible, "a mesa mostra todos os jogadores")
+	_conferir(caio.placas._gente().size() == 4 and juiz.placas._gente().size() == 4 and [caio, juiz].all(func(t): return t.placas.em_lista() and not t.regras.mesas.any(func(m): return t.placas._todos.has(m))), "os outros não veem a mesa como adversário")
+	_conferir(caio.nesta_linha().map(func(j): return caio.regras.nomes[j]).has(_bot(3)) and range(4).filter(func(l): return not juiz.salas.rede.pessoa(l)).all(func(l): return caio.regras.nomes.has(_bot(l))), "o computador ocupa o lugar vazio")
 	juiz.pausa = 0.02
 	await get_tree().create_timer(0.5).timeout
 	bia.abrir_menu()
-	_conferir(await _ate(func(): return not juiz.salas.rede.pessoa(1)) and juiz.regras.vencedor < 0 and juiz.regras.mesas == [1], "a partida continua sem a mesa")
+	_conferir(await _ate(func(): return not juiz.salas.rede.pessoa(4)) and juiz.regras.vencedor < 0 and juiz.regras.mesas == [4], "a partida continua sem a mesa")
 
 
 ## 8 jogadores e duas mesas, uma delas de quem criou: o maior caso dos testes.
@@ -288,7 +296,7 @@ func _testar_sala_cheia() -> void:
 	juiz.pausa = 30.0
 	await _prontos()
 	_conferir(juiz.sou_mesa() and bia.sou_mesa() and not caio.sou_mesa(), "as duas mesas só mostram")
-	_conferir(juiz.linha_adversarios.get_child_count() == 8 and bia.linha_adversarios.get_child_count() == 8 and caio.linha_adversarios.get_child_count() == 7, "todos os jogadores aparecem, e as mesas não")
+	_conferir(juiz.placas.linha.get_child_count() == 8 and bia.placas.linha.get_child_count() == 8 and caio.placas._todos.size() == 8, "todos os jogadores aparecem, e as mesas não")
 	_conferir(juiz.regras.vez == 2 and juiz.regras.jogadores() == 8, "a vez começa em quem joga")
 	_conferir(bia.regras.maos.slice(1).all(func(m): return m.all(func(c): return c == null)), "nenhuma mesa recebe cartas")
 	var nomes: Array = caio.regras.nomes.duplicate()
@@ -313,7 +321,7 @@ func _testar_so_bots() -> void:
 		await _prontos([juiz])
 		_conferir(juiz.regras != null and juiz.sou_mesa() and juiz.regras.jogadores() == dados[1] * (2 if juiz.regras.tem_ondas() else 1), "uma mesa sozinha começa com %d bots" % dados[1])
 		var inimigos: Array = range(juiz.regras.maos.size()).filter(func(j): return juiz.regras.tem_ondas() and juiz.regras.times[j] == Regras.BOTS)
-		_conferir(range(1, juiz.regras.nomes.size()).all(func(j): return j in inimigos or juiz.regras.mesas.has(j) or juiz.regras.nomes[j].begins_with("[BOT] ")) and juiz.linha_adversarios.get_child_count() == juiz.regras.jogadores(), "todos aparecem, com [BOT] no nome: %s" % [juiz.regras.nomes])
+		_conferir(range(1, juiz.regras.nomes.size()).all(func(j): return j in inimigos or juiz.regras.mesas.has(j) or juiz.regras.nomes[j].begins_with("[BOT] ")) and juiz.placas.linha.get_child_count() == juiz.regras.jogadores(), "todos aparecem, com [BOT] no nome: %s" % [juiz.regras.nomes])
 		_conferir(inimigos.map(func(j): return juiz.regras.nomes[j]) == range(inimigos.size()).map(func(i): return "Bot %d" % (i + 1)), "os inimigos da Sobrevivência só têm número: %s" % [juiz.regras.nomes])
 		juiz.pausa = 0.02
 		juiz.seguir()
@@ -620,7 +628,7 @@ func _testar_ondas() -> void:
 	var r = juiz.regras
 	_conferir(r.mesas == [3] and r.vivos_do_time(Regras.PESSOAS) == [0, 1, 2] and r.vivos_do_time(Regras.BOTS) == [4, 5, 6], "o lugar livre não joga, e chega 1 bot por pessoa")
 	_conferir(await _ate(func(): return _iguais(bia, 1) and _iguais(caio, 2)), "todos começam iguais")
-	_conferir([juiz, bia, caio].all(func(t): return t.linha_adversarios.get_child_count() == 5 and t.nesta_linha().filter(func(j): return t.regras.amigos(0, j)).size() == 2), "cada pessoa vê dois amigos e três bots")
+	_conferir([juiz, bia, caio].all(func(t): return t.placas._todos.size() == 6 and t.nesta_linha().filter(func(j): return t.regras.amigos(0, j)).size() == 2), "cada pessoa vê dois amigos e três bots")
 	juiz.partida += 1
 	r.falta_rolar = false
 	r.dado_fixo = 10
@@ -649,7 +657,7 @@ func _testar_ondas() -> void:
 	_conferir(r.maos.size() == antes + 3 and await _ate(func(): return bia.regras.maos.size() == r.maos.size() and caio.regras.maos.size() == r.maos.size()), "a roda cresce com os bots")
 	_conferir(_iguais(bia, 1) and _iguais(caio, 2), "e tudo continua no lugar certo")
 	_conferir([[bia, 1], [caio, 2]].all(func(d): return range(1, r.maos.size()).all(func(i): return i == (3 - d[1]) or (i + d[1]) % r.maos.size() < 3 or d[0].regras.nomes[i] == r.nomes[(i + d[1]) % r.maos.size()])), "os bots novos têm o mesmo nome para todos: %s %s" % [r.nomes, bia.regras.nomes])
-	_conferir([juiz, bia, caio].all(func(t): return t.quantidades.size() == r.maos.size() and t.nesta_linha().size() == 8), "e todos os quadros aparecem")
+	_conferir([juiz, bia, caio].all(func(t): return t.quantidades.size() == r.maos.size() and t.nesta_linha().size() == 8 and t.placas._todos.size() == 9), "e todos os quadros aparecem")
 	bia.abrir_menu()
 	_conferir(await _ate(func(): return not juiz.salas.rede.pessoa(1)), "o juiz percebe a saída de uma pessoa")
 	_conferir(r.nomes[1] == _bot(1) and r.times[1] == Regras.PESSOAS and juiz.regras.amigos(0, 1), "o computador assume, no time das pessoas")

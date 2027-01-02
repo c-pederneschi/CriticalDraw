@@ -23,7 +23,7 @@ func perguntar_desistir() -> void:
 	var coluna := _criar_camada(Color(Desenho.NOITE, 0.6), 0)
 	tela.camada.set_meta("voltar", true)
 	tela.camada.set_meta("desistir", true)
-	var titulo := Pecas.criar_texto("DESISTIR_PERGUNTA", 40)
+	var titulo := Pecas.criar_texto("DESISTIR_PERGUNTA" if not tela.sou_mesa() else "MESA_SAIR", 40)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(titulo)
 	var frase := Pecas.criar_texto("DESISTIR_FRASE", 24)
@@ -32,7 +32,7 @@ func perguntar_desistir() -> void:
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(frase)
 	var linha := _criar_linha(coluna)
-	for dados in [["CONTINUAR", tela.voltar, true], ["DESISTIR", tela.abrir_menu, false]]:
+	for dados in [["CONTINUAR", tela.voltar, true], ["DESISTIR" if not tela.sou_mesa() else "MENU_SAIR", tela.abrir_menu, false]]:
 		var botao := Button.new()
 		Pecas.estilizar(botao, dados[0], dados[2])
 		botao.custom_minimum_size = Vector2(260, 76)
@@ -56,7 +56,7 @@ func abrir_fim() -> void:
 		texto = Idiomas.texto("MESA_FIM")
 	elif tela.regras.tem_ondas() and tela.tutorial == null:
 		# Ninguém vence as ondas: o que conta é até onde deu para chegar.
-		var juntas: bool = tela.regras.times.count(tela.regras.PESSOAS) - tela.regras.mesas.size() > 1
+		var juntas: bool = tela.sou_mesa() or tela.regras.times.count(tela.regras.PESSOAS) - tela.regras.mesas.size() > 1
 		arte.texto = str(tela.regras.onda)
 		titulo = Idiomas.texto("FIM_ONDA_JUNTOS" if juntas else "FIM_ONDA", {"onda": tela.regras.onda})
 		texto = Idiomas.contar("FIM_DERROTADOS", tela.regras.derrotados)
@@ -402,7 +402,7 @@ func fechar_camada() -> void:
 
 ## Com uma janela aberta, o teclado não alcança o que está atrás dela.
 func permitir_selecao(pode: bool) -> void:
-	for no in [tela.mesa, tela.mao, tela.botao_historico, tela.botao_passar, tela.botao_menu]:
+	for no in [tela.mesa, tela.mao, tela.placas, tela.botao_historico, tela.botao_passar, tela.botao_menu]:
 		no.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if pode else Control.FOCUS_BEHAVIOR_DISABLED
 
 

@@ -174,7 +174,7 @@ function limparNome(sala,lugar,nome){
 	if(typeof nome!=='string')return '';
 	const cortar=(texto,n)=>[...texto].slice(0,n).join('').trim();
 	nome=cortar(nome.slice(0,200).normalize('NFC').replace(/\s+/g,' ').replace(/[\p{C}{}]/gu,'').trim(),MAIOR_NOME);
-	const usado=x=>sala.lugares.some((l,i)=>l&&i!==lugar&&l.nome.toLowerCase()===x.toLowerCase());
+	const usado=x=>sala.lugares.some((l,i)=>l&&!l.mesa&&i!==lugar&&l.nome.toLowerCase()===x.toLowerCase());
 	let livre=nome;
 	for(let n=2;livre&&usado(livre);n++)livre=cortar(nome,MAIOR_NOME-2)+' '+n;
 	return livre;
@@ -184,8 +184,8 @@ function contar(sala){
 	const pessoas=sala.lugares.map(l=>l&&{nome:l.nome,mesa:l.mesa,pronto:l.pronto,falta:l.con?-1:Math.max(0,Math.ceil((l.ate-agora)/1000))});
 	for(const l of sala.lugares)if(l&&l.con)l.con.falar({t:'sala',comecou:sala.comecou,ajustes:sala.ajustes,pessoas});
 }
-function sentar(con,sala,lugar,ficha,nome){
-	sala.lugares[lugar]={ficha,nome:limparNome(sala,lugar,nome),con,pronto:false,ate:0,relogio:null,mesa:false};
+function sentar(con,sala,lugar,ficha,nome,mesa=false){
+	sala.lugares[lugar]={ficha,nome:limparNome(sala,lugar,nome),con,pronto:false,ate:0,relogio:null,mesa};
 	con.sala=sala;con.lugar=lugar;
 	con.falar({t:'dentro',codigo:sala.codigo,lugar,ficha,comecou:sala.comecou});
 	contar(sala);
@@ -255,7 +255,11 @@ function arrumar(sala){
 function virarMesa(sala,lugar,valor){
 	const eu=sala.lugares[lugar],jogando=sala.lugares.filter(l=>l&&!l.mesa).length;
 	// Para voltar a jogar, precisa haver um lugar livre.
-	if(eu.mesa!==valor&&(valor?sala.lugares.filter(l=>l&&l.mesa).length<MAX_MESAS:jogando<sala.vagas)){eu.mesa=valor;arrumar(sala);}
+	if(eu.mesa!==valor&&(valor?sala.lugares.filter(l=>l&&l.mesa).length<MAX_MESAS:jogando<sala.vagas)){
+		eu.mesa=valor;
+		if(!valor)eu.nome=limparNome(sala,lugar,eu.nome); // enquanto era mesa, outra pessoa pode ter usado o nome
+		arrumar(sala);
+	}
 	contar(sala);
 }
 const recusar=(con,motivo)=>con.falar({t:'recusa',motivo});
@@ -295,6 +299,8 @@ function atender(con,m){
 		}
 		if(m.voltar)return recusar(con,'PASSOU');
 		if(achada.comecou)return recusar(con,'COMECOU');
+		// Uma mesa que perdeu a conexão volta como mesa, em um lugar extra, e não como jogador.
+		if(m.mesa===true&&achada.lugares.filter(l=>l&&l.mesa).length<MAX_MESAS)return sentar(con,achada,achada.lugares.push(null)-1,crypto.randomBytes(16).toString('hex'),m.nome,true);
 		const livre=achada.lugares.indexOf(null);
 		return livre<0?recusar(con,'CHEIA'):sentar(con,achada,livre,crypto.randomBytes(16).toString('hex'),m.nome);
 	}

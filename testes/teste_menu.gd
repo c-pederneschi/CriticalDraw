@@ -68,6 +68,8 @@ func _ready() -> void:
 	await _testar_teclado()
 	await _testar_tutoriais()
 	await _testar_troca_de_idioma()
+	await _testar_volta_perdida()
+	await _testar_video()
 	await _testar_tamanhos()
 	await _testar_aparelho_em_pe()
 	# Deixa as opções de quem joga como estavam.
@@ -336,6 +338,42 @@ func _testar_som() -> void:
 		await _reabrir_menu()
 		_conferir(AudioServer.is_bus_mute(0) != mudo, "a escolha do som fica guardada")
 	_conferir(AudioServer.is_bus_mute(0) == antes, "o som termina como começou")
+
+
+## Uma partida que não existe mais: o botão de voltar some, e não só na próxima vez que o menu abrir.
+func _testar_volta_perdida() -> void:
+	await _reabrir_menu()
+	var menu = tela.camada
+	menu.oferecer_volta(true)
+	_conferir(_botao("MENU_VOLTAR_PARTIDA") != null and menu.botao_volta.is_visible_in_tree(), "quem caiu vê o botão de voltar")
+	tela.salas._perdeu_a_sala("MENU_REDE_PASSOU")
+	menu.mostrar("inicio")
+	_conferir(tela.camada == menu and not menu.botao_volta.visible, "sem a partida, ele some")
+	await _reabrir_menu()
+
+
+func _testar_video() -> void:
+	await _abrir("configuracoes")
+	var menu = tela.camada
+	var video = menu.Video
+	var antes := [video.tamanho, video.cheia, DisplayServer.window_get_size(), DisplayServer.window_get_position()]
+	_conferir(video.tem() and menu.botao_tela_cheia != null and menu.linha_janela != null, "no computador há tela cheia e tamanho da janela")
+	video.tamanho = video.TAMANHOS[0]
+	menu.escrever_video()
+	_conferir(menu.menor_janela.disabled and not menu.maior_janela.disabled, "no menor tamanho, só dá para aumentar")
+	menu.maior_janela.pressed.emit()
+	_conferir(menu.tamanho_janela.text == "1280 x 720" and menu.Opcoes.ler("video", "tamanho", null) == Vector2i(1280, 720), "a seta muda e guarda o tamanho: " + menu.tamanho_janela.text)
+	menu.botao_tela_cheia.pressed.emit()
+	_conferir(video.cheia and menu.botao_tela_cheia.text == "MENU_TELA_CHEIA_LIGADA" and menu.menor_janela.disabled, "tela cheia: sim")
+	menu.botao_tela_cheia.pressed.emit()
+	_conferir(not video.cheia and menu.botao_tela_cheia.text == "MENU_TELA_CHEIA_DESLIGADA", "tela cheia: não")
+	video.tamanho = antes[0]
+	video.cheia = antes[1]
+	DisplayServer.window_set_size(antes[2])
+	DisplayServer.window_set_position(antes[3])
+	menu.Opcoes.guardar("video", "tamanho", null)
+	menu.Opcoes.guardar("video", "cheia", null)
+	await _reabrir_menu()
 
 
 func _testar_partidas() -> void:
