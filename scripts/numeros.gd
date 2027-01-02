@@ -5,6 +5,7 @@ const VIDA := 40  # a vida começa cheia
 const ESCUDO_MAXIMO := 40
 const ESCUDO_INICIAL := 0
 const ENERGIA_MAXIMA := 40
+const CRISTAL := 5  # quanta energia cabe em cada cristal da tela; não muda nenhuma conta
 const ENERGIA_INICIAL := 10
 const CUSTO := 20  # energia gasta no efeito das cartas de número, do Coringa e do +4
 const CUSTO_ACAO := 10  # no do Block, do Reverse e do +2; em uma pilha, vale para cada +2 dela

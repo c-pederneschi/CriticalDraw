@@ -175,11 +175,13 @@ Tudo o que está decidido nesta seção já está no jogo. 🎮
 
 Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. Embaixo fica a mana. Os jogadores veem as barras, mas não os números.
 
+A mana aparece em 8 cristais, cada um com 5 de mana. O que ainda não está completo enche só em parte e fica mais escuro. É só o desenho: os custos e o dado continuam com os números. Um efeito de 20 gasta 4 cristais, e um de 10 gasta 2.
+
 | Barra | Cor | Para que serve | Como enche |
 | :--- | :--- | :--- | :--- |
 | Vida | Vermelha | Quem fica sem vida é eliminado. | Cartas verdes |
-| Mana | Azul | É gasta para ativar efeitos. | Cartas azuis e um D20 no começo da sua vez |
-| Mana roxa | Roxa, sobre a metade de cima da azul | Mana extra, gasta primeiro. | Um 20 em uma carta azul |
+| Mana | Azul, em cristais | É gasta para ativar efeitos. | Cartas azuis e um D20 no começo da sua vez |
+| Mana roxa | Roxa, cobrindo os cristais azuis inteiros | Mana extra, gasta primeiro. | Um 20 em uma carta azul |
 | Escudo | Amarela clara, sobre a metade de cima da vida | Recebe o dano antes da vida. | Cartas amarelas |
 
 #### Usar ou não o efeito

@@ -39,6 +39,7 @@ func _ready() -> void:
 	await _testar_brilho()
 	await _testar_erros()
 	_testar_gasto()
+	_testar_cristais()
 	await _testar_folha_nova()
 	await _testar_dado_da_vez()
 	await _testar_sucesso_e_falha()
@@ -957,6 +958,17 @@ func _testar_brilho() -> void:
 	await _preparar(cartas)
 	_conferir(acesas.call().is_empty() and fracas.call().is_empty(), "no Clássico não há brilho")
 	await _testar_reserva_do_brilho()
+
+
+## A mana aparece em 8 cristais de 5, e o último enche só até onde ela chega.
+func _testar_cristais() -> void:
+	_conferir(Barras.CRISTAIS == 8 and tela.Numeros.CUSTO == 4 * tela.Numeros.CRISTAL, "são 8 cristais, e um efeito gasta 4")
+	var lugar := Rect2(10, 5, 20, 12)
+	_conferir(Barras.pedaco(lugar, 0.0, 1.0).size() == 6, "um cristal inteiro tem 6 pontos")
+	for partes in [[0.0, 0.25], [0.0, 1.0], [0.4, 0.6], [0.2, 0.9], [0.9, 1.0], [0.0, 0.04]]:
+		var pontos: PackedVector2Array = Barras.pedaco(lugar, partes[0], partes[1])
+		_conferir(not Geometry2D.triangulate_polygon(pontos).is_empty(), "o pedaço %s pode ser pintado" % [partes])
+		_conferir(Array(pontos).all(func(p): return p.x >= 10 + 20 * partes[0] - 0.01 and p.x <= 10 + 20 * partes[1] + 0.01 and p.y >= 4.99 and p.y <= 17.01), "o pedaço %s para no lugar certo" % [partes])
 
 
 ## Uma jogada pode gastar e ganhar mana de uma vez, e a barra mostra as duas coisas.

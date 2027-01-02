@@ -71,7 +71,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - O +4 pode ser jogado a qualquer momento. Não acumula e ninguém pode respondê-lo.
 - Se nenhuma carta servir, o jogo compra 1 automaticamente. Se a comprada servir, a pessoa escolhe jogar ou passar.
 - No Critical, as "cartas especiais" são efeitos dados às cartas que já existem, não cartas novas.
-- No Critical, cada jogador tem 2 barras sem número visível: em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela; embaixo, a mana (azul), com a mana roxa por cima dela. A barra azul se chama mana; no código, o nome continua `energia`. O escudo recebe o dano antes da vida.
+- No Critical, cada jogador tem 2 barras sem número visível: em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela; embaixo, a mana (azul). A mana aparece em 8 cristais, cada um com 5 de mana (40 ao todo); a mana roxa pinta os cristais inteiros, por cima da azul; o que ainda não está completo enche só em parte e fica mais escuro. É só o desenho: as contas continuam com os números. A barra azul se chama mana; no código, o nome continua `energia`. O escudo recebe o dano antes da vida.
 - Efeitos por cor: vermelha dá dano, verde recupera vida, amarela recupera escudo, azul carrega mana.
 - O efeito da azul é obrigatório e gratuito. Os outros gastam mana e são opcionais: sem gastar, a carta é jogada sem efeito especial.
 - Dado: cartas de número com efeito rolam D20 + número. Toda carta azul rola o D20 para carregar mana; as azuis sem número rolam só o D20. As outras cartas não rolam.

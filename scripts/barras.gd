@@ -1,13 +1,16 @@
 extends Control
 ## As barras do modo Critical. Em cima, a vida (vermelha) com o escudo (amarelo claro) por cima dela;
-## embaixo, a energia (azul), com a energia roxa por cima dela. Os números não aparecem para os jogadores.
+## embaixo, a energia (azul), em cristais, com a energia roxa no lugar dela, cristal por cristal. Os números não aparecem para os jogadores.
 
 const Desenho := preload("res://scripts/desenho.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const EMBLEMAS := [0, 1]  # chama e lua, nas cores vermelha e azul
 const Ritmo := preload("res://scripts/ritmo.gd")
 const VAO := 4.0
-const PARTE_DE_CIMA := 0.5  # da altura da barra, para o escudo e a roxa: embaixo deles, a outra cor continua à vista
+const PARTE_DE_CIMA := 0.5  # da altura da barra, para o escudo: embaixo dele, a vida continua à vista
+
+const CRISTAIS := Numeros.ENERGIA_MAXIMA / Numeros.CRISTAL
+const VAO_CRISTAL := 2.0
 
 var valores := [0.0, 0.0, 0.0, 0.0]  # vida, energia, escudo e energia roxa, de 0 a 1
 var gasto := 0.0  # parte da energia que o efeito vai gastar, de 0 a 1
@@ -92,16 +95,15 @@ func _draw() -> void:
 	_encher(0, trilho, _cor(0))
 	_encher(2, _de_cima(trilho), Desenho.CORES[3].lightened(0.45))
 	trilho = Rect2(inicio, altura_vida + VAO, trilho.size.x, altura_energia)
-	_desenhar_fundo(1, trilho)
-	var cheio := _encher(1, trilho, _cor(1))
-	var roxa := _encher(3, _de_cima(trilho), Desenho.ROXO)
+	_emblema(1, trilho)
+	_cristais(trilho, 0.0, 1.0, Desenho.PEDRA_CLARA)
+	_encher_cristais(1, trilho, _cor(1))
+	_encher_cristais(3, trilho, Desenho.ROXO)
 	if gasto > 0:
 		# A roxa é gasta primeiro, e a azul paga o resto.
-		var da_roxa := minf(gasto * trilho.size.x, roxa)
-		if da_roxa > 0:
-			draw_rect(Rect2(inicio + roxa - da_roxa, trilho.position.y, da_roxa, _de_cima(trilho).size.y), Desenho.OSSO)
-		var parte := minf(gasto * trilho.size.x - da_roxa, cheio)
-		draw_rect(Rect2(inicio + cheio - parte, trilho.position.y, parte, altura_energia), Desenho.OSSO)
+		var da_roxa := minf(gasto, valores[3])
+		_cristais(trilho, valores[3] - da_roxa, valores[3], Desenho.OSSO)
+		_cristais(trilho, maxf(valores[1] - gasto + da_roxa, 0.0), valores[1], Desenho.OSSO)
 
 
 ## A metade de cima de uma barra.
@@ -114,8 +116,54 @@ func _cor(qual: int) -> Color:
 
 
 func _desenhar_fundo(qual: int, trilho: Rect2) -> void:
-	Desenho.emblema(self, EMBLEMAS[qual], Vector2(altura_vida / 2, trilho.get_center().y), trilho.size.y / 2 + 1, _cor(qual).lightened(0.2))
+	_emblema(qual, trilho)
 	draw_rect(trilho, Desenho.PEDRA_CLARA)
+
+
+func _emblema(qual: int, trilho: Rect2) -> void:
+	Desenho.emblema(self, EMBLEMAS[qual], Vector2(altura_vida / 2, trilho.get_center().y), trilho.size.y / 2 + 1, _cor(qual).lightened(0.2))
+
+
+## A energia enche um cristal de cada vez. O que ainda não está completo fica mais escuro, para contar os prontos de relance.
+func _encher_cristais(qual: int, trilho: Rect2, cor: Color) -> void:
+	var cheio: float = valores[qual]
+	var prontos := floorf(cheio * CRISTAIS + 0.001) / CRISTAIS
+	_cristais(trilho, 0.0, prontos, cor)
+	if cheio > prontos + 0.001:
+		_cristais(trilho, prontos, maxf(cheio, prontos + 0.25 / CRISTAIS), cor.darkened(0.25))  # um resto pequeno ainda aparece
+	var mudou := absf(cheio - de[qual])
+	if brilho > 0 and mudou > 0.09:
+		_cristais(trilho, minf(cheio, de[qual]), maxf(cheio, de[qual]), Color(Desenho.OSSO, brilho * 0.8))
+
+
+## Pinta a fileira de cristais de um ponto a outro, de 0 a 1.
+func _cristais(trilho: Rect2, inicio: float, fim: float, cor: Color) -> void:
+	var passo := (trilho.size.x + VAO_CRISTAL) / CRISTAIS
+	for i in CRISTAIS:
+		var x0 := clampf(inicio * CRISTAIS - i, 0.0, 1.0)
+		var x1 := clampf(fim * CRISTAIS - i, 0.0, 1.0)
+		if x1 - x0 > 0.03:
+			var lugar := Rect2(trilho.position.x + passo * i, trilho.position.y, passo - VAO_CRISTAL, trilho.size.y)
+			draw_colored_polygon(pedaco(lugar, x0, x1), cor)
+
+
+## O pedaço de um cristal, que tem uma ponta de cada lado, entre duas partes da largura dele.
+static func pedaco(lugar: Rect2, x0: float, x1: float) -> PackedVector2Array:
+	var ponta := minf(lugar.size.y / 2, lugar.size.x * 0.3)
+	var meio := lugar.get_center().y
+	var cima := PackedVector2Array()
+	var baixo := PackedVector2Array()
+	var lados := [x0 * lugar.size.x, x1 * lugar.size.x]
+	for canto in [ponta, lugar.size.x - ponta]:
+		if canto > lados[0] + 0.01 and canto < lados[-1] - 0.01:
+			lados.insert(lados.size() - 1, canto)
+	for x in lados:
+		var alto := lugar.size.y / 2 * clampf(minf(x, lugar.size.x - x) / ponta, 0.0, 1.0)
+		cima.append(Vector2(lugar.position.x + x, meio - alto))
+		if alto > 0.01:  # na ponta, o lado de cima e o de baixo são o mesmo ponto
+			baixo.append(Vector2(lugar.position.x + x, meio + alto))
+	baixo.reverse()
+	return cima + baixo
 
 
 ## Devolve a largura cheia.
