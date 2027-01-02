@@ -267,6 +267,7 @@ func preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dictio
 	regras.contou.connect(registrar)
 	regras.destaque.connect(func(nome, jogador, total): avisos.eventos.append(avisos.anotar(nome, jogador, total)))
 	regras.rolou.connect(func(d20, bonus, tipo, jogador): avisos.eventos.append([tipo, jogador, bonus, d20]))
+	regras.gastou.connect(func(jogador, quanto): avisos.eventos.append(["gasto", jogador, quanto]))
 	regras.sentou.connect(_batizar)
 	if salas.rede.ligada:
 		salas.preparar()
@@ -615,7 +616,7 @@ func atualizar() -> void:
 	avisos.cena = avisos.chegada
 	avisos.reacao_em = avisos.chegada
 	# Primeiro a reação inteira; só depois o dado, as barras e os outros avisos.
-	if avisos.eventos.any(avisos.eh_reacao) and avisos.eventos.any(func(e): return e[0] != "vez" and not avisos.eh_reacao(e)):
+	if avisos.eventos.any(avisos.eh_reacao) and avisos.eventos.any(func(e): return not e[0] in avisos.SEM_AVISO and not avisos.eh_reacao(e)):
 		avisos.chegada += Ritmo.REACAO
 	var mudou_vez := vez_mostrada != regras.vez
 	_mostrar_adversarios(mudou_vez)
@@ -833,7 +834,7 @@ func _pulsar(no: Control) -> void:
 
 func _encher(barras: Barras, jogador: int) -> void:
 	var premio := avisos.espera_do_premio() if regras.tem_ondas() and regras.times[jogador] == Regras.PESSOAS else 0.0
-	barras.mostrar(Barras.ler(regras, jogador), barras_antes[jogador] if jogador < barras_antes.size() else [], avisos.espera_do_dado(), avisos.espera_da_roxa(), premio)
+	barras.mostrar(Barras.ler(regras, jogador), barras_antes[jogador] if jogador < barras_antes.size() else [], avisos.espera_do_dado(), avisos.espera_da_roxa(), premio, avisos.gasto_de(jogador), avisos.espera_do_gasto(jogador))
 
 
 func _texto_aviso() -> String:

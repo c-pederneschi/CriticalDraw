@@ -52,7 +52,14 @@ async function ligarServidor(endereco){
 			await banco.db.query("insert into erros(id,tipo,texto,versao,aparelhos,ultima) values('velho','jogo','velho','','[]',now()-interval '31 days')");
 			const {bancoPostgres}=require('../servidor/banco.js'),direto=bancoPostgres(endereco);
 			await direto.apagarErrosVelhos();
-			const lista=(await direto.listarErros()).sort((a,b)=>b.vezes-a.vezes);await direto.fechar();
+			const lista=(await direto.listarErros()).sort((a,b)=>b.vezes-a.vezes),id=lista[0].id,ver=async()=>{const e=(await direto.listarErros()).find(x=>x.id===id);return [e.visto,e.resolvido,e.voltou].join('|');};
+			await direto.verErro(id,'media');
+			conferir(!await direto.resolverErro('','0.24.2')&&await direto.resolverErro(id.slice(0,8),'0.24.10')&&await ver()==='media|0.24.10|0','marca só um erro como resolvido');
+			await s.errar({...erro,versao:'0.24.9'});await s.errar({...erro,versao:''});
+			conferir(await ver()==='media|0.24.10|0','uma página antiga, sem a correção, não conta como volta');
+			await s.errar({...erro,versao:'0.24.10'});
+			conferir(await ver()==='||1','o erro que acontece depois de corrigido volta como novo');
+			await direto.fechar();
 			conferir(codigos.every(c=>c===204)&&lista.length===2&&lista[0].vezes===3&&lista[0].aparelhos.length===2&&lista[1].vezes===1,'erros iguais viram um só, com as vezes e os aparelhos: '+JSON.stringify([codigos,lista.map(e=>[e.texto,e.vezes,e.aparelhos.length])]));
 			conferir((await banco.db.query("select 1 from erros where id='velho'")).rows.length===0,'depois de 30 dias, o erro some');
 		}

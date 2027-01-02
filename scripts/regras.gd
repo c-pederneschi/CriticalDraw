@@ -22,6 +22,8 @@ signal destaque(nome: String, jogador: int, total: int)
 signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
 ## Um bot novo sentou neste lugar, que pode ser novo ou de um que já saiu. A tela dá o nome dele.
 signal sentou(lugar: int)
+## Alguém pagou a mana de um efeito ou de uma resposta. Vem antes do dado.
+signal gastou(jogador: int, quanto: int)
 
 const Carta := preload("res://scripts/carta.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
@@ -264,6 +266,11 @@ func jogar(carta: Carta, cor_escolhida := -1, alvo := -1, eu_compro := false, se
 	return true
 
 
+func _pagar(jogador: int, quanto: int) -> void:
+	energia[jogador] -= quanto
+	gastou.emit(jogador, quanto)
+
+
 func _por_na_mesa(carta: Carta, cor_escolhida: int, alvo: int, eu_compro: bool, preco_do_efeito: int) -> void:
 	maos[vez].erase(carta)
 	descarte.append(carta)
@@ -274,7 +281,7 @@ func _por_na_mesa(carta: Carta, cor_escolhida: int, alvo: int, eu_compro: bool, 
 	if _ficou_sem_cartas(vez, not vou_comprar and combo.is_empty()):
 		return
 	if alvo >= 0:
-		energia[vez] -= preco_do_efeito
+		_pagar(vez, preco_do_efeito)
 	_carregar_energia(carta, vez)
 	if alvo >= 0:
 		_ativar(carta, alvo, eu_compro)
@@ -657,7 +664,7 @@ func responder(carta: Carta) -> bool:
 	if not respostas().has(carta):
 		return false
 	var jogador: int = pendente.respondendo
-	energia[jogador] -= preco(Numeros.CUSTO_ACAO)
+	_pagar(jogador, preco(Numeros.CUSTO_ACAO))
 	maos[jogador].erase(carta)
 	# A resposta vira a carta do topo: a próxima carta tem que combinar com ela.
 	descarte.append(carta)

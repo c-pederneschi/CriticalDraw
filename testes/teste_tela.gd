@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _testar_efeitos_critical()
 	await _testar_brilho()
 	await _testar_erros()
+	_testar_gasto()
 	await _testar_folha_nova()
 	await _testar_dado_da_vez()
 	await _testar_sucesso_e_falha()
@@ -757,10 +758,12 @@ func _testar_ondas() -> void:
 	var dado_para: float = tela.avisos.espera_do_dado()
 	tela.avisos.mostrar_eventos()
 	_conferir(tela.avisos.cena > tela.avisos.espera_do_premio(), "a próxima jogada espera o prêmio")
-	# A mana da carta desce com o dado do ataque; a vida e o escudo, só com os do prêmio.
+	# A mana da carta desce assim que ela sai da mão; a vida e o escudo, só com os dados do prêmio.
 	var andar: Tween = tela.barras_voce.movimento
-	andar.custom_step(dado_para + tela.Ritmo.BARRA)
+	andar.custom_step(tela.Ritmo.BARRA)
 	var barras: Array = tela.barras_voce.valores
+	_conferir(dado_para > tela.Ritmo.BARRA and is_equal_approx(barras[1], 0.5), "a mana desce antes de o dado parar: %s" % [barras])
+	andar.custom_step(dado_para)
 	_conferir(is_equal_approx(barras[1], 0.5) and is_equal_approx(barras[0], 0.25) and barras[2] == 0.0, "os dados do prêmio não parecem gastar mana: %s" % [barras])
 	andar.custom_step(10.0)
 	_conferir(is_equal_approx(barras[0], 0.5) and is_equal_approx(barras[2], 0.25), "depois deles, a vida e o escudo sobem: %s" % [barras])
@@ -945,6 +948,19 @@ func _testar_brilho() -> void:
 	await _testar_reserva_do_brilho()
 
 
+## Uma jogada pode gastar e ganhar mana de uma vez, e a barra mostra as duas coisas.
+func _testar_gasto() -> void:
+	var barras := Barras.new()
+	tela.add_child(barras)
+	for caso in [[[1.0, 0.5, 0.0, 0.0], [1.0, 0.5, 0.0, 0.0], 10, [0.25, 0.0]], [[1.0, 1.0, 0.0, 0.3], [1.0, 0.8, 0.0, 0.0], 20, [0.8, 0.0]]]:
+		barras.mostrar(caso[1], caso[0], 2.0, 0.0, 0.0, caso[2])
+		barras.movimento.custom_step(tela.Ritmo.BARRA)
+		_conferir(is_equal_approx(barras.valores[1], caso[3][0]) and is_equal_approx(barras.valores[3], caso[3][1]), "a mana gasta desce primeiro, e a roxa antes da azul: %s" % [barras.valores])
+		barras.movimento.custom_step(10.0)
+		_conferir(is_equal_approx(barras.valores[1], caso[1][1]), "depois vem o que o dado deu: %s" % [barras.valores])
+	barras.queue_free()
+
+
 ## Um erro em qualquer lugar do jogo chega a erros.gd, uma vez só. Nos testes, nada é enviado.
 func _testar_erros() -> void:
 	var erros: Node = load("res://scripts/erros.gd").new()
@@ -1097,6 +1113,10 @@ func _testar_aviso_da_resposta() -> void:
 			if tipo == Carta.Tipo.INVERTER:
 				_conferir(tela.efeitos.avisos.size() == 2 and tela.efeitos.avisos[1].espera >= aviso.espera + tela.Ritmo.REACAO, "o dado só rola depois do aviso")
 				_conferir(is_equal_approx(tela.barras_voce.valores[0], 1.0), "a vida ainda não desceu")
+			var dela: Control = tela.linha_adversarios.get_child(0).find_children("*", "Control", true, false).filter(func(n): return n is Barras)[0]
+			var cheia: float = dela.valores[1]
+			dela.movimento.custom_step(aviso.espera + tela.Ritmo.BARRA)
+			_conferir(is_equal_approx(dela.valores[1], cheia - 0.25), "a mana da resposta desce junto com o aviso: %s de %s" % [dela.valores[1], cheia])
 	TranslationServer.set_locale("pt")
 	# O Block de quem atacou cancela o Reverse: o efeito volta para o primeiro alvo.
 	var ataque := _num(0, 7)

@@ -50,7 +50,7 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		j.f({t:'sair'});a.w.close();j.w.close();fs.writeFileSync(pagina,antes);
 	}
 	{ // erros dos jogadores
-		const {criarErros,urgencia,ler}=require('../servidor/erros.js'),guardados=[];
+		const {criarErros,urgencia,ler,novidade,situacao}=require('../servidor/erros.js'),guardados=[];
 		const abrir=async banco=>{const a=criarErros(banco),h=require('http').createServer((p,q)=>a(p,q,p.headers['x-quem']||'a')).listen(0,'127.0.0.1');await new Promise(r=>h.once('listening',r));
 			return {fechar:()=>h.close(),mandar:async(corpo,topo={})=>(await fetch('http://127.0.0.1:'+h.address().port,{method:'POST',headers:{'content-type':'application/json',...topo},body:typeof corpo==='string'?corpo:JSON.stringify(corpo)})).status};};
 		const t=await abrir({async anotarErro(e){if(e.texto==='quebra')throw new Error('banco fora');guardados.push(e);},async apagarErrosVelhos(){}}),um={tipo:'jogo',texto:'Erro\nres://scripts/barras.gd:10',versao:'0.24.0',navegador:'N',placa:'P',tela:'1x1',apelido:'Ana'};
@@ -66,8 +66,12 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		conferir((await fetch('http://127.0.0.1:'+PORTA+'/erro',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(um)})).status===503,'o servidor atende em /erro');
 		const limpo=ler({tipo:'pagina',texto:'em https://x.com/?sala=AB2C e C:\\Users\\Fulano\\a.js ou /home/fulano/b',versao:'<x>'});
 		conferir(!/AB2C|ulano/.test(limpo.texto)&&limpo.versao==='','tira o código da sala e o nome da pasta: '+limpo.texto);
+		const e={nivel:'media',visto:'',resolvido:'',voltou:0};
+		conferir(novidade(e)&&!novidade({...e,visto:'media'})&&novidade({...e,visto:'baixa'})&&!novidade({...e,resolvido:'0.24.1'})&&novidade({...e,voltou:1}),'é novo o erro nunca visto, o que voltou e o que ficou mais urgente');
+		conferir([e,{...e,visto:'media'},{...e,resolvido:'0.24.1'},{...e,voltou:2}].map(situacao).join()==='NOVO,já visto,RESOLVIDO na 0.24.1,VOLTOU 2x depois de corrigido','cada erro diz a situação');
+		conferir(ler({...um,versao:'1..2'}).versao==='','versão estranha não entra');
 		const id=texto=>ler({tipo:'jogo',texto}).id;
-		conferir(id('objeto 123456 em a.gd:10')===id('objeto 987654 em a.gd:10')&&id('a.gd:10')!==id('a.gd:11'),'o mesmo erro com outro número comprido é um só');
+		conferir(id('objeto 123456 em a.gd:10')===id('objeto 987654 em a.gd:10')&&id('a.gd:10 _abrir')===id('a.gd:11 _abrir')&&id('a.gd:10 _abrir')!==id('a.gd:10 _fechar'),'o mesmo erro em outra linha, ou com outro número comprido, é um só');
 		conferir(['abertura','travou','placa'].every(x=>urgencia(x,'',1)==='alta')&&urgencia('jogo','res://scripts/regras.gd:5',1)==='alta','urgência alta: não abre, trava ou pode parar a partida');
 		conferir(urgencia('jogo','res://scripts/barras.gd:5',9)==='media'&&urgencia('jogo','res://scripts/barras.gd:5',10)==='alta','urgência média, que sobe quando se repete');
 		conferir(urgencia('visual','',19)==='baixa'&&urgencia('visual','',20)==='media'&&urgencia('internet','',999)==='baixa','urgência baixa; a internet da pessoa nunca sobe');

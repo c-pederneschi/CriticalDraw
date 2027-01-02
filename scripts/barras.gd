@@ -34,31 +34,41 @@ static func ler(regras, jogador: int) -> Array:
 	]
 
 
-## Com "antes", as barras andam do valor antigo até o novo, depois da espera.
-## A roxa pode mudar depois, quando o dado dela para. Os dados do prêmio só mexem na vida e no escudo:
-## a mana gasta na jogada desce antes, para não parecer que foram eles.
-func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0.0, espera_do_premio := 0.0) -> void:
+## Com "antes", as barras andam do valor antigo até o novo. Cada coisa muda na hora em que acontece:
+## a mana gasta desce primeiro, sem esperar o dado; depois vem o que o dado mudou; a roxa e o prêmio têm os próprios dados.
+func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0.0, espera_do_premio := 0.0, quanto_gastou := 0, espera_do_gasto := 0.0) -> void:
 	if movimento != null:
 		movimento.kill()
 	brilho = 0.0
-	if antes.is_empty() or antes == novos:
+	if antes.is_empty() or (antes == novos and quanto_gastou == 0):
 		_escrever(1.0, novos, novos)
 		return
 	_escrever(0.0, antes, novos)
 	movimento = create_tween()
+	var agora := antes
+	var livre := 0.0  # quando o passo anterior acaba
+	if quanto_gastou > 0:
+		agora = _pagar(antes, quanto_gastou)
+		_andar(antes, agora, espera_do_gasto)
+		livre = espera_do_gasto + Ritmo.BARRA * 1.8
+	var pago := agora
 	var vida_em := maxf(espera, espera_do_premio)
 	var quando := [vida_em, espera, vida_em, maxf(espera, espera_da_roxa)]
 	var tempos := quando.duplicate()
 	tempos.sort()
-	var agora := antes
-	var livre := 0.0  # quando o passo anterior acaba
 	for tempo in tempos:
-		var depois := range(4).map(func(k): return novos[k] if quando[k] <= tempo else antes[k])
-		if depois == agora:
+		var depois := range(4).map(func(k): return novos[k] if quando[k] <= tempo else pago[k])
+		if range(4).all(func(k): return is_equal_approx(depois[k], agora[k])):
 			continue
 		_andar(agora, depois, tempo - livre)
-		livre = tempo + Ritmo.BARRA * 1.8
+		livre = maxf(tempo, livre) + Ritmo.BARRA * 1.8
 		agora = depois
+
+
+## As barras logo depois de gastar: a roxa é gasta primeiro, e a azul paga o resto.
+func _pagar(antes: Array, quanto: int) -> Array:
+	var sobra := maxf(antes[1] + antes[3] - float(quanto) / Numeros.ENERGIA_MAXIMA, 0.0)
+	return [antes[0], minf(sobra, 1.0), antes[2], maxf(sobra - 1.0, 0.0)]
 
 
 func _andar(antes: Array, novos: Array, espera: float) -> void:

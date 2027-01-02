@@ -445,6 +445,8 @@ Quando algo falha no aparelho de alguém, o jogo manda um aviso sozinho, para po
 
 Um erro que se repete sobe um nível: o baixo com 20 vezes, o médio com 10. Demora, internet ruim e aparelho antigo não sobem. 🟡
 
+Cada erro também tem uma situação: **novo**, **já visto** (analisado, mas ainda sem correção), **resolvido** (com a versão que corrigiu) ou **voltou**. Se um erro resolvido acontece de novo na versão corrigida, ou em outra mais nova, ele volta para a lista dos novos: a correção não bastou.
+
 ### Histórico da partida ✅
 
 Em todos os modos, o botão "Histórico" abre a lista completa do que aconteceu, por cima da mesa. Ele também aparece na janela do fim.
@@ -496,7 +498,7 @@ Estas palavras são iguais em todos os idiomas, menos Sucesso e Falha, que são 
 
 ### Ritmo das animações ✅ 🎮
 
-Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A próxima jogada do computador espera tudo aparecer.
+Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A mana gasta é a exceção: desce assim que a carta sai da mão ou, em uma resposta, quando o aviso dela aparece. A próxima jogada do computador espera tudo aparecer.
 
 - Quem compra, leva dano, se cura ou ganha escudo ou mana mostra um número ao lado da própria placa, como "+2" ou "-8".
 - A barra que mudou acende, e o pedaço que entrou ou saiu fica claro por um instante.

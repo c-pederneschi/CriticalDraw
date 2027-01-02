@@ -10,6 +10,7 @@ const Numeros := preload("res://scripts/numeros.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "cheia": 1, "vida": 2, "escudo": 3}
 const AVISOS_DA_VEZ := {"encheu": "SUCESSO_ENERGIA", "esvaziou": "FALHA_VEZ", "sem_roxa": "PERDEU_ROXA"}  # o 20 e o 1 do dado da vez
+const SEM_AVISO := ["vez", "gasto"]  # só mexem nas barras ou no dado pequeno, sem aviso grande
 const PREMIOS := {"premio_vida": 2, "premio_escudo": 3}  # os dados de quando um bot cai, e a cor de cada um
 const CHEGADAS := ["REVIVE", "CHAMOU", "ONDA"]  # alguém entrou na partida: aparece por último
 const TIRAM := ["-2", "-4"]  # as cartas que tiram cartas do próximo
@@ -63,7 +64,7 @@ func tempo_das_perdidas(jogador: int) -> float:
 func mostrar_eventos() -> void:
 	if tela.tutorial != null:
 		tela.marcar_paradas()
-	if eventos.any(func(e): return e[0] != "vez"):
+	if eventos.any(func(e): return not e[0] in SEM_AVISO):
 		var lido := espera_dos_dados() + Ritmo.LER_DADO if espera_dos_dados() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
 		cena = maxf(cena, lido + Ritmo.SAIR)
 	if espera_do_premio() > 0:
@@ -79,6 +80,8 @@ func mostrar_eventos() -> void:
 		var jogador: int = evento[1]
 		var cor: Color = Desenho.CORES[tela.regras.cor_ativa]
 		var detalhe := Idiomas.texto("SENTIDO_MUDOU")
+		if nome == "gasto":
+			continue  # quem mostra é a barra
 		if nome == "vez":
 			tela.efeitos.rolar_vez(evento[3], tela.lugar_do_saldo(jogador), tela.regras.roxa(jogador) > 0)
 			continue
@@ -176,6 +179,16 @@ func _pode_voltar(jogador: int) -> bool:
 	return tela.regras.tem_ondas() and tela.regras.times[jogador] == Regras.PESSOAS and not tela.regras.vivos_do_time(Regras.PESSOAS).is_empty()
 
 
+## Quanta mana este jogador acabou de gastar.
+func gasto_de(jogador: int) -> int:
+	return eventos.reduce(func(soma, e): return soma + e[2] if e[0] == "gasto" and e[1] == jogador else soma, 0)
+
+
+## A mana desce assim que a carta sai da mão; em uma resposta, junto com o aviso dela. Nunca espera o dado.
+func espera_do_gasto(jogador: int) -> float:
+	return reacao_em if eventos.any(func(e): return eh_reacao(e) and e[1] == jogador) else 0.0
+
+
 ## Segundos até o dado mostrar o resultado, ou 0 quando nenhum está rolando. O resultado só aparece depois.
 func espera_do_dado() -> float:
 	var dados := eventos.filter(func(e): return CORES_DO_DADO.has(e[0]))
@@ -202,7 +215,7 @@ func espera_dos_dados() -> float:
 func _fim_da_jogada() -> float:
 	if espera_dos_dados() > 0:
 		return espera_dos_dados() + Ritmo.LER_DADO + Ritmo.SAIR
-	var outros := eventos.any(func(e): return e[0] != "vez" and not PREMIOS.has(e[0]) and not e[0] in CHEGADAS and not eh_reacao(e))
+	var outros := eventos.any(func(e): return not e[0] in SEM_AVISO and not PREMIOS.has(e[0]) and not e[0] in CHEGADAS and not eh_reacao(e))
 	return chegada + (Ritmo.ENTRAR + Ritmo.LER + Ritmo.SAIR if outros else 0.0)
 
 

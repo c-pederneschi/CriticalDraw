@@ -25,7 +25,14 @@ create table if not exists erros(
 	vezes integer not null default 1,
 	primeira timestamptz not null default now(),
 	ultima timestamptz not null default now()
-);`;
+);
+alter table erros add column if not exists visto text not null default '';
+alter table erros add column if not exists resolvido text not null default '';
+alter table erros add column if not exists voltou integer not null default 0;`;
+// Em "erros": visto é a urgência que o erro tinha quando foi analisado; resolvido, a versão do jogo que o corrigiu;
+// voltou, quantas vezes ele apareceu de novo depois de corrigido. Página antiga, ainda sem a correção, não conta como volta.
+const VOLTOU=`(case when erros.resolvido='' or excluded.versao='' then false
+	else string_to_array(excluded.versao,'.')::int[]>=string_to_array(erros.resolvido,'.')::int[] end)`;
 const MAIS_ERROS=1000,APARELHOS=10; // erros diferentes guardados, e aparelhos lembrados em cada um
 
 function bancoPostgres(endereco){
@@ -66,12 +73,19 @@ function bancoPostgres(endereco){
 				select $1,$2,$3,$4,jsonb_build_array($5::jsonb)
 				where exists(select 1 from erros where id=$1) or (select count(*) from erros)<${MAIS_ERROS}
 				on conflict(id) do update set vezes=erros.vezes+1,ultima=now(),versao=excluded.versao,
+				voltou=erros.voltou+${VOLTOU}::int,visto=case when ${VOLTOU} then '' else erros.visto end,
+				resolvido=case when ${VOLTOU} then '' else erros.resolvido end,
 				aparelhos=case when erros.aparelhos @> excluded.aparelhos or jsonb_array_length(erros.aparelhos)>=${APARELHOS}
 					then erros.aparelhos else erros.aparelhos||excluded.aparelhos end`,
 				[erro.id,erro.tipo,erro.texto,erro.versao,JSON.stringify(erro.aparelho)]);
 		},
 		async listarErros(){
-			return (await pedir("select tipo,texto,versao,aparelhos,vezes,primeira,ultima from erros where ultima>now()-interval '30 days'")).rows;
+			return (await pedir("select id,tipo,texto,versao,aparelhos,vezes,primeira,ultima,visto,resolvido,voltou from erros where ultima>now()-interval '30 days'")).rows;
+		},
+		async verErro(id,nivel){await pedir('update erros set visto=$2 where id=$1',[id,nivel]);},
+		// Aceita só o começo do id, desde que sirva para um erro só. Devolve se marcou.
+		async resolverErro(comeco,versao){
+			return (await pedir(`update erros set resolvido=$2 where id like $1||'%' and (select count(*) from erros where id like $1||'%')=1`,[comeco,versao])).rowCount===1;
 		},
 		async apagarErrosVelhos(){await pedir("delete from erros where ultima<now()-interval '30 days'");},
 		fechar(){return poco.end();},
