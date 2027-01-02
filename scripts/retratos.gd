@@ -36,6 +36,8 @@ func _conferir() -> void:
 	pedido += 1
 	var este := pedido
 	await get_tree().create_timer(0.3 if minha != null else 0.0).timeout
+	if minha == null:
+		await Brilho.conferir(self)  # de quebra, o brilho já fica pronto antes da primeira carta
 	if este != pedido or not is_inside_tree():
 		return
 	# A carta escolhida cresce até 1,25.
@@ -55,11 +57,6 @@ func _conferir() -> void:
 		molde.molde = true
 		molde.position = Vector2(i % COLUNAS, i / COLUNAS) * CASA + Vector2(2, 2)
 		janela.add_child(molde)
-	# O brilho aparece pequeno em uma casa vazia: assim ele já fica pronto antes da primeira carta.
-	var brilho := Brilho.new()
-	brilho.scale = Vector2(0.3, 0.3)
-	brilho.position = Vector2(8, linhas - 1) * CASA + Vector2(40, 60)
-	janela.add_child(brilho)
 	add_child(janela)
 	janela.canvas_transform = Transform2D().scaled(Vector2(nova, nova))
 	await RenderingServer.frame_post_draw

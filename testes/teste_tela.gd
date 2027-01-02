@@ -933,6 +933,29 @@ func _testar_brilho() -> void:
 	_conferir(acesas.call().is_empty(), "fora da sua vez, nenhuma brilha")
 	await _preparar(cartas)
 	_conferir(acesas.call().is_empty(), "no Clássico não há brilho")
+	await _testar_reserva_do_brilho()
+
+
+## Se a placa de vídeo não pinta a luz, o jogo percebe e usa a reserva.
+func _testar_reserva_do_brilho() -> void:
+	var Brilho: GDScript = load("res://scripts/brilho.gd")
+	await Brilho.conferir(tela)
+	_conferir(not Brilho.sem_luz, "a luz do brilho funciona nesta placa")
+	var certa: Material = Brilho.tintas[Desenho.MANA]
+	var quebrada := ShaderMaterial.new()
+	quebrada.shader = Shader.new()
+	quebrada.shader.code = "shader_type canvas_item; void fragment() { COLOR = vec4(0.0); }"
+	Brilho.tintas[Desenho.MANA] = quebrada
+	await Brilho.conferir(tela)
+	_conferir(Brilho.sem_luz, "uma placa que não pinta a luz é percebida")
+	for cor in [Desenho.MANA, Desenho.ROXO]:
+		var brilho: Control = Brilho.new(cor)
+		tela.add_child(brilho)
+		await _quadros()
+		_conferir(brilho.get_child(0).material == null and brilho.get_child(0).modulate.a < 1.0, "a reserva do brilho pulsa sem a luz")
+		brilho.queue_free()
+	Brilho.tintas[Desenho.MANA] = certa
+	Brilho.sem_luz = false
 
 
 ## A vez começa com o dado da energia, e as cartas só acendem depois.

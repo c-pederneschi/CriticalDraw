@@ -79,6 +79,7 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [ ] Balancear os números do Critical, em `scripts/numeros.gd`.
 - [x] Modo Arena, sozinho e online, com ajuda e 3 tutoriais.
 - [x] Cartas -2 e -4 na Arena, com ajuda e tutorial.
+- [x] Brilho azul e roxo com reserva, para aparelhos em que a luz animada falha.
 - [x] Decidir reviver, dados a cada inimigo morto, Falha na cura e recorde da Sobrevivência.
 - [ ] Decidir o que falta da Sobrevivência, como o ritmo das ondas: seção 7 de `Documentação Game.md`.
 - [x] Modo Sobrevivência, sozinho e online, com ajuda e 2 tutoriais.
