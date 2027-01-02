@@ -111,6 +111,8 @@ const TEXTOS := {
 	"ELIMINADO_VOCE": "Quedaste fuera",
 	"REVIVEU": "{jogador} volvió a la partida",
 	"REVIVEU_VOCE": "Volviste a la partida",
+	"CHAMOU": "{jogador} llamó a otro bot",
+	"CHAMOU_VOCE": "Llamaste a otro bot",
 	"CHEGOU": "{jogador} llegó en la oleada {onda}",
 	"CHEGOU_VOCE": "Llegaste en la oleada {onda}",
 	"PREMIO": "Cayó un enemigo: todos recuperan {vida} de vida y {escudo} de escudo",

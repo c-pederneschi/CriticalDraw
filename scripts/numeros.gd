@@ -14,8 +14,7 @@ const LADOS_DO_DADO := 20
 const SUCESSO := 20  # o dado que dá a surpresa boa
 const FALHA := 1  # e o que dá a ruim
 # Só na Sobrevivência.
-const ONDA_INTERVALO := 5  # rodadas entre a primeira onda e a segunda; cada onda tira 1
-const ONDA_INTERVALO_MINIMO := 2
+const ONDA_ESPERA := 10  # jogadas, de qualquer um, entre um bot cair e outro chegar
 const ONDA_VIDA := 15  # do primeiro bot
 const ONDA_VIDA_CRESCE := 5  # a mais, por onda
 const ONDA_VIDA_MAIOR := 40  # onde o crescimento para

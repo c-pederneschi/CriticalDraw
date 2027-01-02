@@ -63,11 +63,9 @@ var ajuste_custo := 0  # de -3 (efeitos mais baratos) a +3 (mais caros); vale pa
 var ultimo_ferido := -1  # quem levou dano por último: os adversários do computador variam o alvo
 # Só na Sobrevivência.
 var times: Array = []  # por lugar: PESSOAS ou BOTS. Vazio: cada um por si
-var rodada := 1  # uma rodada tem tantas vezes quantos estão vivos
-var jogadas_da_rodada := 0
+var jogadas := 0  # quantas vezes a vez já passou
 var onda := 0
-var rodada_da_onda := 1  # quando a última onda chegou
-var bots_derrotados := 0  # desde a última onda
+var quedas: Array = []  # em que jogada caiu cada bot que ainda não teve substituto
 var baralhos := 1  # com muita gente viva, entra outro baralho
 ## Efeito esperando resposta: alvo, primeiro (alvo original), carta, respondendo e devolvido.
 var pendente := {}
@@ -126,11 +124,9 @@ func iniciar(quantos: int, semente := -1) -> void:
 	energia = []
 	castigo = []
 	times = []
-	rodada = 1
-	jogadas_da_rodada = 0
+	jogadas = 0
 	onda = 0
-	rodada_da_onda = 1
-	bots_derrotados = 0
+	quedas.clear()
 	falta_rolar = false
 	if tem_vida():
 		for jogador in quantos:
@@ -271,7 +267,7 @@ func eu_que_compro(carta: Carta) -> bool:
 
 ## Vence na hora quem fica com 0 cartas. Com 1 carta, avisa. "avisar" é falso para quem ainda vai comprar.
 ## Na Arena ninguém vence assim: a pessoa recebe uma mão nova, e o efeito da carta acontece.
-## Na Sobrevivência, ela também revive um amigo.
+## Na Sobrevivência, uma pessoa também revive um amigo, e um bot chama outro.
 func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
 	if not zerar_vence():
 		if avisar and maos[jogador].is_empty():
@@ -279,6 +275,7 @@ func _ficou_sem_cartas(jogador: int, avisar := true) -> bool:
 			_contar("NOVA_MAO", jogador, {"total": total})
 			destaque.emit("+7", jogador, total)
 			_reviver_amigo(jogador)
+			_chamar_bot(jogador)
 		return false
 	if maos[jogador].is_empty():
 		vencedor = jogador
@@ -393,7 +390,8 @@ func _avancar(passos: int, joga := true) -> void:
 		destaque.emit("SKIP", vez, 0)
 		vez = proximo()
 	if tem_ondas():
-		_contar_rodada()
+		jogadas += 1
+		_ver_onda()
 	if tem_vida() and joga:
 		_comecar_vez()
 
@@ -745,7 +743,7 @@ func _causar_dano(jogador: int, dano: int, direto := false) -> void:
 	maos[jogador] = []
 	if tem_ondas():
 		if times[jogador] == BOTS:
-			bots_derrotados += 1
+			quedas.append(jogadas)
 			_premiar_pessoas()
 		if vivos_do_time(PESSOAS).is_empty():
 			vencedor = times.find(BOTS)  # os bots venceram, mesmo sem nenhum vivo
@@ -811,6 +809,13 @@ func _reviver_amigo(jogador: int) -> void:
 	_contar("REVIVEU", amigo)
 
 
+## O bot que zerou a mão chama outro na hora, com a vida dos que chegaram na última onda.
+func _chamar_bot(jogador: int) -> void:
+	if tem_ondas() and times[jogador] == BOTS:
+		_contar("CHAMOU", jogador)
+		_chegar_bot(Ondas.vida_do_bot(onda))
+
+
 ## Alguém entra, ou volta, no meio da partida: barras do começo e 7 cartas.
 func _entrar(jogador: int, com_vida: int) -> void:
 	vida[jogador] = com_vida
@@ -822,22 +827,13 @@ func _entrar(jogador: int, com_vida: int) -> void:
 	_dar_cartas(jogador, CARTAS_INICIAIS)
 
 
-func _contar_rodada() -> void:
-	jogadas_da_rodada += 1
-	if jogadas_da_rodada >= vivos().size():
-		jogadas_da_rodada = 0
-		rodada += 1
-	_ver_onda()
-
-
 ## Pergunta a ondas.gd se chegou alguém. Não há limite de bots.
 func _ver_onda() -> void:
 	var chegam := Ondas.chegam(self)
 	if chegam.is_empty():
 		return
 	onda += 1
-	rodada_da_onda = rodada
-	bots_derrotados = 0
+	quedas = quedas.slice(chegam.size())  # cada um que chega substitui o que caiu há mais tempo
 	for com_vida in chegam:
 		_chegar_bot(com_vida)
 

@@ -111,6 +111,8 @@ const TEXTOS := {
 	"ELIMINADO_VOCE": "You are out of the game",
 	"REVIVEU": "{jogador} is back in the game",
 	"REVIVEU_VOCE": "You are back in the game",
+	"CHAMOU": "{jogador} called another bot",
+	"CHAMOU_VOCE": "You called another bot",
 	"CHEGOU": "{jogador} arrived in wave {onda}",
 	"CHEGOU_VOCE": "You arrived in wave {onda}",
 	"PREMIO": "An enemy fell: everyone recovers {vida} life and {escudo} shield",

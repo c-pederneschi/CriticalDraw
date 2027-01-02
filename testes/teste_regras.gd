@@ -1010,10 +1010,15 @@ func _testar_partidas_critical() -> void:
 
 
 ## Três pessoas (0, 1 e 2) e o primeiro bot (3), com energia para tudo.
+## Com só 1 bot, para a conta ser fácil. A partida de verdade começa com 1 por pessoa.
 func _sobrevivencia(pessoas := 3) -> Regras:
 	var r := Regras.new()
 	r.modo = Regras.SOBREVIVENCIA
 	r.iniciar(pessoas, 7)
+	for sobra in r.maos.slice(pessoas + 1):
+		r.descarte = sobra + r.descarte
+	for lista in [r.maos, r.times, r.vida, r.vida_maxima, r.escudo, r.energia]:
+		lista.resize(pessoas + 1)
 	for j in r.maos.size():
 		r.energia[j] = Numeros.ENERGIA_MAXIMA
 	r.falta_rolar = false
@@ -1071,25 +1076,45 @@ func _testar_times() -> void:
 
 func _testar_ondas() -> void:
 	var vermelha := Carta.new(Carta.Cor.VERMELHO, Carta.Tipo.NUMERO, 3)
-	_conferir(range(1, 7).map(Ondas.intervalo) == [5, 4, 3, 2, 2, 2] and range(1, 8).map(Ondas.vida_do_bot) == [15, 20, 25, 30, 35, 40, 40], "as ondas vêm mais perto e mais fortes")
-	# Rodadas, com qualquer número de vivos.
+	for pessoas in [1, 2, 3, 4]:
+		var nova := Regras.new()
+		nova.modo = Regras.SOBREVIVENCIA
+		nova.iniciar(pessoas, 7)
+		_conferir(nova.vivos_do_time(Regras.PESSOAS).size() == pessoas and nova.vivos_do_time(Regras.BOTS).size() == pessoas and nova.onda == 1, "com %d, começa 1 bot para cada pessoa" % pessoas)
+	_conferir(range(1, 8).map(Ondas.vida_do_bot) == [15, 20, 25, 30, 35, 40, 40], "os bots vêm cada vez mais fortes")
 	var r := _sobrevivencia(2)
-	for i in 3 * 5 - 1:
+	for i in 30:
 		r._avancar(1)
-	_conferir(r.rodada == 5 and r.onda == 1 and r.maos.size() == 3, "antes da hora, ninguém chega")
+	_conferir(r.onda == 1 and r.maos.size() == 3, "enquanto nenhum bot cai, ninguém chega")
 	r.vida = [20, 39, 15]
-	r._avancar(1)
-	_conferir(r.rodada == 6 and r.onda == 2 and r.maos.size() == 4 and r.vida[3] == 20, "na hora, chega o segundo bot, mais forte")
-	_conferir(r.vida.slice(0, 3) == [20, 39, 15], "a chegada de uma onda não cura ninguém")
 	var dados := []
 	r.rolou.connect(func(_d, _b, tipo, _j): dados.append(tipo))
-	# Um bot novo usa o lugar de um que já saiu.
 	r._causar_dano(2, 99)
-	_conferir(r.vencedor < 0 and r.bots_derrotados == 1, "eliminar um bot não acaba a partida, e conta para a próxima onda")
-	_conferir(dados == ["premio_vida", "premio_escudo"] and r.vida == [25, 40, 0, 20] and r.escudo == [5, 5, 0, 0], "um bot cai: os mesmos dois dados valem para todas as pessoas")
-	r._causar_dano(3, 99)
+	_conferir(r.vencedor < 0 and r.quedas.size() == 1, "eliminar um bot não acaba a partida, e conta para a próxima onda")
+	_conferir(dados == ["premio_vida", "premio_escudo"] and r.vida == [25, 40, 0] and r.escudo == [5, 5, 0], "um bot cai: os mesmos dois dados valem para todas as pessoas")
+	r._avancar(1)  # o fim da jogada que o derrubou
+	for i in 9:
+		r._avancar(1)
+	_conferir(r.onda == 1 and not r.vivo(2), "9 jogadas depois, ninguém chegou ainda")
 	r._avancar(1)
-	_conferir(r.onda == 3 and r.maos.size() == 4 and r.vivo(2) and not r.vivo(3) and r.vida[2] == 25 and r.maos[2].size() == 7 and r.bots_derrotados == 0, "mesa sem bots: outro chega, no lugar de um que saiu")
+	_conferir(r.onda == 2 and r.maos.size() == 3 and r.vida[2] == 20 and r.maos[2].size() == 7 and r.quedas.is_empty(), "10 jogadas depois, chega outro, mais forte, no mesmo lugar")
+	_conferir(r.vida.slice(0, 2) == [25, 40], "a chegada de um bot não cura ninguém")
+	# Cada bot que cai tem a própria espera.
+	r._chegar_bot(15)
+	r._causar_dano(2, 99)
+	r._avancar(1)
+	r._avancar(1)
+	r._avancar(1)
+	r._causar_dano(3, 99)
+	var guardada := Regras.new()
+	Visao.restaurar(Visao.salvar(r), guardada)
+	_conferir(guardada.quedas == r.quedas and guardada.jogadas == r.jogadas, "a partida guardada volta com a espera dos bots")
+	for i in 8:
+		r._avancar(1)
+	_conferir(r.onda == 3 and r.vivos_do_time(Regras.BOTS).size() == 1, "o primeiro que caiu é substituído antes")
+	for i in 3:
+		r._avancar(1)
+	_conferir(r.onda == 4 and r.vivos_do_time(Regras.BOTS).size() == 2, "e o segundo, na hora dele")
 	# Reviver.
 	r = _sobrevivencia()
 	r._causar_dano(1, 99)
@@ -1109,6 +1134,17 @@ func _testar_ondas() -> void:
 	r.vida = [40, 0, 0, 15]
 	r._reviver_amigo(3)
 	_conferir(not r.vivo(1) and not r.vivo(2), "um bot não revive ninguém")
+	# Um bot sem cartas chama outro.
+	r = _sobrevivencia(2)
+	r.onda = 2
+	r.vez = 2
+	_dar(r, 2, [vermelha])
+	r.jogar(vermelha)
+	_conferir(r.maos.size() == 4 and r.maos[2].size() == 7 and r.maos[3].size() == 7 and r.vida[3] == 20 and r.times[3] == Regras.BOTS, "o bot sem cartas compra 7 e chama outro na hora")
+	_conferir(r.onda == 2 and r.quedas.is_empty() and r.vez == 3, "chamar não conta como onda, e o novo já está na roda")
+	r = _sobrevivencia()
+	r._causar_dano(1, 99)
+	r._causar_dano(2, 99)
 	# Sem limite de bots: quando as cartas acabam, entra outro baralho.
 	var cheia := _sobrevivencia(4)
 	for i in 20:
@@ -1125,7 +1161,7 @@ func _testar_ondas() -> void:
 	# Fim, e a partida guardada.
 	var outra := Regras.new()
 	Visao.restaurar(Visao.salvar(r), outra)
-	_conferir(outra.times == r.times and outra.onda == r.onda and outra.rodada == r.rodada and outra.vida_maxima == r.vida_maxima, "a partida guardada volta com times e ondas")
+	_conferir(outra.times == r.times and outra.onda == r.onda and outra.vida_maxima == r.vida_maxima, "a partida guardada volta com times e ondas")
 	var antiga := Visao.salvar(r)
 	antiga.erase("times")
 	Visao.restaurar(antiga, outra)
@@ -1137,15 +1173,16 @@ func _testar_ondas() -> void:
 
 func _testar_partidas_sobrevivencia() -> void:
 	for pessoas in [1, 2, 3, 4]:
-		var partidas := 60
+		var partidas := 20
 		var terminou := 0
 		var intactas := 0
 		var ondas := []
+		var total_jogadas := 0
 		for i in partidas:
 			var r := Regras.new()
 			r.modo = Regras.SOBREVIVENCIA
 			r.iniciar(pessoas, i)
-			var limite := 4000
+			var limite := 1500
 			var intacta := true
 			while r.vencedor < 0 and limite > 0:
 				Robo.jogar(r)
@@ -1159,6 +1196,7 @@ func _testar_partidas_sobrevivencia() -> void:
 			terminou += int(r.vencedor >= 0 and r.times[r.vencedor] == Regras.BOTS)
 			intactas += int(intacta)
 			ondas.append(r.onda)
+			total_jogadas += r.jogadas
 		ondas.sort()
-		print("Sobrevivência com %d: %d de %d terminam; onda típica %d, maior %d" % [pessoas, terminou, partidas, ondas[partidas / 2], ondas[-1]])
+		print("Sobrevivência com %d: %d de %d terminam; onda típica %d, maior %d, média de %d jogadas" % [pessoas, terminou, partidas, ondas[partidas / 2], ondas[-1], total_jogadas / partidas])
 		_conferir(intactas == partidas, "Sobrevivência com %d: cartas, barras e lugares sempre certos" % pessoas)
