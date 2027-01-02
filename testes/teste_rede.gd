@@ -52,6 +52,7 @@ func _criar(nome: String) -> Node:
 	tela.name = nome
 	tela.salas.rede.arquivo = "user://teste_%s.cfg" % nome  # cada tela é um aparelho
 	tela.pausa = 0.02
+	tela.sortear_ordem = false
 	add_child(tela)
 	tela.salas.rede.nome = ""
 	return tela
@@ -576,6 +577,7 @@ func _iguais(tela, lugar: int) -> bool:
 
 func _testar_partidas_inteiras() -> void:
 	juiz.automatico = true
+	juiz.sortear_ordem = true
 	for modo in [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA]:
 		await _reunir(modo, 3)
 		for i in (5 if modo != Regras.ARENA else 1):
@@ -583,11 +585,15 @@ func _testar_partidas_inteiras() -> void:
 				await _prontos()  # 3 pessoas e 1 computador
 				if modo == Regras.ARENA:
 					juiz.regras.vida = [6, 6, 6, 6]  # inteira, ela seria longa demais para o teste
+					juiz.regras.vida_maxima = [6, 6, 6, 6]
 					juiz.regras.ajuste_custo = -3
 			else:
 				for tela in [juiz, bia, caio]:
 					tela.salas.jogar_outra()
 				_conferir(await _ate(func(): return juiz.regras != null and juiz.regras.vencedor < 0 and bia.salas.sala == [juiz.partida] and caio.salas.sala == [juiz.partida]), "todos pedem outra partida")
+			await _ate(func(): return not bia.regras.falta_ordem and not caio.regras.falta_ordem)
+			var certa: Array = juiz.regras.ordem
+			_conferir(certa.size() == 4 and bia.regras.ordem == certa.map(func(l): return posmod(l - 1, 4)) and caio.regras.ordem == certa.map(func(l): return posmod(l - 2, 4)), "a ordem sorteada é a mesma para todos")
 			var terminou: bool = await _ate(func():
 				_jogar_por(bia)
 				_jogar_por(caio)
@@ -597,6 +603,7 @@ func _testar_partidas_inteiras() -> void:
 			_conferir(_iguais(bia, 1) and _iguais(caio, 2), "partida %s %d termina igual para todos" % [modo, i])
 	_conferir(await _ate(func(): return bia.camada != null and juiz.camada != null), "a janela do fim aparece")
 	juiz.automatico = false
+	juiz.sortear_ordem = false
 
 
 ## Sobrevivência com 3 pessoas e um lugar livre: bots que chegam, alguém que sai e o fim igual para todos.

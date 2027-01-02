@@ -10,7 +10,7 @@ const Numeros := preload("res://scripts/numeros.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "cheia": 1, "vida": 2, "escudo": 3}
 const AVISOS_DA_VEZ := {"encheu": "SUCESSO_ENERGIA", "esvaziou": "FALHA_VEZ", "sem_roxa": "PERDEU_ROXA"}  # o 20 e o 1 do dado da vez
-const SEM_AVISO := ["vez", "gasto"]  # só mexem nas barras ou no dado pequeno, sem aviso grande
+const SEM_AVISO := ["vez", "gasto", "ordem"]  # só mexem nas barras ou no dado pequeno, sem aviso grande
 const PREMIOS := {"premio_vida": 2, "premio_escudo": 3}  # os dados de quando um bot cai, e a cor de cada um
 const CHEGADAS := ["REVIVE", "CHAMOU", "ONDA"]  # alguém entrou na partida: aparece por último
 const TIRAM := ["-2", "-4"]  # as cartas que tiram cartas do próximo
@@ -65,6 +65,7 @@ func tempo_das_perdidas(jogador: int) -> float:
 func mostrar_eventos() -> void:
 	if tela.tutorial != null:
 		tela.marcar_paradas()
+	cena = maxf(cena, _tempo_da_ordem())
 	if eventos.any(func(e): return not e[0] in SEM_AVISO):
 		var lido := espera_dos_dados() + Ritmo.LER_DADO if espera_dos_dados() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
 		cena = maxf(cena, lido + Ritmo.SAIR)
@@ -85,6 +86,9 @@ func mostrar_eventos() -> void:
 			continue  # quem mostra é a barra
 		if nome == "vez":
 			tela.efeitos.rolar_vez(evento[3], tela.lugar_do_saldo(jogador), tela.regras.roxa(jogador) > 0)
+			continue
+		if nome == "ordem":
+			tela.efeitos.rolar_ordem(evento[3], tela.lugar_do_saldo(jogador))
 			continue
 		if CORES_DO_DADO.has(nome):
 			_mostrar_dado(evento)
@@ -135,6 +139,9 @@ func mostrar_eventos() -> void:
 			"COMBO":
 				detalhe = tela.frase("COMBO", jogador)
 				cor = Desenho.ROXO.darkened(0.15)
+			"ORDEM":
+				detalhe = tela.frase("COMECA", jogador)
+				cor = Desenho.LATAO
 			"SKIP":
 				detalhe = tela.frase("PERDEU_VEZ", jogador)
 				cor = Desenho.ESTANHO
@@ -142,7 +149,7 @@ func mostrar_eventos() -> void:
 				detalhe = tela.frase("PERDEU_VEZ", jogador)
 		if nome == "REVERSE" and not resposta:
 			tela.dado.create_tween().tween_property(tela.dado, "giro", 0.0, 0.6).from(-PI * tela.regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		if jogador >= 0 and not nome in ["DRAW", "COMBO", "+7"] and not resposta:
+		if jogador >= 0 and not nome in ["DRAW", "COMBO", "+7", "ORDEM"] and not resposta:
 			_sacudir(jogador, espera_dos_dados() if nome in ["KO", "SKIP"] else chegada)
 		var titulo := "+%d" % evento[2] if nome in ["+2", "+7"] else _palavra(nome)  # em uma pilha, o total: +4, +6...
 		tela.efeitos.avisar(titulo, detalhe, cor, 0, maxf(espera_dos_dados(), chegada) if nome in ["KO", "SKIP"] else chegada)
@@ -217,8 +224,15 @@ func espera_dos_dados() -> float:
 	return maxf(espera_do_dado(), espera_da_roxa())
 
 
+## Segundos até os dados da ordem sumirem, ou 0.
+func _tempo_da_ordem() -> float:
+	return Ritmo.ROLAR_VEZ + 0.35 + Ritmo.LER_ORDEM + Ritmo.SAIR if eventos.any(func(e): return e[0] == "ordem") else 0.0
+
+
 ## Quando acabam os avisos da própria jogada: o dado, a carta que chegou e o que ela fez.
 func _fim_da_jogada() -> float:
+	if _tempo_da_ordem() > 0:
+		return _tempo_da_ordem()
 	if espera_dos_dados() > 0:
 		return espera_dos_dados() + Ritmo.LER_DADO + Ritmo.SAIR
 	var outros := eventos.any(func(e): return not e[0] in SEM_AVISO and not PREMIOS.has(e[0]) and not e[0] in CHEGADAS and not eh_reacao(e))

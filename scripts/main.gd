@@ -43,6 +43,7 @@ var adversarios := 1
 var modo := Regras.CLASSICO
 var escolhas := {}  # opções do Critical escolhidas no menu: ajudar_outros, alvo_livre e ajuste_custo
 var pausa := Ritmo.PAUSA  # entre as jogadas do computador; nos testes, menor
+var sortear_ordem := true  # nos testes, desligado: você começa, e a ordem é a dos lugares
 var automatico := false  # nos testes, o computador também joga por você
 var historico: Array = []
 var cores_do_historico: Array = []  # a cor da carta jogada naquela linha, ou -1
@@ -59,6 +60,7 @@ var escrita: Tween = null  # espera o dado parar para contar o que aconteceu
 var tutorial: Tutorial = null  # só durante o tutorial interativo
 var paradas: Tween = null  # as explicações marcadas para esta cena do tutorial
 var livre_em := 0  # quando os toques voltam a valer, contra toque duplo
+var quadros := {}  # onde está o quadro de cada adversário, para deslizar quando a ordem sai
 var apagados := {}  # eliminados cujo quadro já se apagou: ele não volta a acender
 
 var salas := Salas.new(self)
@@ -262,6 +264,7 @@ func preparar_partida(quantidade: int, novo_modo: String, novas_escolhas: Dictio
 	limpar_partida()
 	regras.modo = modo
 	regras.rolar_sozinho = false
+	regras.com_ordem = sortear_ordem
 	regras.ajudar_outros = escolhas.get("ajudar_outros", true)
 	regras.alvo_livre = escolhas.get("alvo_livre", true)
 	regras.ajuste_custo = clampi(escolhas.get("ajuste_custo", 0), -Numeros.AJUSTE_MAXIMO, Numeros.AJUSTE_MAXIMO)
@@ -316,6 +319,7 @@ func limpar_partida() -> void:
 	vez_mostrada = -1
 	cor_mostrada = -1
 	quantidades = []
+	quadros.clear()
 	comprando = false
 	livre_em = 0
 	salas.limpar()
@@ -360,7 +364,9 @@ func seguir() -> void:
 	if acabou:
 		janelas.abrir_fim()
 		return
-	if regras.falta_rolar:
+	if regras.falta_ordem:
+		regras.comecar()
+	elif regras.falta_rolar:
 		regras.rolar_vez()
 		recebeu = not regras.falta_rolar
 	elif regras.falta_combo():
@@ -395,7 +401,7 @@ func espera_do_fim() -> float:
 
 
 func minha_vez() -> bool:
-	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and not regras.falta_rolar and regras.pendente.is_empty() and regras.combo.is_empty() and regras.vivo(HUMANO) and not automatico and not salas.esperando
+	return regras != null and regras.vencedor < 0 and regras.vez == HUMANO and not regras.falta_ordem and not regras.falta_rolar and regras.pendente.is_empty() and regras.combo.is_empty() and regras.vivo(HUMANO) and not automatico and not salas.esperando
 
 
 ## Alguém usou um efeito em você, e você tem como responder.
@@ -472,6 +478,7 @@ func iniciar_tutorial(qual: String) -> void:
 	var roteiro: Dictionary = Tutorial.ROTEIROS[qual]
 	var jogadores: int = roteiro.get("jogadores", 2)
 	preparar_partida(jogadores - 1, roteiro.modo, {"ajudar_outros": false})  # as amarelas só perguntam por você
+	regras.com_ordem = false
 	regras.iniciar(roteiro.get("pessoas", jogadores))
 	tutorial = Tutorial.new()
 	add_child(tutorial)
@@ -627,7 +634,7 @@ func atualizar() -> void:
 	# Primeiro a reação inteira; só depois o dado, as barras e os outros avisos.
 	if avisos.eventos.any(avisos.eh_reacao) and avisos.eventos.any(func(e): return not e[0] in avisos.SEM_AVISO and not avisos.eh_reacao(e)):
 		avisos.chegada += Ritmo.REACAO
-	var mudou_vez := vez_mostrada != regras.vez
+	var mudou_vez := vez_mostrada != regras.vez or avisos.eventos.any(func(e): return e[0] == "ORDEM")
 	_mostrar_adversarios(mudou_vez)
 	_mostrar_mesa(origem, de_quem)
 	_mostrar_mao()
@@ -749,11 +756,14 @@ func _espaco_painel() -> float:
 	return ESPACO_PAINEL if nesta_linha().size() <= 4 else 10.0
 
 
-## Quem aparece na linha de cima: todos, menos você e as mesas. Nas ondas, o bot que caiu dá lugar aos outros.
+## Quem aparece na linha de cima: todos, menos você e as mesas, na ordem em que jogam depois de você.
+## Enquanto os dados da ordem rolam, na ordem dos lugares, para não contar o resultado. Nas ondas, o bot que caiu dá lugar aos outros.
 func nesta_linha() -> Array:
 	if regras == null:
 		return []
-	return range(1, regras.maos.size()).filter(func(j): return not regras.mesas.has(j) and not (regras.tem_ondas() and regras.times[j] == Regras.BOTS and apagados.has(j) and not regras.vivo(j)))
+	var todos := regras.roda() if not regras.falta_ordem else range(regras.maos.size())
+	var eu := todos.find(HUMANO)
+	return (todos.slice(eu + 1) + todos.slice(0, maxi(eu, 0))).filter(func(j): return not regras.mesas.has(j) and not (regras.tem_ondas() and regras.times[j] == Regras.BOTS and apagados.has(j) and not regras.vivo(j)))
 
 
 ## Nas salas, chegaram lugares novos no fim da roda. Para um convidado, que é sempre o 0, os de antes dele mudam de número.
@@ -879,6 +889,8 @@ func _texto_aviso() -> String:
 		return Idiomas.texto("RESPONDA_EFEITO")
 	if not regras.pendente.is_empty():
 		return Idiomas.texto("ESPERA_RESPOSTA", {"jogador": regras.nomes[regras.pendente.respondendo]})
+	if regras.falta_ordem:
+		return Idiomas.texto("ROLANDO_ORDEM")
 	if regras.falta_rolar and regras.vez == HUMANO:
 		return Idiomas.texto("ROLANDO_ENERGIA")
 	if not minha_vez():
@@ -901,7 +913,7 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 	var dentro := largura - (20 if estreito else 28)
 	for jogador in nesta_linha():
 		var quantidade: int = regras.maos[jogador].size()
-		var da_vez: bool = regras.vez == jogador and regras.vencedor < 0
+		var da_vez: bool = regras.vez == jogador and regras.vencedor < 0 and not regras.falta_ordem
 		var amigo: bool = regras.amigos(HUMANO, jogador)  # o quadro dele é verde
 		var painel := PanelContainer.new()
 		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -954,6 +966,9 @@ func _mostrar_adversarios(mudou_vez: bool) -> void:
 			cartas.custom_minimum_size.y = 36 if not compacto else 0
 		painel.add_child(coluna)
 		linha_adversarios.add_child(painel)
+		if quadros.has(jogador) and avisos.eventos.any(func(e): return e[0] == "ORDEM"):
+			painel.create_tween().tween_property(painel, "position", painel.position, Ritmo.TROCAR).from(quadros[jogador]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		quadros[jogador] = painel.position
 		if critical:
 			_encher(baixo, jogador)
 		# Os quadros são refeitos a cada mudança. Só na primeira vez o de quem morreu espera o dado parar.

@@ -47,6 +47,7 @@ func _ready() -> void:
 	var opcoes := ConfigFile.new()
 	opcoes.load(Opcoes.ARQUIVO)
 	tela = Main.instantiate()
+	tela.sortear_ordem = false
 	tela.conta.arquivo = "user://teste_conta.cfg"  # não mexe na conta de quem joga
 	DirAccess.remove_absolute(tela.conta.arquivo)
 	add_child(tela)

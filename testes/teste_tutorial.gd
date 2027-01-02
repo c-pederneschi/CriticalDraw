@@ -38,6 +38,7 @@ var falhas := 0
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS  # o teste continua com a cena congelada
 	tela = Main.instantiate()
+	tela.sortear_ordem = false
 	tela.process_mode = PROCESS_MODE_PAUSABLE
 	add_child(tela)
 	var idioma := TranslationServer.get_locale()

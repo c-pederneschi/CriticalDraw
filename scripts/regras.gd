@@ -13,11 +13,13 @@ signal contou(chave: String, jogador: int, dados: Dictionary)
 ## e COMBO (a segunda carta entrou). O dado da vez usa "encheu", "esvaziou" e "sem_roxa".
 ## Na Arena, "+7" é quem ficou sem cartas e recebeu uma mão nova.
 ## Na Sobrevivência, "REVIVE" é quem voltou, "CHAMOU" é o bot que chamou outro, e "ONDA" diz em "total" qual começou.
+## "ORDEM" é quem começa a partida, depois do dado que define a ordem.
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
 ## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
 ## "vez" é a energia do começo da vez, "roxa" é o dado que cria a energia roxa,
 ## e "cheia" é uma azul que não dá nada, porque a pessoa ainda tem energia roxa.
+## "ordem" é o dado de cada jogador no começo da partida, que define a ordem das vezes.
 ## "premio_vida" e "premio_escudo" são os dados de quando um bot cai na Sobrevivência; valem para todas as pessoas.
 signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
 ## Um bot novo sentou neste lugar, que pode ser novo ou de um que já saiu. A tela dá o nome dele.
@@ -45,6 +47,10 @@ var descarte: Array = []
 var cor_ativa := 0
 var vez := 0
 var sentido := 1
+var com_ordem := false  # ao iniciar, um D20 por jogador define a ordem; a tela liga, menos no tutorial
+var falta_ordem := false  # os dados da ordem estão rolando: ninguém joga ainda
+var ordem: Array = []  # os lugares, do primeiro ao último a jogar. Vazia: vale a ordem dos lugares
+var dados_da_ordem: Array = []  # o que cada um tirou, na mesma ordem
 var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
@@ -138,6 +144,9 @@ func iniciar(quantos: int, semente := -1) -> void:
 	derrotados = 0
 	quedas = []
 	falta_rolar = false
+	falta_ordem = false
+	ordem = []
+	dados_da_ordem = []
 	if tem_vida():
 		for jogador in quantos:
 			vida.append(Numeros.VIDA)
@@ -150,6 +159,42 @@ func iniciar(quantos: int, semente := -1) -> void:
 			vida.fill(Ondas.vida_da_pessoa(jogadores()))
 			vida_maxima.fill(Ondas.vida_da_pessoa(jogadores()))
 			_ver_onda()
+	if com_ordem:
+		_rolar_ordem()
+	elif tem_vida():
+		_comecar_vez()
+
+
+## Cada jogador rola um D20: o maior joga primeiro. Quem empatou rola outro D20 escondido, até desempatar.
+func _rolar_ordem() -> void:
+	var tirou := {}
+	for jogador in vivos():
+		tirou[jogador] = [_d20()]
+		rolou.emit(tirou[jogador][0], 0, "ordem", jogador)
+	while true:
+		var empatados := tirou.keys().filter(func(j): return tirou.values().count(tirou[j]) > 1)
+		if empatados.is_empty():
+			break
+		for jogador in empatados:
+			tirou[jogador].append(sorteio.randi_range(1, Numeros.LADOS_DO_DADO))
+	ordem = tirou.keys()
+	ordem.sort_custom(func(a, b): return tirou[a] > tirou[b])
+	dados_da_ordem = ordem.map(func(j): return tirou[j][0])
+	vez = ordem[0]
+	falta_ordem = true
+	if rolar_sozinho:
+		comecar()
+
+
+## Os dados da ordem pararam: começa a primeira vez.
+func comecar() -> void:
+	if not falta_ordem:
+		return
+	falta_ordem = false
+	for i in ordem.size():
+		_contar("ORDEM", ordem[i], {"total": dados_da_ordem[i], "posicao": i + 1})
+	destaque.emit("ORDEM", vez, 0)
+	if tem_vida():
 		_comecar_vez()
 
 
@@ -206,11 +251,21 @@ func topo() -> Carta:
 	return descarte.back()
 
 
+## Os lugares na ordem das vezes.
+func roda() -> Array:
+	return ordem if not ordem.is_empty() else range(maos.size())
+
+
+func _depois_de(jogador: int) -> int:
+	var todos := roda()
+	return todos[posmod(todos.find(jogador) + sentido, todos.size())]
+
+
 ## Pula quem foi eliminado e as mesas.
 func proximo(passos := 1) -> int:
 	var jogador := vez
 	while passos > 0:
-		jogador = posmod(jogador + sentido, maos.size())
+		jogador = _depois_de(jogador)
 		if vivo(jogador) or jogador == vez:
 			passos -= 1
 	return jogador
@@ -230,7 +285,7 @@ func vivos() -> Array:
 
 
 func pode_jogar(carta: Carta) -> bool:
-	if vencedor >= 0 or not pendente.is_empty() or not combo.is_empty() or not maos[vez].has(carta):
+	if vencedor >= 0 or falta_ordem or not pendente.is_empty() or not combo.is_empty() or not maos[vez].has(carta):
 		return false
 	if comprada != null and carta != comprada:
 		return false
@@ -818,7 +873,7 @@ func vivos_do_time(time: int) -> Array:
 func _mais_perto(lugares: Array) -> Array:
 	var jogador := vez
 	for i in maos.size():
-		jogador = posmod(jogador + sentido, maos.size())
+		jogador = _depois_de(jogador)
 		if lugares.has(jogador):
 			return [jogador]
 	return []
@@ -899,6 +954,8 @@ func _chegar_bot(com_vida: int) -> void:
 	var lugar := _lugar_para_bot()
 	if lugar == maos.size():
 		maos.append([])
+		if not ordem.is_empty():
+			ordem.append(lugar)  # quem chega joga por último
 		times.append(BOTS)
 		for barra in [vida, vida_maxima, escudo, energia]:
 			barra.append(0)

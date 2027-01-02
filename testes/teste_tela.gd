@@ -8,6 +8,7 @@ const Regras := preload("res://scripts/regras.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Barras := preload("res://scripts/barras.gd")
 const Cristal := preload("res://scripts/efeitos.gd").Cristal
+const Dadinho := preload("res://scripts/efeitos.gd").Dadinho
 const Estouro := preload("res://scripts/efeitos.gd").Estouro
 const Robo := preload("res://scripts/robo.gd")
 const Efeitos := preload("res://scripts/efeitos.gd")
@@ -28,6 +29,7 @@ func _ready() -> void:
 			parte = int(pedido.get_slice("/", 0))
 			partes = int(pedido.get_slice("/", 1))
 	tela = Main.instantiate()
+	tela.sortear_ordem = false
 	add_child(tela)
 	var idioma := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt")
@@ -40,7 +42,7 @@ func _ready() -> void:
 		_testar_dado_da_vez, _testar_sucesso_e_falha, _testar_respostas_critical, _testar_aviso_da_resposta, _testar_fim_critical,
 		_testar_idiomas_critical, _testar_barras, _testar_quadro_apagado, _testar_nomes, _testar_historico,
 		_testar_mana_roxa, _testar_janela_depois_da_reacao, _testar_combo, _testar_menos, _testar_ondas,
-		_testar_partida_inteira,
+		_testar_partida_inteira, _testar_ordem,
 	]
 	for teste in testes.slice(testes.size() * parte / partes, testes.size() * (parte + 1) / partes):
 		await teste.call()
@@ -813,6 +815,43 @@ func _testar_ondas() -> void:
 		await get_tree().process_frame
 	_conferir(tela.regras.vencedor > 0 and not tela.regras.vivo(0), "uma partida inteira termina quando você cai")
 	tela.automatico = false
+
+
+## Todos rolam um D20, ninguém joga antes, e os quadros se arrumam na ordem das vezes.
+func _testar_ordem() -> void:
+	tela.sortear_ordem = true
+	for modo in ["classico", "critical", "sobrevivencia"]:
+		tela.pausa = 30.0
+		tela.nova_partida(3 if modo != "sobrevivencia" else 0, modo)
+		tela.partida += 1  # não segue sozinha
+		var r = tela.regras
+		var total: int = r.ordem.size()
+		_conferir(r.falta_ordem and not tela.minha_vez() and tela.aviso.text == tela.Idiomas.texto("ROLANDO_ORDEM"), modo + ": ninguém joga enquanto os dados rolam")
+		_conferir(tela.efeitos.get_children().filter(func(n): return n is Dadinho and not n.is_queued_for_deletion()).size() == total, modo + ": um dado para cada jogador")
+		_conferir(tela.nesta_linha() == range(1, total), modo + ": os quadros ainda não contam o resultado")
+		_conferir(tela.avisos.cena > 2.5, modo + ": dá tempo de ler")
+		_conferir(not tela.historico.any(func(l): return l.contains("ordem")), modo + ": o histórico também espera")
+		r.ordem = [total - 1, 0] + range(1, total - 1)
+		if total == 2:
+			r.ordem = [1, 0]
+		r.vez = r.ordem[0]
+		r.comecar()
+		tela.seguir()
+		tela.partida += 1
+		_conferir(tela.nesta_linha() == range(1, total), modo + ": depois de você, na ordem das vezes")
+		_conferir(tela.historico.filter(func(l): return l.contains("ordem")).size() == total, modo + ": o histórico conta a posição de todos")
+		r.ordem = [0] + range(total - 1, 0, -1)
+		tela.atualizar()
+		_conferir(tela.nesta_linha() == range(total - 1, 0, -1), modo + ": o quadro da esquerda é o próximo")
+	tela.pausa = 0.02
+	tela.nova_partida(3, "critical")
+	while tela.regras.falta_ordem:
+		await get_tree().process_frame
+	_conferir(tela.regras.vez == tela.regras.ordem[0], "a partida segue com quem tirou mais")
+	tela.sortear_ordem = false
+	tela.iniciar_tutorial("mana")
+	_conferir(tela.regras.ordem.is_empty() and not tela.regras.falta_ordem, "no tutorial, não há dado da ordem")
+	tela.abrir_menu()
 
 
 func _testar_partida_inteira() -> void:

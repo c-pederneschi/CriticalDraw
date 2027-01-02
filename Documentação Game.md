@@ -108,7 +108,11 @@ Tudo nesta seção já está no jogo. 🎮
 
 - Cada jogador começa com 7 cartas.
 - A primeira carta da mesa é sempre um número.
-- Você começa a partida.
+- ✅ Cada jogador rola um D20, e o maior joga primeiro, do maior para o menor. Vale em todos os modos. 🎮
+- ✅ Em um empate, um segundo D20, que não aparece na tela, decide. 🎮
+- 🧪 Os quadros da mesa deslizam para a ordem sorteada, um aviso diz quem começa, e o histórico guarda o número de cada um.
+- 🧪 Na Sobrevivência, pessoas e bots rolam juntos. Um bot que chega depois joga por último, e um que ocupa o lugar de outro fica com a posição dele.
+- 🧪 Nos tutoriais não há esse dado, e as mesas não rolam.
 
 ### Na sua vez
 

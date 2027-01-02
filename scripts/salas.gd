@@ -245,7 +245,7 @@ func jogar_outra() -> void:
 
 ## Lugar do convidado que o jogo espera, ou -1. A compra automática não espera ninguém.
 func convidado_da_vez() -> int:
-	if not rede.ligada or tela.regras.vencedor >= 0 or tela.regras.falta_rolar or tela.regras.falta_combo():
+	if not rede.ligada or tela.regras.vencedor >= 0 or tela.regras.falta_ordem or tela.regras.falta_rolar or tela.regras.falta_combo():
 		return -1
 	var quem := tela.regras.quem_age()
 	if quem == tela.HUMANO or not rede.pessoa(quem):

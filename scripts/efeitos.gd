@@ -54,6 +54,7 @@ class Dadinho extends Control:
 	var face := 20
 	var giro := TAU
 	var trocou := 0
+	var fica := 0.8  # parado com o resultado
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,7 +64,7 @@ class Dadinho extends Control:
 		movimento.tween_property(self, "modulate:a", 1.0, 0.15)
 		movimento.parallel().tween_method(_rolar, 0.0, 1.0, Ritmo.ROLAR_VEZ).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		movimento.tween_property(self, "scale", Vector2.ONE, 0.35).from(Vector2(1.3, 1.3)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		movimento.tween_interval(0.8)
+		movimento.tween_interval(fica)
 		movimento.tween_property(self, "modulate:a", 0.0, Ritmo.SAIR)
 		movimento.tween_callback(queue_free)
 
@@ -495,6 +496,17 @@ func rolar_vez(numero: int, lugar: Vector2, roxo: bool) -> void:
 		dadinho.cor_final = Desenho.ESTANHO.darkened(0.25)
 	elif numero == Numeros.SUCESSO and not roxo:
 		dadinho.cor_final = Desenho.LATAO
+	dadinho.position = lugar
+	add_child(dadinho)
+
+
+## O dado de cada um no começo da partida. Dourado e sem surpresas: o 20 e o 1 aqui são só números.
+func rolar_ordem(numero: int, lugar: Vector2) -> void:
+	var dadinho := Dadinho.new()
+	dadinho.dado = numero
+	dadinho.cor = Desenho.LATAO
+	dadinho.cor_final = Desenho.LATAO
+	dadinho.fica = Ritmo.LER_ORDEM
 	dadinho.position = lugar
 	add_child(dadinho)
 

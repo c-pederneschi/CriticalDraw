@@ -9,8 +9,8 @@ const COMPUTADOR := ["Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca"
 const CHANCE_DE_JOGADOR := 0.35  # de um computador usar o nome de uma pessoa, se houver algum
 # O que é copiado das regras sem mudar. Um campo novo e simples das regras entra em uma destas listas.
 # O que todos podem ver também precisa de uma linha em tirar(); com cartas dentro, em salvar() e restaurar().
-const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "vida_maxima", "escudo", "energia", "times", "onda", "derrotados", "jogadas", "quedas"]
-const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez", "baralhos"]
+const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "ordem", "falta_ordem", "falta_rolar", "acumulado", "vencedor", "vida", "vida_maxima", "escudo", "energia", "times", "onda", "derrotados", "jogadas", "quedas"]
+const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez", "baralhos", "dados_da_ordem"]
 
 
 ## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
@@ -43,6 +43,8 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"mesas": regras.mesas.map(visto),
 		"robos": regras.robos,
 		"sentido": regras.sentido,
+		"ordem": regras.ordem.map(visto),
+		"falta_ordem": regras.falta_ordem,
 		"falta_rolar": regras.falta_rolar,
 		"comprada": regras.comprada.id if regras.comprada != null and regras.vez == eu else -1,
 		"acumulado": regras.acumulado,

@@ -36,6 +36,7 @@ func _ready() -> void:
 		if arg.begins_with("destino="):
 			destino = arg.trim_prefix("destino=")
 	tela = Main.instantiate()
+	tela.sortear_ordem = false
 	tela.process_mode = PROCESS_MODE_PAUSABLE
 	add_child(tela)
 	TranslationServer.set_locale("pt")
@@ -51,6 +52,7 @@ func _ready() -> void:
 	await _avisos()
 	await _fins()
 	await _tutoriais()
+	await _ordem()
 	print("EXPORTADO")
 	get_tree().quit()
 
@@ -735,6 +737,27 @@ func _comecar(nome: String) -> void:
 	_abrir_tutorial(nome)
 	await _esperar(0.5)
 	tela._comecar_tutorial()
+
+
+func _ordem() -> void:
+	tela.sortear_ordem = true
+	_montar(3, "critical")
+	regras.ordem = [2, 0, 3, 1]
+	regras.dados_da_ordem = [17, 12, 12, 4]
+	regras.vez = 2
+	regras.falta_ordem = true
+	for i in 4:
+		regras.rolou.emit(regras.dados_da_ordem[i], 0, "ordem", regras.ordem[i])
+	tela.historico.clear()
+	tela.atualizar()
+	tela.avisos.mostrar_eventos()
+	await _foto("134-dados-da-ordem", 1.8)
+	await _esperar(1.5)
+	regras.comecar()
+	tela.atualizar()
+	tela.avisos.mostrar_eventos()
+	await _foto("135-quem-comeca", 1.0)
+	tela.sortear_ordem = false
 
 
 func _tutoriais() -> void:

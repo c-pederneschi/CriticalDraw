@@ -63,6 +63,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 ### Decidido
 
 - Vida e dano existem no Critical e nos modos feitos a partir dele, como a Arena. O Clássico continua sendo o UNO comum.
+- Ordem das vezes: no começo da partida, em todos os modos, cada jogador rola um D20, e o maior joga primeiro, do maior para o menor. Um segundo D20, escondido, desempata; ele nunca aparece. As mesas não rolam.
 - O baralho do Clássico é igual ao do UNO comum: 108 cartas.
 - No Critical, o dano mata: um jogador pode ser eliminado antes de alguém zerar a mão.
 - Vence quem esvaziar a mão primeiro (ficar com 0 cartas). No Critical, também vence quem eliminar todos os adversários.
@@ -131,6 +132,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 ### Provisório
 
 - Histórico: cada carta jogada tem um número e a cor dela, com os efeitos embaixo; a partida continua enquanto a lista está aberta; na tela, ficam as 3 últimas linhas; não aparece no tutorial. Quem cai recupera o que perdeu, até 250 linhas; se quem criou a sala fechar o jogo e voltar, vêm as últimas 100.
+- Ordem das vezes: nos tutoriais não há esse dado; os quadros da mesa deslizam para a ordem sorteada; o aviso "Ordem" diz quem começa; o histórico mostra o número e a posição de cada um; o 20 e o 1 são só números; se o desempate também empatar, rola outro escondido; um bot que chega depois joga por último, e um que ocupa o lugar de outro fica com a posição dele.
 - A palavra do aviso de 1 carta: Last Card.
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.
 - Mesa: até 4 por sala, em lugares extras, fora dos 2 a 8 jogadores; também marca "Pronto"; não dá para mudar depois de "Pronto"; se quem criou a sala é uma mesa e sai, a sala fecha.

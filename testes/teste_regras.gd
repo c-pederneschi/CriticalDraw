@@ -53,6 +53,7 @@ func _ready() -> void:
 	_testar_times()
 	_testar_ondas()
 	_testar_partidas_sobrevivencia()
+	_testar_ordem()
 	print("RESULTADO: %d certos, %d falhas" % [certos, falhas])
 
 
@@ -62,6 +63,63 @@ func _conferir(condicao: bool, nome: String) -> void:
 	else:
 		falhas += 1
 		push_error("FALHOU: " + nome)
+
+
+## O maior D20 joga primeiro; um segundo dado, escondido, desempata.
+func _testar_ordem() -> void:
+	var primeiros := {}
+	var empates := 0
+	for i in 300:
+		var r := Regras.new()
+		r.modo = [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA, Regras.SOBREVIVENCIA][i % 4]
+		r.com_ordem = true
+		r.rolar_sozinho = false
+		r.mesas = [1]
+		var dados := {}
+		r.rolou.connect(func(d20, _bonus, tipo, jogador): dados[jogador] = d20 if tipo == "ordem" else 0)
+		r.iniciar(4, i)
+		var todos := r.vivos()
+		var copia := r.ordem.duplicate()
+		copia.sort()
+		var decrescente := range(r.ordem.size() - 1).all(func(k): return dados[r.ordem[k]] >= dados[r.ordem[k + 1]])
+		var igual := range(r.ordem.size() - 1).any(func(k): return dados[r.ordem[k]] == dados[r.ordem[k + 1]])
+		empates += int(igual)
+		primeiros[r.vez] = true
+		if copia != todos or not decrescente or r.vez != r.ordem[0] or dados.has(1) or not r.falta_ordem or not r.cartas_jogaveis().is_empty():
+			_conferir(false, "ordem da partida %d" % i)
+		r.comecar()
+		var volta := []
+		for k in r.ordem.size():
+			volta.append(r.vez)
+			r.vez = r.proximo()
+		r.sentido = -1
+		if volta != r.ordem or r.vez != r.ordem[0] or r.proximo() != r.ordem[-1]:
+			_conferir(false, "a vez segue a ordem na partida %d" % i)
+	_conferir(primeiros.keys().size() >= 3 and not primeiros.has(1), "qualquer um pode começar, menos a mesa")
+	_conferir(empates > 20, "houve empates, e todos foram resolvidos: %d" % empates)
+	var iguais := {}
+	for i in 60:  # todos tiram 10: só o dado escondido decide
+		var r := Regras.new()
+		r.com_ordem = true
+		r.dado_fixo = 10
+		r.iniciar(3, i)
+		iguais[r.ordem] = true
+		if r.dados_da_ordem != [10, 10, 10]:
+			_conferir(false, "o desempate não aparece nos dados")
+	_conferir(iguais.size() == 6, "com todos empatados, qualquer ordem pode sair: %d" % iguais.size())
+	for modo in [Regras.CLASSICO, Regras.CRITICAL, Regras.SOBREVIVENCIA]:
+		for i in 15:
+			var r := Regras.new()
+			r.modo = modo
+			r.com_ordem = true
+			r.iniciar(3, i)
+			for k in 1500:
+				if r.vencedor >= 0:
+					break
+				Robo.jogar(r)
+			var lugares := r.ordem.duplicate()
+			lugares.sort()
+			_conferir(r.vencedor >= 0 and lugares == range(r.maos.size()), "%s %d: com ordem sorteada, a partida termina, e quem chega entra na roda" % [modo, i])
 
 
 ## O resto do jogo pergunta pela regra, e não pelo nome do modo.

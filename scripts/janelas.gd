@@ -161,6 +161,9 @@ func oferecer_efeito(carta: Carta, cor: int) -> void:
 
 ## A janela com os alvos do efeito. "escolher" recebe o jogador; "outra" é a opção de baixo.
 func _abrir_alvos(carta: Carta, alvos: Array, escolher: Callable, outra := "", acao_da_outra := Callable()) -> void:
+	# Como na mesa: você e depois os quadros, da esquerda para a direita.
+	var linha_da_mesa := tela.nesta_linha()
+	alvos.sort_custom(func(a, b): return linha_da_mesa.find(a) < linha_da_mesa.find(b))
 	var chave := "USAR_QUEBRAR"
 	if carta.tipo == Carta.Tipo.MAIS_DOIS:
 		chave = "USAR_COMPRAR"
