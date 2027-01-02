@@ -14,6 +14,8 @@ const Efeitos := preload("res://scripts/efeitos.gd")
 const Menu := preload("res://scripts/menu.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
 const Barras := preload("res://scripts/barras.gd")
+const Brilho := preload("res://scripts/brilho.gd")
+const Erros := preload("res://scripts/erros.gd")
 const Historico := preload("res://scripts/historico.gd")
 const Numeros := preload("res://scripts/numeros.gd")
 const Rede := preload("res://scripts/rede.gd")
@@ -63,6 +65,7 @@ var salas := Salas.new(self)
 var avisos := Avisos.new(self)
 var janelas := Janelas.new(self)
 var conta := Conta.new()
+var erros := Erros.new()
 
 var dado := Arte.new("dado", Vector2(320, 320))
 var mesa := Control.new()
@@ -90,6 +93,7 @@ var som := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	add_child(erros)  # antes de tudo, para também ouvir o que falhar aqui
 	Idiomas.carregar()
 	theme = Theme.new()
 	theme.default_font_size = 24
@@ -145,6 +149,7 @@ func _ready() -> void:
 		add_child(no)
 	conta.servidor = salas.rede.servidor
 	add_child(conta)
+	erros.site = conta.site()
 	abrir_menu()
 	_ajustar_tela()
 	salas.entrar_pelo_link(Rede.codigo_do_link())
@@ -152,6 +157,8 @@ func _ready() -> void:
 
 ## No navegador, a tela de carregamento (pagina.html) só sai agora, com as cartas prontas.
 func _mostrar_jogo() -> void:
+	if Brilho.sem_luz:
+		erros.anotar("visual", "sem_luz")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.jogoPronto&&window.jogoPronto()")
 
@@ -278,7 +285,7 @@ func _conhecidos() -> Array:
 	return salas.conhecidos + [salas.rede.nome.replace("{", "").replace("}", "")]
 
 
-## Um bot novo chegou: ganha um nome, mesmo no lugar de outro. No tutorial não há sorteio: depois da Bia, vem o Caio.
+## Um bot novo chegou: ganha um número, mesmo no lugar de outro. No tutorial, eles têm nome: depois da Bia, vem o Caio.
 func _batizar(lugar: int) -> void:
 	if regras.robos.is_empty():
 		if regras.onda > 1:
@@ -287,9 +294,8 @@ func _batizar(lugar: int) -> void:
 	if lugar >= regras.robos.size():
 		regras.robos.resize(lugar + 1)
 		regras.nomes.resize(lugar + 1)
-	regras.robos[lugar] = ""
-	regras.robos[lugar] = Visao.sortear_robo(regras.robos, _conhecidos())
-	regras.nomes[lugar] = Idiomas.texto("BOT", {"jogador": regras.robos[lugar]})
+	regras.robos[lugar] = Visao.proximo_numero(regras.robos)
+	regras.nomes[lugar] = Visao.nome_do_robo(regras.robos[lugar])
 	if salas.rede.ligada:
 		salas.contar_lugares()
 
@@ -578,7 +584,10 @@ func frase(chave: String, jogador: int, dados := {}) -> String:
 func atualizar() -> void:
 	queue_redraw()
 	# De onde sai a carta jogada: do lugar dela na mão ou do painel do adversário.
-	var origem := _assento(maxi(vez_mostrada, 0)) - CartaVisual.TAMANHO / 2
+	var de_quem := maxi(vez_mostrada, 0)
+	for evento in avisos.eventos.filter(avisos.eh_reacao):
+		de_quem = evento[1]  # a carta do topo é a de quem respondeu, fora da vez
+	var origem := _assento(de_quem) - CartaVisual.TAMANHO / 2
 	if regras != null:
 		for visual in mao.get_children():
 			if visual.carta == regras.topo():
@@ -823,10 +832,8 @@ func _pulsar(no: Control) -> void:
 
 
 func _encher(barras: Barras, jogador: int) -> void:
-	var espera := avisos.espera_do_dado()
-	if avisos.espera_do_premio() > 0 and regras.times[jogador] == Regras.PESSOAS:
-		espera = avisos.espera_do_premio()
-	barras.mostrar(Barras.ler(regras, jogador), barras_antes[jogador] if jogador < barras_antes.size() else [], espera, avisos.espera_da_roxa())
+	var premio := avisos.espera_do_premio() if regras.tem_ondas() and regras.times[jogador] == Regras.PESSOAS else 0.0
+	barras.mostrar(Barras.ler(regras, jogador), barras_antes[jogador] if jogador < barras_antes.size() else [], avisos.espera_do_dado(), avisos.espera_da_roxa(), premio)
 
 
 func _texto_aviso() -> String:

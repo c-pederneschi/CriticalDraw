@@ -116,11 +116,11 @@ const ROTEIROS := {
 		"modo": Regras.CRITICAL,
 		"comeca": 1,
 		"mesa": [0, NUMERO, 2],
-		"suas": [[3, BLOQUEIO], [0, NUMERO, 4], [2, INVERTER]],
+		"suas": [[0, BLOQUEIO], [0, NUMERO, 4], [2, INVERTER]],  # a resposta muda a cor da mesa: os Bloqueios são vermelhos para os ataques continuarem servindo
 		"respostas": [0, 2],
 		"resto": [[1, NUMERO, 8], [3, NUMERO, 1]],
 		"energia": [35, 30],
-		"outros": [[0, NUMERO, 9], [2, BLOQUEIO], [0, NUMERO, 6]],
+		"outros": [[0, NUMERO, 9], [0, BLOQUEIO], [0, NUMERO, 6]],
 		"efeitos": {0: 0, 2: 0},
 		# Bia, você, Bia, o ataque dela devolvido, você. O que o Bloqueio cancela não rola.
 		"dados": [12, 8, 13, 11, 7],

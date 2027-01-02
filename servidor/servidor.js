@@ -6,7 +6,7 @@
 //   PROXY (1 se houver um intermediário da hospedagem),
 //   PASTA (build/web), ESPERA (300 segundos para voltar depois de cair), SILENCIO (60 segundos
 //   sem sinal, como em um jogo em segundo plano, até contar como queda),
-//   DATABASE_URL (o endereço do banco Postgres das contas, como o do Neon; é secreto),
+//   DATABASE_URL (o endereço do banco Postgres das contas e dos erros, como o do Neon; é secreto),
 //   CONTAS (um arquivo, como build/contas.json, para testar as contas neste computador). Sem as duas,
 //   as contas ficam desligadas e todos jogam como convidados.
 //
@@ -21,7 +21,7 @@ const LETRAS='23456789ABCDEFGHJKMNPQRSTVWXYZ'; // sem 0, 1, I, L, O e U, que con
 const MAIOR=65536,MAX_SALAS=500,MAX_CONEXOES=2000,CONEXOES_POR_IP=40,SALAS_POR_IP=10,GUARDAR=255;
 const PROXY=process.env.PROXY==='1'; // hospedagens põem o endereço da pessoa em X-Forwarded-For
 const salas=new Map(),conexoes=new Set();
-const {criarContas,bancoEmArquivo}=require('./contas.js');
+const {criarContas,bancoEmArquivo}=require('./contas.js'),{criarErros}=require('./erros.js');
 function escolherBanco(){
 	if(process.env.CONTAS)return bancoEmArquivo(process.env.CONTAS);
 	if(!process.env.DATABASE_URL)return null;
@@ -31,7 +31,7 @@ function escolherBanco(){
 		return null;
 	}
 }
-const atenderConta=criarContas(escolherBanco());
+const banco=escolherBanco(),atenderConta=criarContas(banco),atenderErro=criarErros(banco);
 const lerIp=(pedido,tomada)=>(PROXY&&String(pedido.headers['x-forwarded-for']||'').split(',')[0].trim())||tomada.remoteAddress;
 
 // --- Páginas ---
@@ -68,6 +68,7 @@ const site=http.createServer((pedido,resposta)=>{
 	try{nome=decodeURIComponent(new URL(pedido.url,'http://x').pathname);}catch{nome='\0';}
 	if(nome.includes('\0')){resposta.writeHead(400);return resposta.end();}
 	if(nome.startsWith('/conta/'))return atenderConta(pedido,resposta,nome.slice(7),lerIp(pedido,pedido.socket));
+	if(nome==='/erro')return atenderErro(pedido,resposta,lerIp(pedido,pedido.socket));
 	if(nome==='/versao'){resposta.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return resposta.end(lerVersao());}
 	const arquivo=path.join(pasta,nome==='/'?'index.html':nome);
 	fs.stat(arquivo,async(erro,info)=>{

@@ -146,14 +146,15 @@ static func sortear_robos(pessoas: Array, apelidos: Array, conhecidos: Array) ->
 	return robos
 
 
-## O nome de um computador que chega no meio da partida, diferente dos que já estão nela.
-static func sortear_robo(robos: Array, conhecidos: Array) -> String:
-	var usados := robos.map(func(n): return n.to_lower())
-	var livres := func(lista: Array) -> Array:
-		return lista.filter(func(n): return n != "" and not usados.has(n.to_lower()))
-	var gente: Array = livres.call(conhecidos) if randf() < CHANCE_DE_JOGADOR else []
-	var outros: Array = livres.call(COMPUTADOR)
-	return (gente if not gente.is_empty() else (outros if not outros.is_empty() else COMPUTADOR)).pick_random()
+## Os inimigos da Sobrevivência não têm nome, só o número de chegada: "Bot 1", "Bot 2"...
+## Um computador no time das pessoas tem nome, com [BOT] na frente.
+static func nome_do_robo(robo) -> String:
+	return Idiomas.texto("BOT_NUMERO", {"total": robo}) if robo is int else Idiomas.texto("BOT", {"jogador": robo})
+
+
+## O número do próximo inimigo: o último que chegou tem sempre o maior.
+static func proximo_numero(robos: Array) -> int:
+	return robos.reduce(func(maior, n): return maxi(maior, n) if n is int else maior, 0) + 1
 
 
 ## Nomes na ordem de quem está no lugar "eu". Sem apelido, a pessoa é "Jogador 1".
@@ -168,7 +169,7 @@ static func nomes(pessoas: Array, eu: int, apelidos: Array, mesas := [], robos :
 			return Idiomas.texto("VOCE")
 		if pessoas[lugar]:
 			return apelido(apelidos[lugar] if lugar < apelidos.size() else "", numero(lugar, lugares_das_mesas))
-		return Idiomas.texto("BOT", {"jogador": robos[lugar] if lugar < robos.size() else COMPUTADOR[lugar]}))
+		return nome_do_robo(robos[lugar] if lugar < robos.size() else COMPUTADOR[lugar]))
 
 
 ## As mesas não contam: o primeiro que joga é sempre o jogador 0.

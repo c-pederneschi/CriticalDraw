@@ -109,10 +109,47 @@ $GODOT_HEAD_INCLUDE
 	const riscos = document.querySelectorAll('#numero path');
 	let mostrado = 0;
 	let acabou = false;
+	let baixando = false;
 	document.documentElement.lang = codigo;
 	barra.setAttribute('aria-label', texto.CARREGANDO || '');
 	const sobre = document.getElementById('sobre');
 	sobre.textContent = texto.SOBRE || '';
+
+	// Conta ao servidor um erro deste aparelho, para poder ser corrigido. Nunca diz quem é a pessoa (servidor/erros.js).
+	const enviados = new Set();
+	let placa = null;
+	function lerPlaca() {
+		if (placa !== null) return placa;
+		placa = '';
+		try {
+			const gl = document.createElement('canvas').getContext('webgl2');
+			const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+			placa = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'sem WebGL 2';
+			const soltar = gl && gl.getExtension('WEBGL_lose_context');
+			if (soltar) soltar.loseContext();
+		} catch (e) { /* fica sem o nome da placa */ }
+		return placa;
+	}
+	window.enviarErro = function (tipo, oque) {
+		const chave = tipo + oque;
+		if (!oque || enviados.has(chave) || enviados.size >= 10) return;
+		enviados.add(chave);
+		const corpo = { tipo, texto: String(oque).slice(0, 1000), versao, navegador: navigator.userAgent, placa: lerPlaca(), tela: innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio };
+		fetch('erro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true }).catch(() => {});
+	};
+	const descrever = (erro) => (erro && erro.stack && !String(erro.stack).includes(erro.message) ? erro.name + ': ' + erro.message + '\n' : '') + String((erro && (erro.stack || erro.message)) || erro);
+	// Extensões do navegador também erram aqui dentro: só vale o que é desta página.
+	const daPagina = (oque) => oque.includes(location.origin);
+	const doMotor = (erro) => typeof WebAssembly === 'object' && erro instanceof WebAssembly.RuntimeError;
+	window.addEventListener('error', (e) => {
+		if (!e.message || !(doMotor(e.error) || String(e.filename).startsWith(location.origin))) return;
+		window.enviarErro(doMotor(e.error) ? 'travou' : 'pagina', e.error ? descrever(e.error) : e.message);
+	});
+	window.addEventListener('unhandledrejection', (e) => {
+		const oque = descrever(e.reason);
+		if (!baixando && (doMotor(e.reason) || daPagina(oque))) window.enviarErro(doMotor(e.reason) ? 'travou' : 'pagina', oque);
+	});
+	document.getElementById('canvas').addEventListener('webglcontextlost', () => window.enviarErro('placa', 'A placa de vídeo soltou o jogo'));
 
 	// Recarrega a página quando o servidor já tem outra versão. Uma vez só por versão, para nunca ficar em círculo.
 	const versao = document.querySelector('meta[name=versao]').content;
@@ -188,6 +225,14 @@ $GODOT_HEAD_INCLUDE
 	const ehIOS = !!versaoIOS || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 	const comCodigo = (frase, letra) => frase + ' (' + letra + etapa + (versaoIOS ? ' · iOS ' + versaoIOS : '') + ')';
 
+	// Se ainda abrir, foi só lentidão. Se a pessoa for embora ou passar mais 1 minuto, não abriu.
+	let demorou = '';
+	function contarDemora() {
+		if (demorou) window.enviarErro('abertura', 'O jogo não abriu: ' + demorou);
+		demorou = '';
+	}
+	window.addEventListener('pagehide', contarDemora);
+
 	// O jogo baixou e não abriu: avisa, mas continua esperando, porque um celular lento ainda pode conseguir.
 	let espera = 0;
 	function vigiar() {
@@ -195,6 +240,8 @@ $GODOT_HEAD_INCLUDE
 			if (acabou) return;
 			avisar(comCodigo(texto.DEMORA, 'D'), true);
 			acabou = false;
+			demorou = 'D' + etapa;
+			setTimeout(contarDemora, 60000);
 		}, 30000);
 	}
 
@@ -202,6 +249,8 @@ $GODOT_HEAD_INCLUDE
 		if (acabou) return;
 		acabou = true;
 		clearTimeout(espera);
+		if (demorou) window.enviarErro('lento', 'O jogo demorou para abrir: ' + demorou);
+		demorou = '';
 		aviso.hidden = true;
 		mostrar(1, 20);
 		abertura.classList.add('pronto');
@@ -233,22 +282,29 @@ $GODOT_HEAD_INCLUDE
 	// O motor usa instruções (SIMD) que só existem a partir do iOS 16.4. Sem elas, ele baixa inteiro e não liga.
 	const temSimd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
 	if (!temSimd) {
+		window.enviarErro('aparelho', 'Sem SIMD');
 		avisar(ehIOS ? texto.IOS_ANTIGO : texto.SEM_SUPORTE, false);
 		return;
 	}
 	const faltam = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (faltam.length) {
 		console.error(faltam.join('\n'));
+		window.enviarErro('aparelho', faltam.join('\n'));
 		avisar(texto.SEM_SUPORTE, false);
 		return;
 	}
 	// Quando a internet cai no meio, o Godot não avisa: o erro só passa por aqui.
-	let baixando = true;
+	baixando = true;
+	function falhou(erro) {
+		demorou = '';
+		window.enviarErro(etapa ? 'abertura' : 'internet', 'E' + etapa + ' ' + descrever(erro));
+		avisar(comCodigo(texto.ERRO, 'E'), true);
+	}
 	window.addEventListener('unhandledrejection', (e) => {
 		if (!baixando || acabou) return;
 		// O motor vai sendo preparado enquanto baixa: um erro dele não é da internet.
 		if (!etapa && /CompileError|LinkError|RangeError/.test(e.reason && e.reason.name)) etapa = 1;
-		avisar(comCodigo(texto.ERRO, 'E'), true);
+		falhou(e.reason);
 	});
 	// Às vezes o armazenamento do Safari não responde, e o motor esperaria para sempre. Nesse caso, o jogo abre
 	// sem ele: só não guarda as configurações.
@@ -283,7 +339,7 @@ $GODOT_HEAD_INCLUDE
 		setTimeout(window.jogoPronto, 10000);
 	}, (erro) => {
 		console.error(erro);
-		avisar(comCodigo(texto.ERRO, 'E'), true);
+		if (!acabou) falhou(erro);
 	});
 }());
 </script>

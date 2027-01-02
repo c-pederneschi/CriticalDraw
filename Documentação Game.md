@@ -80,7 +80,7 @@ Como está no jogo, provisório 🟡:
 - **Sozinho:** o menu não pergunta quantos adversários. Começa você contra 1 bot.
 - **Online:** a sala tem até 4 lugares para pessoas, além das mesas. Um lugar vazio não joga. Só com mesas na sala, o computador joga no lugar das pessoas.
 - **Quem sai** é trocado pelo computador, que continua no time das pessoas.
-- **Mesa:** o quadro dos amigos é verde. O bot que cai some, e o novo pode usar o lugar dele, com outro nome. Com mais de 8 quadros, eles ficam pequenos, em duas linhas.
+- **Mesa:** o quadro dos amigos é verde. O bot que cai some, e o novo pode usar o lugar dele, com outro número. Com mais de 8 quadros, eles ficam pequenos, em duas linhas.
 - **Placar:** ao lado da mesa ficam a onda, os bots derrotados e quantas jogadas faltam para o próximo.
 - **Fim:** não há vitória. A janela mostra a onda em que a partida parou e quantos bots caíram.
 
@@ -196,8 +196,9 @@ Cada jogador tem duas barras. Em cima fica a vida, com o escudo por cima dela. E
 
 - O efeito especial deles só vale como resposta a um efeito.
 - Qualquer cor serve: os 16 Block e Reverse do baralho podem defender.
-- A resposta não muda a cor da mesa.
-- Block pode cancelar um Reverse, mas não outro Block.
+- A resposta vira a carta do topo, e a pilha fica com a cor dela. Em um combo, a segunda carta vem depois e vale a cor dela.
+- Block contra um Reverse bloqueia o dano: ninguém leva o efeito, nem quem seria o primeiro alvo.
+- Block não pode responder a outro Block.
 - Reverse não pode responder a outro Reverse.
 - Contra o Coringa, só o Block funciona, e salva o escudo.
 - Block e Reverse não funcionam contra cartas de comprar (+2 e +4).
@@ -422,10 +423,27 @@ Têm também a barra "Custo de mana", sem número, com uma seta de cada lado. Va
 
 ### Nomes dos computadores ✅
 
-- Os nomes são sorteados a cada partida e sempre têm [BOT] na frente.
+- Na Sobrevivência, os inimigos não têm nome: são "Bot 1", "Bot 2"..., pela ordem de chegada. Só um computador no time das pessoas tem nome e [BOT].
+- Nos outros modos, os nomes são sorteados a cada partida e sempre têm [BOT] na frente.
 - Às vezes, o nome é o de um jogador: o seu apelido ou o de alguém visto em uma sala desde que o jogo abriu. Nada é guardado.
 - Quem sai da partida deixa um computador com o próprio nome, como [BOT] Ana.
 - Nos tutoriais, a adversária continua sendo a Bia.
+
+### Aviso de erros ✅
+
+Quando algo falha no aparelho de alguém, o jogo manda um aviso sozinho, para podermos corrigir.
+
+- **Vai:** o erro, a versão do jogo, o navegador, o sistema, a placa de vídeo e o tamanho da tela.
+- **Não vai:** o apelido, a conta, o código da sala e as cartas. O endereço de internet não é guardado.
+- Erros iguais viram um só, com o número de vezes. Cada um some 30 dias depois da última vez.
+
+| Urgência | O que é |
+| :--- | :--- |
+| Alta | O jogo não abre, trava, ou um erro que pode parar a partida. |
+| Média | Um erro em outra parte do jogo ou na página, mas dá para continuar. |
+| Baixa | Um enfeite que não apareceu, demora, internet ruim ou aparelho antigo demais. |
+
+Um erro que se repete sobe um nível: o baixo com 20 vezes, o médio com 10. Demora, internet ruim e aparelho antigo não sobem. 🟡
 
 ### Histórico da partida ✅
 
@@ -627,7 +645,7 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 6. Os heróis entram no jogo? Quais?
 7. No multijogador, a espera pela resposta mostra a todos que a pessoa tem Block ou Reverse. Isso é bom ou deve ficar escondido?
 8. O custo roxo deve variar com o número da carta? A ideia está na tabela do combo.
-9. Block e Reverse devem mudar a cor da pilha e, por mais mana, ativar o efeito da cor deles?
+9. Block e Reverse devem, por mais mana, ativar o efeito da cor deles?
 
 **Arena e Sobrevivência**
 

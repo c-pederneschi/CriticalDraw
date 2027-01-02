@@ -47,7 +47,7 @@ var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
 var mesas := []  # no multijogador, os lugares sem cartas e sem vez: aparelhos que só mostram o jogo e, na Sobrevivência, lugares vazios
-var robos := []  # por lugar, o nome que o computador usa ali, sem o [BOT]
+var robos := []  # por lugar, o nome que o computador usa ali, sem o [BOT], ou o número de um inimigo da Sobrevivência
 var sorteio := RandomNumberGenerator.new()
 var rolar_sozinho := true  # a tela desliga, para mostrar o dado antes da jogada
 var falta_rolar := false  # quem está na vez ainda não recebeu a energia, e por isso não joga
@@ -659,8 +659,9 @@ func responder(carta: Carta) -> bool:
 	var jogador: int = pendente.respondendo
 	energia[jogador] -= preco(Numeros.CUSTO_ACAO)
 	maos[jogador].erase(carta)
-	# Entra embaixo da carta da mesa, para não mudar o que combina com ela.
-	descarte.insert(descarte.size() - 1, carta)
+	# A resposta vira a carta do topo: a próxima carta tem que combinar com ela.
+	descarte.append(carta)
+	cor_ativa = carta.cor
 	var bloqueou := carta.tipo == Carta.Tipo.BLOQUEIO
 	_contar("BLOQUEOU" if bloqueou else "DEVOLVEU", jogador, {"carta": carta})
 	destaque.emit("BLOCK" if bloqueou else "REVERSE", jogador, 1)
@@ -674,11 +675,8 @@ func responder(carta: Carta) -> bool:
 		pendente.respondendo = vez
 		if respostas().is_empty():
 			_resolver()
-	elif pendente.devolvido:
-		# O Reverse foi cancelado: o efeito volta para o primeiro alvo.
-		pendente.alvo = pendente.primeiro
-		_resolver()
 	else:
+		# O efeito acaba aqui. Contra um Reverse também: ninguém recebe, nem o primeiro alvo.
 		pendente = {}
 		_terminar_carta()
 	return true

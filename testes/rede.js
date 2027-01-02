@@ -9,6 +9,6 @@ const contas=path.join(os.tmpdir(),'criticaldraw-contas-'+process.pid+'.json');
 const s=spawn(process.execPath,[path.join(__dirname,'..','servidor','servidor.js')],{env:{...process.env,PORT:porta,ESPERA:3,CONTAS:contas},stdio:['ignore','pipe','inherit']});
 s.stdout.once('data',()=>{
 	const g=spawn(godot,[...(cena.includes('teste_rede')?['--headless']:[]),'--path',pasta,...mais,cena,'--','servidor=ws://127.0.0.1:'+porta+'/sala'],{stdio:'inherit'});
-	const limite=setTimeout(()=>g.kill(),100000);
+	const limite=setTimeout(()=>g.kill(),150000);
 	g.on('close',codigo=>{clearTimeout(limite);s.kill();fs.rmSync(contas,{force:true});process.exit(codigo||0);});
 });

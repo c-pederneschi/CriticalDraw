@@ -1,4 +1,5 @@
-// Guarda as contas em um banco Postgres, como o Neon. Tem as mesmas três funções de bancoEmArquivo (contas.js).
+// Guarda as contas e os erros dos jogadores em um banco Postgres, como o Neon.
+// Para as contas, tem as mesmas três funções de bancoEmArquivo (contas.js). Os erros são de erros.js.
 // O endereço do banco tem a senha dentro: ele só pode vir da variável DATABASE_URL, e nunca vai para o registro.
 // Antes de usar: npm install --prefix servidor
 const TABELAS=`
@@ -14,7 +15,18 @@ create table if not exists entradas(
 	conta uuid not null references contas(id) on delete cascade,
 	primary key(tipo,valor)
 );
-create index if not exists entradas_da_conta on entradas(conta);`;
+create index if not exists entradas_da_conta on entradas(conta);
+create table if not exists erros(
+	id text primary key,
+	tipo text not null,
+	texto text not null,
+	versao text not null,
+	aparelhos jsonb not null,
+	vezes integer not null default 1,
+	primeira timestamptz not null default now(),
+	ultima timestamptz not null default now()
+);`;
+const MAIS_ERROS=1000,APARELHOS=10; // erros diferentes guardados, e aparelhos lembrados em cada um
 
 function bancoPostgres(endereco){
 	const {Pool}=require('pg');
@@ -48,6 +60,20 @@ function bancoPostgres(endereco){
 			const feito=await pedir(`delete from contas where id=(select conta from entradas where tipo='chave' and valor=$1)`,[resumo]);
 			return feito.rowCount>0;
 		},
+		// O mesmo erro soma uma vez e guarda o aparelho, se for outro.
+		async anotarErro(erro){
+			await pedir(`insert into erros(id,tipo,texto,versao,aparelhos)
+				select $1,$2,$3,$4,jsonb_build_array($5::jsonb)
+				where exists(select 1 from erros where id=$1) or (select count(*) from erros)<${MAIS_ERROS}
+				on conflict(id) do update set vezes=erros.vezes+1,ultima=now(),versao=excluded.versao,
+				aparelhos=case when erros.aparelhos @> excluded.aparelhos or jsonb_array_length(erros.aparelhos)>=${APARELHOS}
+					then erros.aparelhos else erros.aparelhos||excluded.aparelhos end`,
+				[erro.id,erro.tipo,erro.texto,erro.versao,JSON.stringify(erro.aparelho)]);
+		},
+		async listarErros(){
+			return (await pedir("select tipo,texto,versao,aparelhos,vezes,primeira,ultima from erros where ultima>now()-interval '30 days'")).rows;
+		},
+		async apagarErrosVelhos(){await pedir("delete from erros where ultima<now()-interval '30 days'");},
 		fechar(){return poco.end();},
 	};
 }

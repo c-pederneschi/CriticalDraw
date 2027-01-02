@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.23.1 | 02/01/2027 | O brilho azul e roxo das cartas aparece também nos aparelhos em que a luz animada falha | |
+| 0.24.0 | 02/01/2027 | A resposta vira a carta do topo e muda a cor; Block contra Reverse só bloqueia o dano; inimigos da Sobrevivência são Bot 1, Bot 2...; a mana não desce mais junto com os dados do prêmio; o jogo avisa dos erros, com urgência | |
+| 0.23.1 | 02/01/2027 | O brilho azul e roxo das cartas aparece também nos aparelhos em que a luz animada falha | `f1b1e3a` |
 | 0.23.0 | 02/01/2027 | Cartas novas na Arena: -2 e -4, que tiram cartas do próximo jogador; com ajuda e tutorial | `09f12cd` |
 | 0.22.0 | 01/01/2027 | Modo Sobrevivência, sozinho e online: até 4 pessoas contra ondas de bots; com página de ajuda e 2 tutoriais | `89b6e51` |
 | 0.21.7 | 01/01/2027 | Sobrevivência, ainda fora do menu: 1 bot por pessoa, um novo 10 jogadas depois de outro morrer, e bot sem cartas chama outro | `d965371` |

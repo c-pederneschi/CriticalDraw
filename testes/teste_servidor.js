@@ -49,6 +49,29 @@ const prontos=async c=>{c.forEach(x=>x.f({t:'pronto',valor:true}));await c[0].es
 		publicar('0.3.0',240000);conferir(await ver()==='0.3.0','percebe uma publicação nova');
 		j.f({t:'sair'});a.w.close();j.w.close();fs.writeFileSync(pagina,antes);
 	}
+	{ // erros dos jogadores
+		const {criarErros,urgencia,ler}=require('../servidor/erros.js'),guardados=[];
+		const abrir=async banco=>{const a=criarErros(banco),h=require('http').createServer((p,q)=>a(p,q,p.headers['x-quem']||'a')).listen(0,'127.0.0.1');await new Promise(r=>h.once('listening',r));
+			return {fechar:()=>h.close(),mandar:async(corpo,topo={})=>(await fetch('http://127.0.0.1:'+h.address().port,{method:'POST',headers:{'content-type':'application/json',...topo},body:typeof corpo==='string'?corpo:JSON.stringify(corpo)})).status};};
+		const t=await abrir({async anotarErro(e){if(e.texto==='quebra')throw new Error('banco fora');guardados.push(e);},async apagarErrosVelhos(){}}),um={tipo:'jogo',texto:'Erro\nres://scripts/barras.gd:10',versao:'0.24.0',navegador:'N',placa:'P',tela:'1x1',apelido:'Ana'};
+		conferir(await t.mandar(um)===204&&guardados[0].aparelho.placa==='P'&&!JSON.stringify(guardados).includes('Ana'),'guarda o erro, e nada além do combinado');
+		for(const ruim of ['{','null','[]',{tipo:'outro',texto:'x'},{tipo:'constructor',texto:'x'},{tipo:'jogo'},{tipo:'jogo',texto:5}])conferir(await t.mandar(ruim)===400,'recusa: '+JSON.stringify(ruim));
+		conferir(await t.mandar(um,{'content-type':'text/plain'})===404,'só aceita JSON');
+		conferir(await t.mandar({...um,texto:'x'.repeat(5000)}).catch(()=>413)===413,'recusa um pedido grande');
+		conferir(await t.mandar({...um,texto:'quebra'})===500&&await t.mandar(um)===204,'com o banco fora do ar, o servidor continua');
+		let ultimo;for(let i=0;i<20;i++)ultimo=await t.mandar(um);
+		conferir(ultimo===429&&await t.mandar(um,{'x-quem':'b'})===204,'limite por pessoa a cada hora');
+		t.fechar();
+		const sem=await abrir(null);conferir(await sem.mandar(um)===503,'sem banco, o envio fica desligado');sem.fechar();
+		conferir((await fetch('http://127.0.0.1:'+PORTA+'/erro',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(um)})).status===503,'o servidor atende em /erro');
+		const limpo=ler({tipo:'pagina',texto:'em https://x.com/?sala=AB2C e C:\\Users\\Fulano\\a.js ou /home/fulano/b',versao:'<x>'});
+		conferir(!/AB2C|ulano/.test(limpo.texto)&&limpo.versao==='','tira o código da sala e o nome da pasta: '+limpo.texto);
+		const id=texto=>ler({tipo:'jogo',texto}).id;
+		conferir(id('objeto 123456 em a.gd:10')===id('objeto 987654 em a.gd:10')&&id('a.gd:10')!==id('a.gd:11'),'o mesmo erro com outro número comprido é um só');
+		conferir(['abertura','travou','placa'].every(x=>urgencia(x,'',1)==='alta')&&urgencia('jogo','res://scripts/regras.gd:5',1)==='alta','urgência alta: não abre, trava ou pode parar a partida');
+		conferir(urgencia('jogo','res://scripts/barras.gd:5',9)==='media'&&urgencia('jogo','res://scripts/barras.gd:5',10)==='alta','urgência média, que sobe quando se repete');
+		conferir(urgencia('visual','',19)==='baixa'&&urgencia('visual','',20)==='media'&&urgencia('internet','',999)==='baixa','urgência baixa; a internet da pessoa nunca sobe');
+	}
 	{ // contas
 		const pedir=async(acao,corpo,extra={})=>{const p=await fetch('http://127.0.0.1:'+PORTA+'/conta/'+acao,{method:'POST',headers:{'content-type':'application/json'},body:typeof corpo==='string'?corpo:JSON.stringify(acao==='criar'?{maior:true,...corpo}:corpo),...extra});return {codigo:p.status,...await p.json()};};
 		const arquivo=path.join(PASTA,'..',path.basename(PASTA)+'.json'),guardado=()=>fs.readFileSync(arquivo,'utf8');

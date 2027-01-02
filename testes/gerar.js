@@ -34,7 +34,8 @@ try{
 	rodar('--import');
 	const pasta=path.join(copia,'pronto'),pronto=path.join(pasta,path.basename(saida));
 	fs.mkdirSync(pasta);fs.writeFileSync(path.join(pasta,'.gdignore'),'');
-	rodar('--export-release',modelo,pronto);
+	// O modelo de diagnóstico tem o mesmo tamanho. O comum ignora calado os erros de programa, e scripts/erros.gd não saberia deles.
+	rodar('--export-debug',modelo,pronto);
 	if(!fs.existsSync(pronto))throw 'o arquivo não foi criado';
 	fs.mkdirSync(path.dirname(saida),{recursive:true});
 	let total=0;

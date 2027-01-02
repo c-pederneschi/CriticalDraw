@@ -94,10 +94,10 @@ static func escrever_chave(lida: String) -> String:
 
 ## A página de privacidade fica no mesmo servidor.
 func pagina_privacidade() -> String:
-	return _site() + "/privacidade.html#" + TranslationServer.get_locale()
+	return site() + "/privacidade.html#" + TranslationServer.get_locale()
 
 
-func _site() -> String:
+func site() -> String:
 	# ws://endereço/sala vira http://endereço
 	return servidor.trim_suffix("/sala").replace("wss://", "https://").replace("ws://", "http://")
 
@@ -107,7 +107,7 @@ func _pedir(acao: String, dados: Dictionary) -> void:
 		return
 	ocupada = true
 	_espera.start(DEMORA)
-	var endereco := _site() + "/conta/" + ("entrar" if acao == "conferir" else acao)
+	var endereco := site() + "/conta/" + ("entrar" if acao == "conferir" else acao)
 	var texto := JSON.stringify(dados)
 	var resposta := []
 	if _pedido.request(endereco, ["Content-Type: application/json"], HTTPClient.METHOD_POST, texto) == OK:

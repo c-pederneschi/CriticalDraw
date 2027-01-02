@@ -311,7 +311,9 @@ func _testar_so_bots() -> void:
 		juiz.pausa = 30.0
 		await _prontos([juiz])
 		_conferir(juiz.regras != null and juiz.sou_mesa() and juiz.regras.jogadores() == dados[1] * (2 if juiz.regras.tem_ondas() else 1), "uma mesa sozinha começa com %d bots" % dados[1])
-		_conferir(juiz.regras.nomes.slice(1).all(func(n): return n.begins_with("[BOT] ")) and juiz.linha_adversarios.get_child_count() == juiz.regras.jogadores(), "todos aparecem, com [BOT] no nome")
+		var inimigos: Array = range(juiz.regras.maos.size()).filter(func(j): return juiz.regras.tem_ondas() and juiz.regras.times[j] == Regras.BOTS)
+		_conferir(range(1, juiz.regras.nomes.size()).all(func(j): return j in inimigos or juiz.regras.mesas.has(j) or juiz.regras.nomes[j].begins_with("[BOT] ")) and juiz.linha_adversarios.get_child_count() == juiz.regras.jogadores(), "todos aparecem, com [BOT] no nome: %s" % [juiz.regras.nomes])
+		_conferir(inimigos.map(func(j): return juiz.regras.nomes[j]) == range(inimigos.size()).map(func(i): return "Bot %d" % (i + 1)), "os inimigos da Sobrevivência só têm número: %s" % [juiz.regras.nomes])
 		juiz.pausa = 0.02
 		juiz.seguir()
 		var antes: int = juiz.regras.descarte.size()

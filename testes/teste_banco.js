@@ -23,7 +23,8 @@ async function ligarServidor(endereco){
 	let registro='';s.stderr.on('data',d=>registro+=d);
 	await new Promise(r=>{s.stdout.once('data',r);s.once('exit',r);});
 	const pedir=async(acao,corpo)=>{const p=await fetch(`http://127.0.0.1:${porta}/conta/${acao}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({maior:true,...corpo})});return {codigo:p.status,...await p.json()};};
-	return {pedir,registro:()=>registro,vivo:()=>s.exitCode===null,parar:()=>new Promise(r=>{s.once('exit',r);s.kill();})};
+	const errar=async corpo=>(await fetch(`http://127.0.0.1:${porta}/erro`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)})).status;
+	return {pedir,errar,registro:()=>registro,vivo:()=>s.exitCode===null,parar:()=>new Promise(r=>{s.once('exit',r);s.kill();})};
 }
 
 (async()=>{
@@ -44,6 +45,16 @@ async function ligarServidor(endereco){
 		if(banco){
 			const tudo=JSON.stringify([(await banco.db.query('select * from contas')).rows,(await banco.db.query('select * from entradas')).rows]);
 			conferir(!tudo.includes(conta.chave)&&/[0-9a-f]{64}/.test(tudo),'o banco guarda só a chave embaralhada');
+		}
+		if(banco){ // os erros dos jogadores: só no banco de mentira, para não sujar a lista de verdade
+			const erro={tipo:'jogo',texto:'Erro em res://scripts/barras.gd:1',versao:'0.24.0',navegador:'N1',placa:'P',tela:'1x1'};
+			const codigos=await Promise.all([erro,erro,{...erro,navegador:'N2',versao:'0.24.1'},{...erro,texto:'Outro'}].map(s.errar));
+			await banco.db.query("insert into erros(id,tipo,texto,versao,aparelhos,ultima) values('velho','jogo','velho','','[]',now()-interval '31 days')");
+			const {bancoPostgres}=require('../servidor/banco.js'),direto=bancoPostgres(endereco);
+			await direto.apagarErrosVelhos();
+			const lista=(await direto.listarErros()).sort((a,b)=>b.vezes-a.vezes);await direto.fechar();
+			conferir(codigos.every(c=>c===204)&&lista.length===2&&lista[0].vezes===3&&lista[0].aparelhos.length===2&&lista[1].vezes===1,'erros iguais viram um só, com as vezes e os aparelhos: '+JSON.stringify([codigos,lista.map(e=>[e.texto,e.vezes,e.aparelhos.length])]));
+			conferir((await banco.db.query("select 1 from erros where id='velho'")).rows.length===0,'depois de 30 dias, o erro some');
 		}
 		await s.parar();s=await ligarServidor(endereco);
 		conferir((await s.pedir('entrar',{chave:conta.chave})).nome===nome,'a conta continua depois de reiniciar o servidor');

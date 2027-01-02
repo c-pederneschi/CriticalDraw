@@ -35,8 +35,9 @@ static func ler(regras, jogador: int) -> Array:
 
 
 ## Com "antes", as barras andam do valor antigo até o novo, depois da espera.
-## Com "espera_da_roxa", a roxa muda por último, quando o dado dela para.
-func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0.0) -> void:
+## A roxa pode mudar depois, quando o dado dela para. Os dados do prêmio só mexem na vida e no escudo:
+## a mana gasta na jogada desce antes, para não parecer que foram eles.
+func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0.0, espera_do_premio := 0.0) -> void:
 	if movimento != null:
 		movimento.kill()
 	brilho = 0.0
@@ -45,13 +46,19 @@ func mostrar(novos: Array, antes: Array = [], espera := 0.0, espera_da_roxa := 0
 		return
 	_escrever(0.0, antes, novos)
 	movimento = create_tween()
-	if espera_da_roxa <= espera:
-		_andar(antes, novos, espera)
-		return
-	var meio := novos.duplicate()
-	meio[3] = antes[3]
-	_andar(antes, meio, espera)
-	_andar(meio, novos, espera_da_roxa - espera - Ritmo.BARRA * 1.8)
+	var vida_em := maxf(espera, espera_do_premio)
+	var quando := [vida_em, espera, vida_em, maxf(espera, espera_da_roxa)]
+	var tempos := quando.duplicate()
+	tempos.sort()
+	var agora := antes
+	var livre := 0.0  # quando o passo anterior acaba
+	for tempo in tempos:
+		var depois := range(4).map(func(k): return novos[k] if quando[k] <= tempo else antes[k])
+		if depois == agora:
+			continue
+		_andar(agora, depois, tempo - livre)
+		livre = tempo + Ritmo.BARRA * 1.8
+		agora = depois
 
 
 func _andar(antes: Array, novos: Array, espera: float) -> void:

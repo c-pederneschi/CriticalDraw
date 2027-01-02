@@ -383,7 +383,7 @@ func _montar_ondas(pessoas: int, bots: int) -> void:
 		regras._chegar_bot(25)
 	regras.nomes = ["Lua", "Rafa", "Nico", "Malu"].slice(0, pessoas)
 	for i in bots:
-		regras.nomes.append("[BOT] " + ["Pixel", "Tonho", "Biscoito", "Raul", "Pipo", "Bia", "Gil", "Noé", "Dado", "Cora"][i])
+		regras.nomes.append(Visao.nome_do_robo(i + 1))
 	regras.nomes[0] = "Você"
 	for j in regras.maos.size():
 		regras.vida[j] = ceili(regras.vida_maxima[j] * [0.85, 0.65, 1.0, 0.4, 0.6, 0.9, 0.25, 0.75][j % 8])

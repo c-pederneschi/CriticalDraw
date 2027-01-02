@@ -37,10 +37,10 @@ func anotar(nome: String, jogador: int, total: int) -> Array:
 	if not nome in ["BLOCK", "REVERSE"] or total != 1:
 		return [nome, jogador, total]
 	var p := tela.regras.pendente
-	# A resposta acabou de entrar embaixo da carta da mesa. O Reverse que um Block cancela está logo antes dela.
-	var dados := {"resposta": tela.regras.descarte[-2], "carta": p.carta, "autor": tela.regras.vez, "alvo": tela.regras.vez if nome == "REVERSE" else -1}
+	# A resposta acabou de ir para o topo. O Reverse que um Block bloqueia está logo embaixo dela.
+	var dados := {"resposta": tela.regras.topo(), "carta": p.carta, "autor": tela.regras.vez, "alvo": tela.regras.vez if nome == "REVERSE" else -1}
 	if p.devolvido:
-		dados.merge({"carta": tela.regras.descarte[-3], "autor": p.primeiro, "alvo": p.primeiro}, true)
+		dados.merge({"carta": tela.regras.descarte[-2], "autor": p.primeiro}, true)
 	if tela.regras.maos[jogador].is_empty():
 		dados.alvo = -1  # era a última carta: a partida acaba e o efeito não acontece
 	return [nome, jogador, total, dados]

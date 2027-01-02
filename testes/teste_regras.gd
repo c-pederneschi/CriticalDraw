@@ -788,7 +788,7 @@ func _testar_escudo_quebrado() -> void:
 	r.jogar(coringa, VERDE, 1)
 	_conferir(r.respostas() == [bloqueio], "só o Block responde ao Coringa")
 	r.responder(bloqueio)
-	_conferir(r.escudo[1] == 25 and r.vez == 1 and r.cor_ativa == VERDE and r.topo() == coringa, "o Block salva o escudo sem mudar a mesa")
+	_conferir(r.escudo[1] == 25 and r.vez == 1 and r.cor_ativa == bloqueio.cor and r.topo() == bloqueio, "o Block salva o escudo, e a cor dele vale no lugar da escolhida")
 
 
 func _testar_respostas() -> void:
@@ -803,7 +803,7 @@ func _testar_respostas() -> void:
 	_conferir(not r.responder(inverter), "só responde com carta da mão")
 	r.responder(bloqueio)
 	_conferir(r.vida[2] == 40 and r.maos[2].size() == 2 and r.energia[2] == Numeros.CUSTO * 2 - Numeros.CUSTO_ACAO, "Block cancela, gasta a carta e a energia")
-	_conferir(r.vez == 1 and r.cor_ativa == VERMELHO and r.sentido == 1, "Block como resposta não pula ninguém")
+	_conferir(r.vez == 1 and r.cor_ativa == VERDE and r.topo() == bloqueio and r.sentido == 1, "Block como resposta não pula ninguém, e vira a carta do topo")
 	r = _mesa_critical(3, [ataque])
 	r.maos[2].append(bloqueio)
 	r.jogar(ataque, -1, 2)
@@ -818,15 +818,17 @@ func _testar_respostas() -> void:
 	r.maos[2].append(inverter)
 	r.jogar(ataque, -1, 2)
 	r.responder(inverter)
-	_conferir(r.vida[2] == 40 and r.vida[0] < 40 and r.sentido == 1 and r.vez == 1, "Reverse devolve o dano sem mudar o sentido")
+	_conferir(r.vida[2] == 40 and r.vida[0] < 40 and r.sentido == 1 and r.vez == 1 and r.cor_ativa == AMARELO and r.topo() == inverter, "Reverse devolve o dano sem mudar o sentido, e vira a carta do topo")
 	# Quem atacou tem Block e Reverse, mas só o Block responde a um Reverse.
 	r = _mesa_critical(3, [ataque, bloqueio, Carta.new(AZUL, Carta.Tipo.INVERTER)])
 	r.maos[2].append_array([inverter, Carta.new(AZUL, Carta.Tipo.BLOQUEIO)])
 	r.jogar(ataque, -1, 2)
 	r.responder(inverter)
 	_conferir(r.pendente.respondendo == 0 and r.respostas() == [bloqueio], "só o Block responde a um Reverse")
+	var dados_do_reverse := _dados(r)
 	r.responder(bloqueio)
-	_conferir(r.pendente.is_empty() and r.vida[0] == 40 and r.vida[2] < 40, "Block no Reverse: o dano volta para o alvo, sem outra resposta")
+	_conferir(r.pendente.is_empty() and r.vida == [40, 40, 40] and r.vez == 1 and dados_do_reverse.is_empty(), "Block no Reverse: ninguém leva o dano, e o dado não rola")
+	_conferir(r.topo() == bloqueio and r.cor_ativa == VERDE, "a última resposta é a que fica no topo")
 	var azul := Carta.new(AZUL, Carta.Tipo.BLOQUEIO)
 	r = _mesa_critical(2, [ataque])
 	r.maos[1].append(azul)
@@ -1137,7 +1139,9 @@ func _testar_ondas() -> void:
 	r.vida = [20, 39, 15]
 	var dados := []
 	r.rolou.connect(func(_d, _b, tipo, _j): dados.append(tipo))
+	var mana_antes := r.energia.duplicate()
 	r._causar_dano(2, 99)
+	_conferir(r.energia == mana_antes, "os dados do prêmio não mexem na mana")
 	_conferir(r.vencedor < 0 and r.quedas.size() == 1, "eliminar um bot não acaba a partida, e conta para a próxima onda")
 	_conferir(dados == ["premio_vida", "premio_escudo"] and r.vida == [25, 40, 0] and r.escudo == [5, 5, 0], "um bot cai: os mesmos dois dados valem para todas as pessoas")
 	r._avancar(1)  # o fim da jogada que o derrubou

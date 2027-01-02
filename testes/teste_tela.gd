@@ -37,6 +37,7 @@ func _ready() -> void:
 	await _testar_idiomas_na_mesa()
 	await _testar_efeitos_critical()
 	await _testar_brilho()
+	await _testar_erros()
 	await _testar_folha_nova()
 	await _testar_dado_da_vez()
 	await _testar_sucesso_e_falha()
@@ -732,7 +733,7 @@ func _testar_ondas() -> void:
 	tela.nova_partida(0, "sobrevivencia")
 	await _quadros()
 	var regras = tela.regras
-	_conferir(tela.linha_adversarios.get_child_count() == 1 and regras.nomes[1].begins_with("[BOT] "), "a partida começa com um bot, com nome")
+	_conferir(tela.linha_adversarios.get_child_count() == 1 and regras.nomes[1] == "Bot 1", "a partida começa com um bot, sem nome: " + regras.nomes[1])
 	_conferir(tela.placar.visible and tela.placar.text.contains("1"), "o placar mostra a onda")
 	tela.partida += 1  # a partida sorteada não continua
 	# Você derruba o bot: os dois dados rolam depois do KO, e as suas barras esperam por eles.
@@ -753,8 +754,16 @@ func _testar_ondas() -> void:
 	_conferir(tela.avisos.espera_do_premio() > tela.avisos.espera_dos_dados() + 1.0, "os dados do prêmio vêm depois do KO")
 	_conferir(tela.nesta_linha() == [1], "o quadro de quem caiu fica até o KO")
 	_conferir(tela.historico_mostrado < tela.historico.size(), "o histórico não conta o prêmio antes dos dados")
+	var dado_para: float = tela.avisos.espera_do_dado()
 	tela.avisos.mostrar_eventos()
 	_conferir(tela.avisos.cena > tela.avisos.espera_do_premio(), "a próxima jogada espera o prêmio")
+	# A mana da carta desce com o dado do ataque; a vida e o escudo, só com os do prêmio.
+	var andar: Tween = tela.barras_voce.movimento
+	andar.custom_step(dado_para + tela.Ritmo.BARRA)
+	var barras: Array = tela.barras_voce.valores
+	_conferir(is_equal_approx(barras[1], 0.5) and is_equal_approx(barras[0], 0.25) and barras[2] == 0.0, "os dados do prêmio não parecem gastar mana: %s" % [barras])
+	andar.custom_step(10.0)
+	_conferir(is_equal_approx(barras[0], 0.5) and is_equal_approx(barras[2], 0.25), "depois deles, a vida e o escudo sobem: %s" % [barras])
 	await get_tree().process_frame
 	var faixas: Array = tela.efeitos.avisos.filter(func(a): return is_instance_valid(a) and a.dado > 0)
 	_conferir(faixas.size() == 3, "três dados: o ataque, a vida e o escudo (%d)" % faixas.size())
@@ -764,7 +773,7 @@ func _testar_ondas() -> void:
 	_conferir(tela.nesta_linha().is_empty() and tela.placar.text.contains("10"), "depois o bot sai da mesa, e o placar conta as jogadas: " + tela.placar.text)
 	regras.quedas = [-20]
 	regras._ver_onda()
-	_conferir(tela.nesta_linha() == [1] and regras.nomes[1].begins_with("[BOT] ") and regras.nomes[1] != nome_antes, "outro bot chega no lugar, com outro nome")
+	_conferir(tela.nesta_linha() == [1] and nome_antes == "Bot 1" and regras.nomes[1] == "Bot 2", "outro bot chega no lugar, com outro número")
 	_conferir(tela.avisos.eventos.any(func(e): return e[0] == "ONDA"), "a onda nova tem aviso")
 	tela.atualizar()
 	tela.avisos.mostrar_eventos()
@@ -936,6 +945,28 @@ func _testar_brilho() -> void:
 	await _testar_reserva_do_brilho()
 
 
+## Um erro em qualquer lugar do jogo chega a erros.gd, uma vez só. Nos testes, nada é enviado.
+func _testar_erros() -> void:
+	var erros: Node = load("res://scripts/erros.gd").new()
+	_conferir(not tela.erros.ligado and tela.erros._ouvinte == null, "sem o jogo publicado, nenhum erro é enviado")
+	_conferir(tela.erros.site.begins_with("http"), "sabe o endereço do servidor: " + tela.erros.site)
+	erros.ligado = true
+	erros._pedido = HTTPRequest.new()  # ocupado: a fila fica parada, e dá para olhar
+	erros.ouvir()
+	for i in 3:
+		push_error("erro de teste, pode ignorar")
+	push_warning("aviso de teste, pode ignorar")
+	await _quadros()
+	_conferir(erros._fila.size() == 1 and erros._fila[0].texto.begins_with("erro de teste") and erros._fila[0].tipo == "motor", "o erro repetido entra uma vez, e o aviso não entra")
+	_conferir(erros._fila[0].keys() == ["tipo", "texto", "versao", "navegador", "placa", "tela"] and erros._fila[0].versao != "" and erros._fila[0].placa != "", "vai só o combinado: %s" % [erros._fila])
+	for i in 20:
+		erros.anotar("jogo", "erro %d" % i)
+	_conferir(erros._fila.size() == erros.MAXIMO, "há um limite de erros por vez")
+	OS.remove_logger(erros._ouvinte)
+	erros._pedido.free()
+	erros.free()
+
+
 ## Se a placa de vídeo não pinta a luz, o jogo percebe e usa a reserva.
 func _testar_reserva_do_brilho() -> void:
 	var Brilho: GDScript = load("res://scripts/brilho.gd")
@@ -1090,7 +1121,7 @@ func _testar_aviso_da_resposta() -> void:
 	tela.janelas.responder(bloqueio)
 	await _quadros()
 	var ultimo = tela.efeitos.avisos[0]
-	_conferir(ultimo.frase == "Você usou Bloqueio azul no Inverter amarelo de Bia" and ultimo.fim == "O efeito volta para Bia.", "o Block no Reverse conta tudo: %s %s" % [ultimo.frase, ultimo.fim])
+	_conferir(ultimo.frase == "Você usou Bloqueio azul no Inverter amarelo de Bia" and ultimo.fim == "O efeito foi cancelado: nada acontece." and tela.regras.vida == [40, 40], "o Block no Reverse conta tudo: %s %s" % [ultimo.frase, ultimo.fim])
 	# A última carta como resposta vence: o aviso aparece antes da janela final, e o efeito não acontece.
 	var ultima := Carta.new(3, Carta.Tipo.INVERTER)
 	ataque = _num(0, 7)

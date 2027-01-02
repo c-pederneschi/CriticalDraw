@@ -127,4 +127,4 @@ function criarContas(banco){
 		});
 	};
 }
-module.exports={criarContas,bancoEmArquivo};
+module.exports={criarContas,bancoEmArquivo,limite};

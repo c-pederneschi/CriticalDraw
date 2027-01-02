@@ -134,7 +134,10 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Nomes sorteados para os computadores, com [BOT] na frente.
 - [x] Sala sem mínimo de pessoas: uma mesa sozinha assiste a uma partida só de bots.
 - [x] Combo: duas cartas de mesmo número, a primeira paga com mana roxa.
-- [ ] Estudar: Block e Reverse mudarem a cor da pilha e ativarem o efeito da cor deles.
+- [x] A resposta vira a carta do topo e muda a cor da pilha; Block contra Reverse só bloqueia o dano.
+- [x] Aviso de erros dos aparelhos dos jogadores, com urgência baixa, média ou alta.
+- [x] Inimigos da Sobrevivência sem nome: Bot 1, Bot 2...
+- [ ] Estudar: Block e Reverse, por mais mana, ativarem o efeito da cor deles.
 - [x] Mana roxa, e o 20 e o 1 no dado do começo da vez.
 - [x] Pasta `prints/`, com todas as telas, para anotar ajustes de layout.
 - [x] Botão "Histórico", com a lista completa da partida.
