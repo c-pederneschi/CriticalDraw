@@ -51,6 +51,7 @@ func _ready() -> void:
 	await _testar_mana_roxa()
 	await _testar_janela_depois_da_reacao()
 	await _testar_combo()
+	await _testar_menos()
 	await _testar_ondas()
 	await _testar_partida_inteira()
 	TranslationServer.set_locale(idioma)
@@ -588,6 +589,7 @@ func _testar_historico() -> void:
 	for modo in ["classico", "critical"]:
 		tela.pausa = 30.0
 		tela.nova_partida(3, modo)
+		tela.regras.iniciar(4, 5)  # sempre a mesma partida: uma sorteada pode acabar cedo demais
 		var cartas := [0]
 		if modo == "critical":  # os nomes mais largos
 			tela.regras.nomes = ["Você", "[BOT] WWWWWWWWWWWW", "[BOT] MMMMMMMMMMMM", "[BOT] Caio"]
@@ -614,7 +616,7 @@ func _testar_historico() -> void:
 		await _quadros()
 		var linhas: Array = tela.revisao.lista.get_children().map(func(l): return l.get_child(1).text)
 		_conferir(tela.revisao.visible and linhas == tela.historico and linhas.size() > 20, modo + ": a lista mostra tudo, na ordem (%d)" % linhas.size())
-		_conferir(tela.revisao.jogadas == cartas[0] and cartas[0] > 15, modo + ": cada carta jogada tem um número")
+		_conferir(tela.revisao.jogadas == cartas[0] and cartas[0] > 15, modo + ": cada carta jogada tem um número (%d de %d)" % [tela.revisao.jogadas, cartas[0]])
 		var fim: int = tela.revisao.rolagem.scroll_vertical
 		_conferir(fim > 0, "abre no fim da lista")
 		_teclar(KEY_UP)
@@ -682,6 +684,49 @@ func _testar_nomes() -> void:
 
 
 ## Sobrevivência: quadros, placar, prêmio, chegadas e fim.
+func _testar_menos() -> void:
+	tela.pausa = 30.0
+	var quatro := Carta.new(4, Carta.Tipo.MENOS_QUATRO)
+	for caso in [[5, 1, 0.0], [3, 7, 1.0]]:  # quantas você tem, com quantas fica, e quanto as novas esperam
+		tela.nova_partida(1, "arena")
+		await _quadros()
+		tela.partida += 1  # a partida sorteada não continua
+		var regras = tela.regras
+		regras.falta_rolar = false
+		regras.maos[0] = _vinte_cartas().slice(0, caso[0])
+		regras.maos[1] = [quatro, _num(1, 2), _num(2, 3)]
+		regras.vez = 1
+		tela.atualizar()
+		await _quadros()
+		_conferir(regras.jogar(quatro, 2), "a Bia joga o -4")
+		var perdeu: int = tela.avisos.perdidas(0)
+		_conferir(perdeu == mini(caso[0], 4) and tela.avisos.tempo_das_perdidas(0) >= caso[2], "a tela sabe quantas cartas você perdeu")
+		tela.atualizar()
+		await _quadros()
+		_conferir(tela.mao.get_child_count() == caso[1] and regras.vez == 1, "a sua mão fica com %d, e você perde a vez" % caso[1])
+		_conferir(tela.avisos.cena > tela.avisos.chegada + 1.0, "a próxima jogada espera as cartas saírem")
+		_conferir(tela.historico.any(func(l): return l.contains("perdeu %d cartas e a vez" % perdeu)), "o histórico conta: %s" % [tela.historico])
+	# O seu -4: escolhe só a cor, sem perguntar o alvo, mesmo com mana.
+	tela.nova_partida(3, "arena")
+	await _quadros()
+	tela.partida += 1
+	tela.regras.falta_rolar = false
+	tela.regras.vez = 0
+	tela.regras.energia[0] = 40
+	tela.regras.escudo = [0, 20, 20, 20]
+	tela.regras.maos[0] = [quatro, _num(1, 2), _num(2, 3)]
+	tela.regras.maos[1].resize(6)
+	tela.livre_em = 0
+	tela.atualizar()
+	await _quadros()
+	tela._clicar_carta(quatro)
+	_conferir(tela.camada != null, "o -4 pergunta a cor")
+	tela.janelas._jogar_coringa(quatro, 2)
+	await _quadros()
+	_conferir(tela.regras.topo() == quatro and tela.camada == null and tela.regras.maos[1].size() == 2 and tela.regras.vez == 2, "e acerta o próximo, sem perguntar o alvo")
+	tela.abrir_menu()
+
+
 func _testar_ondas() -> void:
 	tela.pausa = 30.0
 	tela.nova_partida(0, "sobrevivencia")

@@ -77,18 +77,21 @@ var pendente := {}
 var combo := {}
 
 
-static func criar_baralho() -> Array:
+## "com_menos" põe também os 8 -2 e os 4 -4 (veja tira_cartas()).
+static func criar_baralho(com_menos := false) -> Array:
 	var cartas := []
 	for cor in 4:
 		cartas.append(Carta.new(cor, Carta.Tipo.NUMERO, 0))
 		for repeticao in 2:
 			for numero in range(1, 10):
 				cartas.append(Carta.new(cor, Carta.Tipo.NUMERO, numero))
-			for tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.BLOQUEIO, Carta.Tipo.INVERTER]:
+			for tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.BLOQUEIO, Carta.Tipo.INVERTER] + ([Carta.Tipo.MENOS_DOIS] if com_menos else []):
 				cartas.append(Carta.new(cor, tipo))
 	for repeticao in 4:
 		cartas.append(Carta.new(Carta.Cor.NENHUMA, Carta.Tipo.CORINGA))
 		cartas.append(Carta.new(Carta.Cor.NENHUMA, Carta.Tipo.MAIS_QUATRO))
+		if com_menos:
+			cartas.append(Carta.new(Carta.Cor.NENHUMA, Carta.Tipo.MENOS_QUATRO))
 	return cartas
 
 
@@ -169,6 +172,11 @@ func zerar_vence() -> bool:
 ## Quem joga um +2 ou um +4 é quem compra, sem pilha e sem ninguém perder a vez.
 func quem_joga_compra() -> bool:
 	return modo in [ARENA, SOBREVIVENCIA]
+
+
+## O baralho tem as cartas -2 e -4, que tiram cartas do próximo jogador. Só na Arena: na Sobrevivência, não.
+func tira_cartas() -> bool:
+	return modo == ARENA
 
 
 ## Pessoas juntas contra bots que vão chegando.
@@ -374,8 +382,26 @@ func _aplicar_efeito(carta: Carta) -> void:
 			destaque.emit("REVERSE", proximo() if vivos().size() == 2 else -1, 0)
 			# Com 2 jogadores, inverter funciona como bloqueio.
 			_avancar(2 if vivos().size() == 2 else 1)
+		Carta.Tipo.MENOS_DOIS:
+			_tirar_do_proximo(2)
+			_avancar(1)
+		Carta.Tipo.MENOS_QUATRO:
+			_tirar_do_proximo(4)
+			_avancar(2)
 		_:
 			_avancar(1)
+
+
+## Sorteia cartas da mão do próximo e põe no fundo do descarte. Se levar todas, ele ficou sem cartas.
+func _tirar_do_proximo(quantas: int) -> void:
+	var alvo := proximo()
+	var total := mini(quantas, maos[alvo].size())
+	for i in total:
+		descarte.push_front(maos[alvo].pop_at(sorteio.randi_range(0, maos[alvo].size() - 1)))
+	# O -4 também tira a vez.
+	_contar("PERDEU_CARTAS" if quantas == 2 else "PERDEU_CARTAS_E_VEZ", alvo, {"total": total})
+	destaque.emit("-%d" % quantas, alvo, total)
+	_ficou_sem_cartas(alvo)
 
 
 func _receber_acumulado() -> void:
@@ -465,7 +491,7 @@ func _dar_cartas(jogador: int, quantidade: int) -> Array:
 
 ## Mistura no monte mais um baralho inteiro.
 func _por_baralho() -> void:
-	var novo := criar_baralho()
+	var novo := criar_baralho(tira_cartas())
 	for i in novo.size():
 		novo[i].id = baralhos * novo.size() + i  # nunca repete
 	baralhos += 1
@@ -498,7 +524,7 @@ func tem_efeito(carta: Carta) -> bool:
 		return false
 	if carta.tipo == Carta.Tipo.NUMERO:
 		return carta.cor != Carta.Cor.AZUL
-	return carta.eh_coringa() or (carta.tipo == Carta.Tipo.MAIS_DOIS and not quem_joga_compra())
+	return carta.tipo in [Carta.Tipo.CORINGA, Carta.Tipo.MAIS_QUATRO] or (carta.tipo == Carta.Tipo.MAIS_DOIS and not quem_joga_compra())
 
 
 ## O preço com o ajuste da partida, arredondado para cima.

@@ -10,7 +10,7 @@ Cada folha mostra todos os desenhos de uma pasta, com o nome do arquivo embaixo.
 
 | Pasta | O que tem | Tamanho de cada PNG | Folha |
 |---|---|---|---|
-| `cartas/` | As 54 cartas prontas e o verso | 448 x 640 | [ver](modelos/mapas/cartas.png) |
+| `cartas/` | As 59 cartas prontas e o verso | 448 x 640 | [ver](modelos/mapas/cartas.png) |
 | `partes-da-carta/` | Os 5 fundos e os símbolos do Block e do Reverse | 448 x 640 | [ver](modelos/mapas/partes-da-carta.png) |
 | `numeros/` | De 0 a 9, mais e menos | 360 x 560 | [ver](modelos/mapas/numeros.png) |
 | `emblemas/` | A figura de cada cor e a do Coringa | 400 x 400 | [ver](modelos/mapas/emblemas.png) |
@@ -39,7 +39,7 @@ Com as peças separadas, poucos desenhos montam todas as cartas:
 4. Os dados.
 5. O resto.
 
-Se a ideia for uma ilustração diferente em cada carta, aí são os 55 desenhos de `cartas/`.
+Se a ideia for uma ilustração diferente em cada carta, aí são os 60 desenhos de `cartas/`.
 
 ## Cuidados
 

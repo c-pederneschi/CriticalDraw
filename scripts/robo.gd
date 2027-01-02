@@ -37,6 +37,10 @@ static func _quase_vence(regras: Regras, jogador: int) -> bool:
 static func _nota(carta: Carta, regras: Regras) -> int:
 	var perigo: bool = _quase_vence(regras, regras.proximo())
 	var alvo := _escolher_alvo(carta, regras)
+	if carta.tipo in [Carta.Tipo.MENOS_DOIS, Carta.Tipo.MENOS_QUATRO]:
+		# Tirar a última carta ajuda o próximo: ele recebe 7. Mesmo assim, o -4 tira a vez dele.
+		var quantas := 2 if carta.tipo == Carta.Tipo.MENOS_DOIS else 4
+		return 16 if regras.maos[regras.proximo()].size() > quantas else 1
 	if carta.eh_coringa():
 		# Guarda os coringas, a não ser que o próximo esteja quase vencendo.
 		return 30 if perigo and carta.tipo == Carta.Tipo.MAIS_QUATRO else (14 if alvo >= 0 else 0)

@@ -46,15 +46,21 @@ Vale tudo o que está na seção 5: vida, escudo, mana, dado, respostas, Sucesso
 - **+4:** quem joga escolhe a cor e compra 4. Com mana, também quebra o escudo de quem escolher.
 - **O próximo** joga normalmente depois de um +2 ou +4.
 - **Última carta +2 ou +4:** a pessoa compra só as 2 ou 4, sem as 7.
+- **-2:** o próximo perde 2 cartas e joga normalmente.
+- **-4:** quem joga escolhe a cor; o próximo perde 4 cartas e a vez.
+- **Cartas perdidas:** são sorteadas da mão e vão para o fundo do descarte.
+- **Alvo do -2 e do -4:** sempre o próximo jogador. Não dá para escolher. Não gastam mana, e ninguém responde.
+- **Se acabarem as cartas dele**, como com um -4 em uma mão de 3, ele recebe 7 novas, como sempre que alguém fica sem cartas.
+- **Baralho:** 120 cartas. São as 108 do UNO, mais 8 -2 (2 de cada cor) e 4 -4.
 - **Duração:** a Arena é longa de propósito. O dano não cresce com o tempo.
 
-Provisório 🟡: o +4 com efeito custa os mesmos 20 de mana do Critical; um +2 azul continua carregando mana; quem zera a mão respondendo com Block ou Reverse também recebe 7; o aviso é "+7"; o aviso LAST CARD não aparece, porque a última carta não vence.
+Provisório 🟡: o +4 com efeito custa os mesmos 20 de mana do Critical; um +2 azul, ou um -2 azul, carrega mana; quem joga um -2 ou -4 como última carta recebe 7, e o efeito acontece; quem zera a mão respondendo com Block ou Reverse também recebe 7; o aviso é "+7"; o aviso LAST CARD não aparece, porque a última carta não vence.
 
 A Arena funciona sozinho, contra 1 a 3 bots, e em salas de 2 a 8 jogadores. As opções "Alvo livre", "Ajudar outros" e "Custo de mana" também valem.
 
 ### Sobrevivência ✅ 🎮
 
-- **Cooperativo:** pessoas juntas contra bots. A luta segue as regras da Arena.
+- **Cooperativo:** pessoas juntas contra bots. A luta segue as regras da Arena, mas sem as cartas -2 e -4.
 - **Pessoas:** até 4.
 - **Limite de bots:** nenhum. Se as cartas acabarem, entra outro baralho.
 - **Ondas** (por enquanto 🧪)**:** a partida começa com 1 bot para cada pessoa. Para cada bot que morre, um novo chega 10 jogadas depois, contando as jogadas de todos.
@@ -127,7 +133,7 @@ Mesmo tendo uma carta que serve, você pode preferir comprar 1 do monte.
 
 ## 4. Cartas do Clássico
 
-✅ 🎮 O baralho é igual ao do UNO comum: 108 cartas em quatro cores: vermelho, azul, verde e amarelo.
+✅ 🎮 O baralho é igual ao do UNO comum: 108 cartas em quatro cores: vermelho, azul, verde e amarelo. A Arena tem 12 a mais, as -2 e -4.
 
 | Carta | Quantidade | Efeito |
 | :--- | :--- | :--- |
@@ -460,6 +466,7 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | +7 | Na Arena e na Sobrevivência, alguém ficou sem cartas e recebeu uma mão nova. |
 | LAST CARD | Alguém fica com 1 carta. Não aparece na Arena nem na Sobrevivência. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
 | +2, +4, BLOCK, REVERSE | A carta é jogada. Em uma pilha de +2, o aviso mostra o total: +4, +6, +8... No Critical, BLOCK e REVERSE também aparecem nas respostas. |
+| -2, -4 | Na Arena, o próximo jogador perdeu cartas. O -4 também tira a vez. |
 | BREAK | Critical: um escudo é quebrado |
 | SKIP | Critical: alguém perdeu a vez pela Falha da carta azul |
 | COMBO | Critical: a segunda carta de um combo chegou à mesa |
@@ -567,7 +574,8 @@ Cada tutorial é uma partida curta contra a Bia, com cartas e dados já combinad
 | :--- | :--- |
 | 1. Sem cartas | A mão nova de 7 cartas e o efeito da última carta |
 | 2. +2 e +4 | Quem joga compra, e o +4 quebra o escudo |
-| 3. Eliminar todos | Escolher o alvo entre dois adversários e vencer |
+| 3. -2 e -4 | Tirar cartas do próximo jogador |
+| 4. Eliminar todos | Escolher o alvo entre dois adversários e vencer |
 
 **Sobrevivência**
 

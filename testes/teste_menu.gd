@@ -623,7 +623,7 @@ func _testar_tutoriais() -> void:
 	await _tocar("MENU_TUTORIAIS")
 	var menu = tela.camada
 	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "classico", "Tutoriais abre no Clássico")
-	_conferir(menu.paginas_ajuda.abas.classico[1].get_child_count() == 5 and menu.paginas_ajuda.abas.critical[1].get_child_count() == 8 and menu.paginas_ajuda.abas.arena[1].get_child_count() == 3 and menu.paginas_ajuda.abas.sobrevivencia[1].get_child_count() == 2, "cada modo tem a sua lista")
+	_conferir(menu.paginas_ajuda.abas.classico[1].get_child_count() == 5 and menu.paginas_ajuda.abas.critical[1].get_child_count() == 8 and menu.paginas_ajuda.abas.arena[1].get_child_count() == 4 and menu.paginas_ajuda.abas.sobrevivencia[1].get_child_count() == 2, "cada modo tem a sua lista")
 	await _tocar("MENU_CRITICAL")
 	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "critical" and menu.paginas_ajuda.abas.critical[1].visible and not menu.paginas_ajuda.abas.classico[1].visible, "a aba Critical troca a lista")
 	await _tocar("VOLTAR")

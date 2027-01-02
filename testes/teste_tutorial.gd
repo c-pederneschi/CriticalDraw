@@ -24,6 +24,7 @@ const FINAIS := {
 	"combo": [["vida", 1, 27], ["escudo", 0, 40], ["energia", 0, 25]],
 	"mao": [["cartas", 0, 6], ["vida", 1, 26], ["energia", 0, 16]],
 	"compras": [["cartas", 0, 8], ["cartas", 1, 4], ["escudo", 1, 0], ["energia", 0, 12]],
+	"tirar": [["cartas", 0, 2], ["cartas", 1, 7], ["energia", 0, 28]],
 	"eliminar": [["cartas", 0, 2], ["vida", 1, 0], ["vida", 2, 0], ["energia", 0, 7]],
 	"ondas": [["cartas", 0, 2], ["vida", 0, 32], ["escudo", 0, 8], ["cartas", 1, 7]],
 	"reviver": [["cartas", 0, 6], ["vida", 1, 32], ["vida", 2, 0]],

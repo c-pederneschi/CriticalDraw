@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.22.0 | 01/01/2027 | Modo Sobrevivência, sozinho e online: até 4 pessoas contra ondas de bots; com página de ajuda e 2 tutoriais | |
+| 0.23.0 | 02/01/2027 | Cartas novas na Arena: -2 e -4, que tiram cartas do próximo jogador; com ajuda e tutorial | |
+| 0.22.0 | 01/01/2027 | Modo Sobrevivência, sozinho e online: até 4 pessoas contra ondas de bots; com página de ajuda e 2 tutoriais | `89b6e51` |
 | 0.21.7 | 01/01/2027 | Sobrevivência, ainda fora do menu: 1 bot por pessoa, um novo 10 jogadas depois de outro morrer, e bot sem cartas chama outro | `d965371` |
 | 0.21.6 | 01/01/2027 | Regras preparadas por dentro para o modo Sobrevivência, que ainda não aparece no menu | `0eda78b` |
 | 0.21.5 | 01/01/2027 | Menu dividido em partes menores por dentro; nada muda para quem joga | `96ef1fd` |

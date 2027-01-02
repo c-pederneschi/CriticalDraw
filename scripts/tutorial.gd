@@ -13,6 +13,8 @@ const Ritmo := preload("res://scripts/ritmo.gd")
 const NUMERO := Carta.Tipo.NUMERO
 const COMPRA_2 := Carta.Tipo.MAIS_DOIS
 const COMPRA_4 := Carta.Tipo.MAIS_QUATRO
+const TIRA_2 := Carta.Tipo.MENOS_DOIS
+const TIRA_4 := Carta.Tipo.MENOS_QUATRO
 const CORINGA := Carta.Tipo.CORINGA
 const BLOQUEIO := Carta.Tipo.BLOQUEIO
 const INVERTER := Carta.Tipo.INVERTER
@@ -194,6 +196,18 @@ const ROTEIROS := {
 		"dados": [5, 8, 7],  # você, Bia e você
 		"paradas": [[1, "+2", 0, "fim", "voce"], [2, "BREAK", 1, "fim", "bia"]],
 	},
+	"tirar": {
+		"modo": Regras.ARENA,
+		"mesa": [0, NUMERO, 3],
+		"suas": [[0, TIRA_2], [4, TIRA_4]],
+		"resto": [[1, NUMERO, 8], [3, NUMERO, 1]],
+		"energia": [10, 10],
+		"cores": {1: 2},
+		"outros": [[0, NUMERO, 6]],
+		"guardadas": [0],  # senão o -2 poderia levar esta
+		"dados": [5, 8, 7, 6],  # você, Bia, você e você de novo
+		"paradas": [[1, "-2", 1, "fim", "bia"], [2, "-4", 1, "fim", "bia"]],
+	},
 	"eliminar": {
 		"modo": Regras.ARENA,
 		"jogadores": 3,
@@ -298,7 +312,7 @@ func preparar(regras: Regras, qual: String) -> void:
 	_regras = regras
 	nome = qual
 	roteiro = ROTEIROS[qual]
-	var baralho := Regras.criar_baralho()
+	var baralho := Regras.criar_baralho(regras.tira_cartas())
 	var tirar := func(dados: Array) -> Carta:
 		for carta in baralho:
 			if carta.cor == dados[0] and carta.tipo == dados[1] and (dados.size() < 3 or carta.numero == dados[2]):

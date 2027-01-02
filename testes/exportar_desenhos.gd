@@ -118,10 +118,10 @@ func _limpa(carta: Carta, parte := "", virada := false) -> Limpa:
 
 func _cartas() -> void:
 	Retratos.folha = null
-	var acoes := {Carta.Tipo.MAIS_DOIS: "mais-2", Carta.Tipo.BLOQUEIO: "block", Carta.Tipo.INVERTER: "reverse"}
+	var acoes := {Carta.Tipo.MAIS_DOIS: "mais-2", Carta.Tipo.MENOS_DOIS: "menos-2", Carta.Tipo.BLOQUEIO: "block", Carta.Tipo.INVERTER: "reverse"}
 	for i in Retratos.TOTAL - 1:
 		var carta: Carta = Retratos._carta(i)
-		var nome := "coringa" if carta.tipo == Carta.Tipo.CORINGA else "coringa-mais-4"
+		var nome := "coringa" if carta.tipo == Carta.Tipo.CORINGA else ("coringa-mais-4" if carta.tipo == Carta.Tipo.MAIS_QUATRO else "coringa-menos-4")
 		if not carta.eh_coringa():
 			nome = "%s-%s" % [NOMES_COR[carta.cor], str(carta.numero) if carta.tipo == Carta.Tipo.NUMERO else acoes[carta.tipo]]
 		await _salvar("cartas/" + nome, CartaVisual.TAMANHO, _limpa(carta))
@@ -178,7 +178,7 @@ func _pecas() -> void:
 
 func _avisos() -> void:
 	var c := Desenho.CORES
-	for dados in [["draw", "DRAW", Desenho.LATAO], ["last-card", "LAST CARD", Desenho.LUZ], ["mais-2", "+2", c[1]], ["mais-4", "+4", c[4].lightened(0.3)], ["mao-nova", "+7", Desenho.LATAO], ["break", "BREAK", c[3]],
+	for dados in [["draw", "DRAW", Desenho.LATAO], ["last-card", "LAST CARD", Desenho.LUZ], ["mais-2", "+2", c[1]], ["mais-4", "+4", c[4].lightened(0.3)], ["menos-2", "-2", c[1]], ["menos-4", "-4", c[4].lightened(0.3)], ["mao-nova", "+7", Desenho.LATAO], ["break", "BREAK", c[3]],
 			["ko", "KO", c[0]], ["block", "BLOCK", c[2]], ["reverse", "REVERSE", c[1]], ["skip", "SKIP", Desenho.ESTANHO], ["combo", "COMBO", Desenho.ROXO.darkened(0.15)]]:
 		var faixa := Efeitos.Faixa.new()
 		faixa.texto = dados[1]

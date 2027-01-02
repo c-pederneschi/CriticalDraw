@@ -2,11 +2,11 @@ extends RefCounted
 ## Uma carta do baralho.
 
 enum Cor { VERMELHO, AZUL, VERDE, AMARELO, NENHUMA }
-enum Tipo { NUMERO, MAIS_DOIS, BLOQUEIO, INVERTER, CORINGA, MAIS_QUATRO }
+enum Tipo { NUMERO, MAIS_DOIS, BLOQUEIO, INVERTER, CORINGA, MAIS_QUATRO, MENOS_DOIS, MENOS_QUATRO }
 
 const Idiomas := preload("res://scripts/idiomas.gd")
 const CHAVES_COR := ["COR_VERMELHO", "COR_AZUL", "COR_VERDE", "COR_AMARELO"]
-const CHAVES_TIPO := ["", "+2", "CARTA_BLOQUEIO", "CARTA_INVERTER", "CARTA_CORINGA", "CARTA_MAIS_QUATRO"]
+const CHAVES_TIPO := ["", "+2", "CARTA_BLOQUEIO", "CARTA_INVERTER", "CARTA_CORINGA", "CARTA_MAIS_QUATRO", "-2", "CARTA_MENOS_QUATRO"]
 
 var cor: int
 var tipo: int
@@ -21,7 +21,7 @@ func _init(nova_cor: int, novo_tipo: int, novo_numero := -1) -> void:
 
 
 func eh_coringa() -> bool:
-	return tipo == Tipo.CORINGA or tipo == Tipo.MAIS_QUATRO
+	return tipo in [Tipo.CORINGA, Tipo.MAIS_QUATRO, Tipo.MENOS_QUATRO]
 
 
 func nome() -> String:

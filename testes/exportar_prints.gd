@@ -566,6 +566,11 @@ func _avisos() -> void:
 		await _pronta(3, "classico", [_carta(dados[2], dados[1]), _num(1, 6), _num(2, 8), _num(3, 9)])
 		_jogar(regras.maos[0][0], 1 if dados[2] == 4 else -1)
 		await _foto(dados[0], NO_AVISO)
+	for dados in [["127-aviso-menos-2", Carta.Tipo.MENOS_DOIS, 0, 7], ["128-aviso-menos-4", Carta.Tipo.MENOS_QUATRO, 4, 7], ["129-aviso-menos-4-acabou-a-mao", Carta.Tipo.MENOS_QUATRO, 4, 3]]:
+		await _pronta(3, "arena", [_carta(dados[2], dados[1]), _num(1, 6), _num(2, 8), _num(3, 9)])
+		regras.maos[1].resize(dados[3])
+		_jogar(regras.maos[0][0], 1 if dados[2] == 4 else -1)
+		await _foto(dados[0], NO_AVISO)
 	await _pronta(3, "critical")
 	_jogar(regras.maos[0][5], 2, 2)
 	await _foto("76-aviso-break", NO_AVISO)

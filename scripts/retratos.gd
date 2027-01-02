@@ -7,8 +7,8 @@ signal pronta  # as cartas já podem aparecer
 const Carta := preload("res://scripts/carta.gd")
 const CartaVisual := preload("res://scripts/carta_visual.gd")
 const Brilho := preload("res://scripts/brilho.gd")
-const COLUNAS := 10
-const TOTAL := 55  # 13 de cada cor, os 2 coringas e o verso
+const COLUNAS := 11
+const TOTAL := 60  # 13 de cada cor, os 2 coringas, os 4 -2, o -4 e o verso
 const CASA := CartaVisual.TAMANHO + Vector2(4, 4)  # uma sobra em volta, para uma carta não manchar a outra
 
 static var folha: Texture2D = null  # sem folha, a carta se desenha sozinha
@@ -85,6 +85,8 @@ func _conferir() -> void:
 
 
 static func _carta(i: int) -> Carta:
+	if i >= 54:
+		return Carta.new(i - 54, Carta.Tipo.MENOS_DOIS if i < 58 else Carta.Tipo.MENOS_QUATRO)
 	if i >= 52:
 		return Carta.new(4, Carta.Tipo.CORINGA if i == 52 else Carta.Tipo.MAIS_QUATRO)
 	if i % 13 < 10:

@@ -144,6 +144,9 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `79-aviso-dado-dano.png` | Resultado do dado | O dado parou |
 | `80-aviso-dado-sucesso.png` | Sucesso | Tirar 20 |
 | `81-aviso-dado-falha.png` | Falha | Tirar 1 |
+| `127-aviso-menos-2.png` | -2: o próximo perde 2 cartas | Arena, jogar um -2 |
+| `128-aviso-menos-4.png` | -4: o próximo perde 4 cartas e a vez | Arena, jogar um -4 |
+| `129-aviso-menos-4-acabou-a-mao.png` | -4 que leva a mão inteira | Arena, jogar um -4 em quem tem 4 cartas ou menos |
 | `82-aviso-ko.png` | KO | Eliminar alguém |
 | `83-aviso-reacao-block.png` | Reação com Block | Alguém cancela um efeito |
 | `84-aviso-reacao-reverse.png` | Reação com Reverse | Alguém devolve um efeito |

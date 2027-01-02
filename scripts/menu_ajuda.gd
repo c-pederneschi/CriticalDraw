@@ -97,6 +97,8 @@ func _criar_ajuda_arena() -> void:
 	_explicar(direita, Carta.new(1, Carta.Tipo.MAIS_DOIS), "MENU_ARENA_MAIS_DOIS")
 	_explicar(direita, Carta.new(4, Carta.Tipo.MAIS_QUATRO), "MENU_ARENA_MAIS_QUATRO")
 	direita.add_child(PecasMenu.criar_frase("MENU_ARENA_PROXIMO", 480))
+	_explicar(esquerda, Carta.new(1, Carta.Tipo.MENOS_DOIS), "MENU_ARENA_MENOS_DOIS")
+	_explicar(esquerda, Carta.new(4, Carta.Tipo.MENOS_QUATRO), "MENU_ARENA_MENOS_QUATRO")
 
 
 ## A quinta página: pessoas juntas contra as ondas.

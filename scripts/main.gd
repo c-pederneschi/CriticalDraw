@@ -767,8 +767,9 @@ func _mostrar_compras() -> void:
 			for evento in avisos.eventos:
 				if evento[0] in ["+2", "+4", "+7"] and evento[1] == jogador:
 					ganhou = evento[2]
+		var saida := _mostrar_perdidas(jogador) if jogador != HUMANO else avisos.tempo_das_perdidas(HUMANO)
 		if ganhou > 0:
-			var ate: float = avisos.chegada + minf((ganhou - 1) * Ritmo.ENTRE_COMPRAS, 1.6) + Ritmo.COMPRAR
+			var ate: float = avisos.chegada + saida + minf((ganhou - 1) * Ritmo.ENTRE_COMPRAS, 1.6) + Ritmo.COMPRAR
 			avisos.cena = maxf(avisos.cena, ate + 0.6)
 			if not quantidades.is_empty():
 				efeitos.contar("+" + str(ganhou), Desenho.LATAO, -1, lugar_do_saldo(jogador), ate - 0.2)
@@ -781,13 +782,36 @@ func _mostrar_compras() -> void:
 			efeitos.add_child(verso)
 			var destino := _assento(jogador) - CartaVisual.TAMANHO / 2 + Vector2(i * 24, 0)
 			var voo := verso.create_tween()
-			voo.tween_interval(avisos.chegada + i * Ritmo.ENTRE_COMPRAS)
+			voo.tween_interval(avisos.chegada + saida + i * Ritmo.ENTRE_COMPRAS)
 			voo.tween_property(verso, "modulate:a", 1.0, 0.05)
 			voo.tween_property(verso, "position", destino, Ritmo.COMPRAR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			voo.parallel().tween_property(verso, "scale", Vector2(0.45, 0.45), Ritmo.COMPRAR)
 			voo.tween_property(verso, "modulate:a", 0.0, 0.2)
 			voo.tween_callback(verso.queue_free)
 	quantidades = novas
+
+
+## Um -2 ou -4 tirou cartas deste jogador: elas voam, viradas, até o descarte. Devolve quanto isso leva.
+func _mostrar_perdidas(jogador: int) -> float:
+	var total := avisos.perdidas(jogador)
+	if total == 0:
+		return 0.0
+	for i in total:
+		var verso := Pecas.carta_parada(null)
+		verso.scale = Vector2(0.45, 0.45)
+		verso.position = _assento(jogador) - CartaVisual.TAMANHO / 2 + Vector2((i - (total - 1) / 2.0) * 34, 0)
+		verso.modulate.a = 0.0
+		efeitos.add_child(verso)
+		var voo := verso.create_tween()
+		voo.tween_interval(avisos.chegada + i * Ritmo.ENTRE_COMPRAS)
+		voo.tween_property(verso, "modulate:a", 1.0, 0.1)
+		voo.tween_property(verso, "position", _centro() - CartaVisual.TAMANHO / 2, Ritmo.COMPRAR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		voo.tween_property(verso, "modulate:a", 0.0, 0.2)
+		voo.tween_callback(verso.queue_free)
+	var leva := avisos.tempo_das_perdidas(jogador)
+	avisos.cena = maxf(avisos.cena, avisos.chegada + leva + 0.6)
+	efeitos.contar("-" + str(total), Desenho.ESTANHO, -1, lugar_do_saldo(jogador), avisos.chegada + 0.1)
+	return leva
 
 
 func _lugar_do_monte() -> Vector2:
@@ -963,9 +987,9 @@ func _carta_da_mesa(carta: Carta) -> CartaVisual:
 
 func _mostrar_mao() -> void:
 	var cartas: Array = regras.maos[HUMANO].duplicate()
-	cartas.sort_custom(func(a, b): return a.cor * 100 + a.tipo * 20 + a.numero < b.cor * 100 + b.tipo * 20 + b.numero)
+	cartas.sort_custom(func(a, b): return a.cor * 200 + a.tipo * 20 + a.numero < b.cor * 200 + b.tipo * 20 + b.numero)
 	mao.size = size
-	mao.mostrar(cartas, func(carta): return minha_vez() and _pode_jogar(carta), 0.62 if minha_vez() else 0.3, _margem(), _lugar_do_monte(), avisos.chegada, regras.pode_ativar, func(carta): return minha_vez() and regras.serve_para_combo(carta))
+	mao.mostrar(cartas, func(carta): return minha_vez() and _pode_jogar(carta), 0.62 if minha_vez() else 0.3, _margem(), _lugar_do_monte(), avisos.chegada + _mostrar_perdidas(HUMANO), regras.pode_ativar, func(carta): return minha_vez() and regras.serve_para_combo(carta))
 
 
 # --- Menu e voltar ---

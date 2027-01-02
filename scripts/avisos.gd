@@ -12,6 +12,7 @@ const CORES_DO_DADO := {"dano": 0, "energia": 1, "cheia": 1, "vida": 2, "escudo"
 const AVISOS_DA_VEZ := {"encheu": "SUCESSO_ENERGIA", "esvaziou": "FALHA_VEZ", "sem_roxa": "PERDEU_ROXA"}  # o 20 e o 1 do dado da vez
 const PREMIOS := {"premio_vida": 2, "premio_escudo": 3}  # os dados de quando um bot cai, e a cor de cada um
 const CHEGADAS := ["REVIVE", "CHAMOU", "ONDA"]  # alguém entrou na partida: aparece por último
+const TIRAM := ["-2", "-4"]  # as cartas que tiram cartas do próximo
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 
 var tela: Tela
@@ -43,6 +44,20 @@ func anotar(nome: String, jogador: int, total: int) -> Array:
 	if tela.regras.maos[jogador].is_empty():
 		dados.alvo = -1  # era a última carta: a partida acaba e o efeito não acontece
 	return [nome, jogador, total, dados]
+
+
+## Quantas cartas um -2 ou -4 acabou de tirar deste jogador.
+func perdidas(jogador: int) -> int:
+	for evento in eventos:
+		if evento[0] in TIRAM and evento[1] == jogador:
+			return evento[2]
+	return 0
+
+
+## Até a última delas chegar ao descarte. As cartas novas de quem ficou sem nenhuma vêm depois.
+func tempo_das_perdidas(jogador: int) -> float:
+	var total := perdidas(jogador)
+	return 0.0 if total == 0 else 0.1 + (total - 1) * Ritmo.ENTRE_COMPRAS + Ritmo.COMPRAR
 
 
 func mostrar_eventos() -> void:
@@ -101,6 +116,8 @@ func mostrar_eventos() -> void:
 				detalhe = tela.frase("CARTAS_PARA", jogador, {"total": evento[2]})
 				if nome == "+7":
 					cor = Desenho.LATAO
+			"-2", "-4":
+				detalhe = tela.frase("PERDEU_CARTAS" if nome == "-2" else "PERDEU_CARTAS_E_VEZ", jogador, {"total": evento[2]})
 			"BREAK":
 				detalhe = tela.frase("ESCUDO_QUEBROU", jogador)
 				cor = Desenho.CORES[3]
@@ -128,9 +145,9 @@ func mostrar_eventos() -> void:
 	eventos.clear()
 
 
-## A palavra grande do aviso: "LAST CARD" é a chave AVISO_LAST_CARD. O "+4" é igual em todos os idiomas.
+## A palavra grande do aviso: "LAST CARD" é a chave AVISO_LAST_CARD. O "+4" e o "-4" são iguais em todos os idiomas.
 func _palavra(nome: String) -> String:
-	return nome if nome.begins_with("+") else Idiomas.texto("AVISO_" + nome.replace(" ", "_"))
+	return nome if nome.begins_with("+") or nome in TIRAM else Idiomas.texto("AVISO_" + nome.replace(" ", "_"))
 
 
 func eh_reacao(evento: Array) -> bool:

@@ -939,10 +939,58 @@ func _testar_arena() -> void:
 	r.energia[0] = 55
 	r.jogar(par[0], -1, 1, false, par[1], 0)
 	_conferir(r.vida[1] == 27 and r.escudo[0] == 13 and r.maos[0].size() == 7 and r.vencedor < 0, "Arena: o combo com as duas últimas cartas")
+	_testar_menos()
 	r = _mesa_arena(2, [ataque])
 	r.vida[1] = 5
 	r.jogar(ataque, -1, 1)
 	_conferir(r.vencedor == 0, "Arena: eliminar todos vence")
+
+
+## -2 e -4: o próximo perde cartas sorteadas, que vão para o descarte.
+func _testar_menos() -> void:
+	var cartas := Regras.criar_baralho(true)
+	_conferir(cartas.size() == 120 and cartas.filter(func(c): return c.tipo == Carta.Tipo.MENOS_DOIS).size() == 8 and cartas.filter(func(c): return c.tipo == Carta.Tipo.MENOS_QUATRO).size() == 4, "o baralho da Arena tem 8 cartas -2 e 4 cartas -4")
+	for modo in [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA, Regras.SOBREVIVENCIA]:
+		var nova := Regras.new()
+		nova.modo = modo
+		nova.iniciar(2, 3)
+		var total: int = nova.monte.size() + 1
+		for mao in nova.maos:
+			total += mao.size()
+		_conferir(total == (120 if modo == Regras.ARENA else 108), "-2 e -4 só existem na Arena: " + modo)
+	var dois := Carta.new(VERMELHO, Carta.Tipo.MENOS_DOIS)
+	var quatro := Carta.new(4, Carta.Tipo.MENOS_QUATRO)
+	var mao := [_num(AZUL, 1), _num(AZUL, 2), _num(AZUL, 3), _num(AZUL, 4), _num(AZUL, 5)]
+	var r := _mesa_arena(3, [dois])
+	r.maos[1] = mao.duplicate()
+	var avisos := []
+	r.destaque.connect(func(nome, jogador, quantas): avisos.append([nome, jogador, quantas]))
+	_conferir(not r.tem_efeito(dois) and not r.tem_efeito(quatro), "-2 e -4 não usam mana")
+	r.jogar(dois)
+	_conferir(r.maos[1].size() == 3 and r.maos[2].size() == 2 and r.vez == 1 and avisos == [["-2", 1, 2]], "-2: só o próximo perde 2, e ele joga normalmente")
+	_conferir(r.topo() == dois and mao.all(func(c): return r.maos[1].has(c) != r.descarte.has(c)), "-2: as cartas tiradas vão para o descarte, embaixo")
+	r = _mesa_arena(3, [quatro])
+	r.maos[1] = mao.duplicate()
+	r.jogar(quatro, AZUL)
+	_conferir(r.maos[1].size() == 1 and r.vez == 2 and r.cor_ativa == AZUL, "-4: o próximo perde 4 e a vez")
+	r = _mesa_arena(3, [quatro])
+	r.sentido = -1
+	r.maos[2] = mao.duplicate()
+	r.jogar(quatro, AZUL)
+	_conferir(r.maos[2].size() == 1 and r.maos[1].size() == 2 and r.vez == 1, "-4: o próximo segue o sentido da mesa")
+	# Com 3 cartas ou menos, o -4 leva todas: conta como ficar sem cartas.
+	r = _mesa_arena(3, [quatro])
+	r.maos[1] = mao.slice(0, 3)
+	avisos.clear()
+	r.destaque.connect(func(nome, jogador, quantas): avisos.append([nome, jogador, quantas]))
+	r.jogar(quatro, AZUL)
+	_conferir(r.maos[1].size() == 7 and r.vez == 2 and r.vencedor < 0 and avisos == [["-4", 1, 3], ["+7", 1, 7]], "-4 em uma mão de 3: acaba a mão, vêm 7 novas, e ele perde a vez")
+	# A última carta de quem joga.
+	r = _mesa_arena(2, [])
+	r.maos[0] = [quatro]
+	r.maos[1] = mao.duplicate()
+	r.jogar(quatro, AZUL)
+	_conferir(r.maos[0].size() == 7 and r.maos[1].size() == 1 and r.vez == 0, "-4 como última carta: 7 novas para quem joga, e o efeito acontece")
 
 
 func _testar_partidas_arena() -> void:
@@ -963,7 +1011,7 @@ func _testar_partidas_arena() -> void:
 				var total: int = r.monte.size() + r.descarte.size()
 				for mao in r.maos:
 					total += mao.size()
-				intacta = intacta and total == 108 and r.acumulado == 0 and (r.vencedor >= 0 or r.vivo(r.vez))
+				intacta = intacta and total == 120 and r.acumulado == 0 and (r.vencedor >= 0 or r.vivo(r.vez))
 			jogadas += 6000 - limite
 			terminou += int(r.vencedor >= 0 and r.vivos() == [r.vencedor])
 			intactas += int(intacta)

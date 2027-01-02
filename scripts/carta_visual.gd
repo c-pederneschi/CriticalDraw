@@ -9,6 +9,7 @@ const TAMANHO := Vector2(112, 160)
 const CORTE := 14
 # O contorno da carta, um pouco para dentro da borda lisa.
 const CONTORNO := [Vector2(14, 1), Vector2(98, 1), Vector2(111, 14), Vector2(111, 146), Vector2(98, 159), Vector2(14, 159), Vector2(1, 146), Vector2(1, 14)]
+const COM_SINAL := {Carta.Tipo.MAIS_DOIS: "+2", Carta.Tipo.MAIS_QUATRO: "+4", Carta.Tipo.MENOS_DOIS: "-2", Carta.Tipo.MENOS_QUATRO: "-4"}
 
 var carta: Carta
 var virada := false
@@ -85,10 +86,12 @@ func _copiar() -> void:
 
 func _lugar_na_folha() -> int:
 	if virada:
-		return 54
+		return Retratos.TOTAL - 1
 	match carta.tipo:
 		Carta.Tipo.CORINGA: return 52
 		Carta.Tipo.MAIS_QUATRO: return 53
+		Carta.Tipo.MENOS_DOIS: return 54 + carta.cor
+		Carta.Tipo.MENOS_QUATRO: return 58
 		Carta.Tipo.MAIS_DOIS: return carta.cor * 13 + 10
 		Carta.Tipo.BLOQUEIO: return carta.cor * 13 + 11
 		Carta.Tipo.INVERTER: return carta.cor * 13 + 12
@@ -110,7 +113,11 @@ func _frente(area: Rect2) -> void:
 	var centro := Vector2(62, 88)
 	_placa(area, cor, CORTE - 3)
 	_textura(cor.darkened(0.16))
-	if carta.eh_coringa():
+	if carta.tipo == Carta.Tipo.MENOS_QUATRO:
+		# Dado escuro: não se confunde com o +4, e o sinal de menos aparece bem.
+		var apagadas := [0, 1, 1, 1, 2, 2, 2, 3, 3, 0].map(func(c): return Desenho.CORES[c].darkened(0.62))
+		Desenho.dado(self, centro, 44, apagadas, Desenho.ESTANHO, 1.0)
+	elif carta.eh_coringa():
 		Desenho.emblema(self, 4, centro, 44, Desenho.OSSO)
 	else:
 		Desenho.dado(self, centro, 44, [funda], cor.darkened(0.25), 1.5)
@@ -124,7 +131,7 @@ func _frente(area: Rect2) -> void:
 	if carta.tipo == Carta.Tipo.MAIS_QUATRO:
 		Desenho.talhado(self, "+4", centro, 42, Desenho.NOITE, 15)
 	if carta.tipo != Carta.Tipo.CORINGA:
-		_simbolo(centro, 42 if carta.tipo in [Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO] else 48, 7.5)
+		_simbolo(centro, 42 if COM_SINAL.has(carta.tipo) else 48, 7.5)
 
 
 ## Número ou símbolo da carta, no tamanho pedido.
@@ -136,10 +143,9 @@ func _simbolo(c: Vector2, altura: float, grossura: float) -> void:
 			# Traço embaixo do 6 e do 9, para não confundir.
 			if carta.numero in [6, 9] and altura > 30:
 				draw_line(c + Vector2(-13, h + 9), c + Vector2(13, h + 9), Desenho.OSSO, 4, true)
-		Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO:
-			var texto := "+2" if carta.tipo == Carta.Tipo.MAIS_DOIS else "+4"
+		Carta.Tipo.MAIS_DOIS, Carta.Tipo.MAIS_QUATRO, Carta.Tipo.MENOS_DOIS, Carta.Tipo.MENOS_QUATRO:
 			var cabe := altura if altura > 30 else 17.0
-			Desenho.talhado(self, texto, c, cabe, Desenho.OSSO, grossura if altura > 30 else 3.0)
+			Desenho.talhado(self, COM_SINAL[carta.tipo], c, cabe, Desenho.OSSO, grossura if altura > 30 else 3.0)
 		Carta.Tipo.BLOQUEIO:
 			# Escudo atravessado por um corte.
 			Desenho.poligono(self, PackedVector2Array([c + Vector2(-0.85, -0.85) * h, c + Vector2(0, -1.05) * h, c + Vector2(0.85, -0.85) * h,
