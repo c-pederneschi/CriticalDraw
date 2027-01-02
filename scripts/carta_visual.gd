@@ -18,6 +18,7 @@ var pilha := 0  # cartas que aparecem embaixo desta
 var destaque := false  # contorno aceso: esta carta pode ser usada
 var molde := false  # é o modelo que Retratos pinta na folha
 var com_efeito := false  # brilho azul: há energia para usar o efeito dela agora
+var so_mana := false  # brilho azul apagado: a energia paga o efeito, mas a carta não serve agora
 var com_combo := false  # brilho roxo: ela forma um combo com outra carta da mão
 
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 		add_child(Brilho.new(Desenho.ROXO))
 	elif com_efeito:
 		add_child(Brilho.new())
+	elif so_mana:
+		add_child(Brilho.new(Desenho.MANA, true))
 
 
 func configurar(nova_carta: Carta, esta_virada := false, nova_sombra := 0.0) -> void:

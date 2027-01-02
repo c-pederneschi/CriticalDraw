@@ -993,11 +993,16 @@ func _carta_da_mesa(carta: Carta) -> CartaVisual:
 	return visual
 
 
+## Só na sua vez: antes dela, o dado ainda vai mudar a mana. No tutorial, só a carta da lição chama a atenção.
+func _mana_paga(carta: Carta) -> bool:
+	return minha_vez() and regras.pode_ativar(carta) and (tutorial == null or carta == tutorial.carta())
+
+
 func _mostrar_mao() -> void:
 	var cartas: Array = regras.maos[HUMANO].duplicate()
 	cartas.sort_custom(func(a, b): return a.cor * 200 + a.tipo * 20 + a.numero < b.cor * 200 + b.tipo * 20 + b.numero)
 	mao.size = size
-	mao.mostrar(cartas, func(carta): return minha_vez() and _pode_jogar(carta), 0.62 if minha_vez() else 0.3, _margem(), _lugar_do_monte(), avisos.chegada + _mostrar_perdidas(HUMANO), regras.pode_ativar, func(carta): return minha_vez() and regras.serve_para_combo(carta))
+	mao.mostrar(cartas, func(carta): return minha_vez() and _pode_jogar(carta), 0.62 if minha_vez() else 0.3, _margem(), _lugar_do_monte(), avisos.chegada + _mostrar_perdidas(HUMANO), _mana_paga, func(carta): return minha_vez() and regras.serve_para_combo(carta))
 
 
 # --- Menu e voltar ---

@@ -504,6 +504,8 @@ func _janelas() -> void:
 	await _pronta(3, "critical", [_carta(0, MAIS_DOIS), _num(1, 6), _num(3, 5)])
 	tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
 	await _foto("64-janela-efeito-do-mais-2", 0.5)
+	await _pronta(3, "critical", [_num(0, 7), _num(1, 6), _num(2, 2), _num(2, 8), _num(3, 9), _carta(3, BLOCK)], func(): regras.energia[0] = 30)
+	await _foto("130-partida-critical-mana-paga-mas-nao-serve", 0.5)
 	await _pronta(3, "critical", [_num(0, 5), _num(3, 5), _num(2, 5), _num(1, 6), _num(3, 8)], func(): regras.energia[0] = 55)
 	await _foto("39-partida-critical-combo-na-mao", 0.5)
 	tela.janelas._oferecer_combo(regras.maos[0][0], 1)

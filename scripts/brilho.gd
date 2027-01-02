@@ -87,15 +87,22 @@ void fragment() {
 static var tintas := {}  # uma para cada cor, a mesma em todas as cartas
 static var sem_luz := false  # a placa de vídeo deste aparelho não pinta a luz
 
+const FRACO := 0.28  # quanto aparece o brilho apagado
+
 var cor: Color
 
 
-func _init(nova_cor := Desenho.MANA) -> void:
+## "fraco": o brilho apagado e parado das cartas que a mana paga, mas que não servem agora.
+func _init(nova_cor := Desenho.MANA, fraco := false) -> void:
 	cor = nova_cor
 	size = CARTA
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	show_behind_parent = true
-	add_child(_reserva(cor) if sem_luz else luz(cor))
+	if fraco:
+		modulate.a = FRACO
+		add_child(_reserva(cor, false))
+	else:
+		add_child(_reserva(cor) if sem_luz else luz(cor))
 
 
 ## O contorno, que aparece em qualquer aparelho. Com a luz funcionando, ela o cobre por igual.
@@ -134,7 +141,7 @@ static func _tinta(qual: Color) -> ShaderMaterial:
 
 
 ## A mesma luz em volta, sem programa próprio na placa: muda só a transparência, sem desenhar de novo.
-static func _reserva(qual: Color) -> Control:
+static func _reserva(qual: Color, pulsa := true) -> Control:
 	var nova := Control.new()
 	nova.size = CARTA  # sem tamanho, o Godot pode pular o desenho
 	nova.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -142,6 +149,8 @@ static func _reserva(qual: Color) -> Control:
 	nova.draw.connect(func():
 		for i in 5:
 			nova.draw_style_box(Desenho.placa(Color(qual, 0.2 + i * 0.08), 22 - i), Rect2(Vector2.ZERO, CARTA).grow(19.0 - i * 2.8)))
+	if not pulsa:
+		return nova
 	nova.ready.connect(func():
 		var pulsar := nova.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		pulsar.tween_property(nova, "modulate:a", 1.0, Ritmo.PULSO / 2).from(0.5)

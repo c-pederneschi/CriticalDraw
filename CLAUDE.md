@@ -98,7 +98,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - Animações calmas, uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A mana gasta é a exceção: desce assim que a carta sai da mão ou, em uma resposta, quando o aviso dela aparece. A próxima jogada espera tudo aparecer.
 - Histórico: em todos os modos, um botão na partida abre a lista completa das cartas jogadas e dos efeitos. Dá para rolar e ler tudo, durante a partida e depois do fim.
 - Mão em leque: a carta sob o mouse sobe e as 3 de cada lado se afastam. No celular, segurar, arrastar e soltar na carta escolhida.
-- No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua mana paga. As outras que servem ficam com o contorno dourado. As cartas de um combo brilham em roxo; a que só serve como segunda fica um pouco apagada.
+- No Critical, brilho azul em volta das cartas da mão que servem agora e cujo efeito a sua mana paga. As que a sua mana paga, mas que não servem agora, ficam escuras e com um brilho azul apagado e parado, só na sua vez. As outras que servem ficam com o contorno dourado. As cartas de um combo brilham em roxo; a que só serve como segunda fica um pouco apagada.
 - Multijogador: a sala é identificada por um código curto, de letras e números. Nunca mostrar endereço IP.
 - Qualquer aparelho pode criar uma sala, inclusive o navegador.
 - Criar uma sala abre a sala direto, com configurações padrão. Só quem criou vê o botão de mudar, e só pode usá-lo enquanto não marcou "Pronto".

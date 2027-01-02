@@ -924,11 +924,22 @@ func _testar_brilho() -> void:
 		var lista: Array = tela.mao.visuais.filter(func(v): return v.com_efeito).map(func(v): return cartas.find(v.carta))
 		lista.sort()
 		return lista
+	var fracas := func() -> Array:
+		var lista: Array = tela.mao.visuais.filter(func(v): return v.so_mana).map(func(v): return cartas.find(v.carta))
+		lista.sort()
+		return lista
 	await _preparar_critical(cartas)
 	_conferir(acesas.call() == [0, 4, 6, 7], "brilham as que servem e têm efeito: %s" % [acesas.call()])
+	_conferir(fracas.call() == [3], "a que só não combina com a mesa tem o brilho apagado: %s" % [fracas.call()])
+	var fraca: Control = tela.mao.visuais.filter(func(v): return v.so_mana)[0]
+	_conferir(fraca.sombra > 0.5 and not fraca.destaque and fraca.focus_mode == Control.FOCUS_NONE, "ela continua escura e não pode ser jogada")
+	_conferir(fraca.get_child(0).modulate.a < 1.0 and fraca.get_child(0).get_child(0).material == null, "o brilho dela é fraco e parado")
+	var quantas: int = tela.regras.maos[0].size()
+	tela._clicar_carta(fraca.carta)
+	_conferir(tela.camada == null and tela.regras.maos[0].size() == quantas, "clicar nela não joga")
 	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO - 1
 	tela.atualizar()
-	_conferir(acesas.call().is_empty(), "sem energia, nenhuma brilha")
+	_conferir(acesas.call().is_empty() and fracas.call().is_empty(), "sem energia, nenhuma brilha")
 	tela.regras.energia[0] = tela.Numeros.CUSTO_ACAO
 	tela.atualizar()
 	_conferir(acesas.call() == [6], "com pouca energia, só o +2 brilha")
@@ -942,9 +953,9 @@ func _testar_brilho() -> void:
 	tela.regras.acumulado = 0
 	tela.regras.vez = 1
 	tela.atualizar()
-	_conferir(acesas.call().is_empty(), "fora da sua vez, nenhuma brilha")
+	_conferir(acesas.call().is_empty() and fracas.call().is_empty(), "fora da sua vez, nenhuma brilha")
 	await _preparar(cartas)
-	_conferir(acesas.call().is_empty(), "no Clássico não há brilho")
+	_conferir(acesas.call().is_empty() and fracas.call().is_empty(), "no Clássico não há brilho")
 	await _testar_reserva_do_brilho()
 
 

@@ -469,9 +469,10 @@ Na sua vez, o contorno mostra o que dá para fazer:
 | Contorno | O que quer dizer |
 | :--- | :--- |
 | Brilho azul, que pulsa com uma luz correndo em volta | A carta serve e você tem mana para usar o efeito |
+| Carta escura com brilho azul apagado | A carta não serve agora, mas você tem mana para o efeito dela. Só aparece na sua vez |
 | Brilho roxo | A carta faz parte de um combo que você pode pagar. A que só serve como segunda fica um pouco apagada |
 | Dourado | A carta serve, sem efeito para pagar agora |
-| Carta escura | A carta não serve |
+| Carta escura, sem brilho | A carta não serve |
 
 As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago na hora de jogar.
 

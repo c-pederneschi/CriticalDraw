@@ -92,6 +92,7 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `45-partida-critical-8-jogadores.png` | Critical, 8 jogadores | Sua vez, em uma sala de 8 |
 | `46-partida-critical-energia-roxa.png` | Critical, com mana roxa em você e no segundo adversário | Sucesso (20) em uma carta azul |
 | `39-partida-critical-combo-na-mao.png` | Cartas de um combo com brilho roxo | Ter mana roxa e duas cartas de mesmo número |
+| `130-partida-critical-mana-paga-mas-nao-serve.png` | Brilho azul apagado nas cartas que não servem agora | Ter mana para o efeito de uma carta que não combina com a mesa |
 | `47-partida-vez-do-adversario.png` | Vez de um adversário | Depois da sua jogada |
 | `48-partida-pilha-de-mais-2.png` | Pilha de +2 para responder | Alguém jogou +2 em você, e você tem outro |
 | `49-partida-carta-comprada-serve.png` | Carta comprada que serve, com o botão Passar | Comprar uma carta que dá para jogar |
