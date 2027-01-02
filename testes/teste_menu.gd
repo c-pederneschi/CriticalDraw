@@ -21,6 +21,7 @@ const CAMINHOS := {
 	"ajuda_critical": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL"],
 	"ajuda_combo": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO"],
 	"ajuda_arena": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO", "MENU_AJUDA_ARENA"],
+	"ajuda_sobrevivencia": ["MENU_COMO_JOGAR", "MENU_AJUDA_CRITICAL", "MENU_AJUDA_COMBO", "MENU_AJUDA_ARENA", "MENU_AJUDA_SOBREVIVENCIA"],
 	"configuracoes": ["MENU_CONFIGURACOES"],
 }
 # As telas por onde o Voltar passa, uma de cada vez.
@@ -32,6 +33,7 @@ const VOLTAS := {
 	"ajuda_critical": ["ajuda", "inicio"],
 	"ajuda_combo": ["ajuda_critical", "ajuda", "inicio"],
 	"ajuda_arena": ["ajuda_combo", "ajuda_critical", "ajuda", "inicio"],
+	"ajuda_sobrevivencia": ["ajuda_arena", "ajuda_combo", "ajuda_critical", "ajuda", "inicio"],
 	"configuracoes": ["inicio"],
 }
 
@@ -58,6 +60,7 @@ func _ready() -> void:
 	await _testar_conta()
 	await _testar_som()
 	await _testar_partidas()
+	await _testar_ondas()
 	await _testar_setas()
 	await _testar_escolhas()
 	await _testar_toque()
@@ -348,6 +351,30 @@ func _testar_partidas() -> void:
 			_conferir(tela.regras == null and tela.camada.atual == "inicio", "o menu abre de novo na tela inicial")
 
 
+## Nas ondas não há adversários para escolher: a página muda, e a pessoa começa contra 1 bot.
+func _testar_ondas() -> void:
+	await _abrir("modo")
+	await _clicar("MENU_SOBREVIVENCIA")
+	var menu = tela.camada
+	_conferir(menu.atual == "adversarios" and not menu.numero_adversarios.is_visible_in_tree() and menu.frase_adversarios.is_visible_in_tree(), "a Sobrevivência não pergunta quantos adversários")
+	_conferir(menu.botoes_escolha.alvo_livre.is_visible_in_tree() and not menu.botoes_escolha.ajudar_outros.is_visible_in_tree(), "sozinho, não há a quem ajudar")
+	var idioma := TranslationServer.get_locale()
+	for codigo in Idiomas.lista:
+		TranslationServer.set_locale(codigo)
+		await _quadros()
+		for no in menu.telas.adversarios.find_children("*", "Button", true, false) + menu.telas.adversarios.find_children("*", "Label", true, false):
+			_conferir(not no.is_visible_in_tree() or Rect2(0, 0, 695, 720).encloses(no.get_global_rect()), "a página das ondas cabe em %s: %s" % [codigo, no.get_global_rect()])
+	TranslationServer.set_locale(idioma)
+	await _quadros()
+	await _clicar("MENU_COMECAR")
+	_conferir(tela.regras != null and tela.regras.maos.size() == 2 and tela.regras.modo == "sobrevivencia" and tela.regras.onda == 1, "a Sobrevivência começa com 1 bot")
+	await _reabrir_menu()
+	await _abrir("modo")
+	await _clicar("MENU_ARENA")
+	_conferir(tela.camada.numero_adversarios.is_visible_in_tree() and tela.camada.botoes_escolha.ajudar_outros.is_visible_in_tree(), "nos outros modos, a escolha volta")
+	await _reabrir_menu()
+
+
 ## O número vai de 1 a 3, para nas pontas e fica guardado.
 func _testar_setas() -> void:
 	await _abrir("adversarios")
@@ -508,6 +535,8 @@ func _testar_teclado() -> void:
 	await _teclar(KEY_DOWN)
 	_conferir(_focado("MENU_ARENA"), "a seta desce para Arena")
 	await _teclar(KEY_DOWN)
+	_conferir(_focado("MENU_SOBREVIVENCIA"), "a seta desce para Sobrevivência")
+	await _teclar(KEY_DOWN)
 	_conferir(_focado("MENU_CLASSICO"), "a seta desce para Clássico")
 	await _teclar(KEY_ENTER)
 	_conferir(_focado("MENU_COMECAR"), "o teclado começa em Começar")
@@ -594,7 +623,7 @@ func _testar_tutoriais() -> void:
 	await _tocar("MENU_TUTORIAIS")
 	var menu = tela.camada
 	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "classico", "Tutoriais abre no Clássico")
-	_conferir(menu.paginas_ajuda.abas.classico[1].get_child_count() == 5 and menu.paginas_ajuda.abas.critical[1].get_child_count() == 8 and menu.paginas_ajuda.abas.arena[1].get_child_count() == 3, "cada modo tem a sua lista")
+	_conferir(menu.paginas_ajuda.abas.classico[1].get_child_count() == 5 and menu.paginas_ajuda.abas.critical[1].get_child_count() == 8 and menu.paginas_ajuda.abas.arena[1].get_child_count() == 3 and menu.paginas_ajuda.abas.sobrevivencia[1].get_child_count() == 2, "cada modo tem a sua lista")
 	await _tocar("MENU_CRITICAL")
 	_conferir(menu.atual == "tutoriais" and menu.paginas_ajuda.aba == "critical" and menu.paginas_ajuda.abas.critical[1].visible and not menu.paginas_ajuda.abas.classico[1].visible, "a aba Critical troca a lista")
 	await _tocar("VOLTAR")
@@ -675,6 +704,6 @@ func _testar_aparelho_em_pe() -> void:
 
 func _mostrar_telas() -> void:
 	tela.camada.escolher_modo("critical")
-	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "tutoriais", "ajuda", "ajuda_critical", "ajuda_combo", "ajuda_arena", "inicio"]:
+	for nome in ["jogadores", "multijogador", "entrar", "sala", "convite", "ajustes", "modo", "adversarios", "configuracoes", "tutoriais", "ajuda", "ajuda_critical", "ajuda_combo", "ajuda_arena", "ajuda_sobrevivencia", "inicio"]:
 		tela.camada.mostrar(nome)
 		await _esperar(1.8)

@@ -1,7 +1,7 @@
 # CriticalDraw: documento do jogo
 
-**Versão do jogo:** 0.20.0
-**Última atualização:** 31/12/2026
+**Versão do jogo:** 0.22.0
+**Última atualização:** 01/01/2027
 
 Como ler este documento:
 
@@ -34,7 +34,7 @@ Como ler este documento:
 | **Clássico** | ✅ 🎮 O UNO comum, com as regras da seção 3. |
 | **Critical** | ✅ 🎮 Tem vida, dano e efeitos especiais (seção 5). Está em teste. |
 | **Arena** | ✅ 🎮 O Critical em que só vence quem eliminar todos. Está em teste. |
-| **Sobrevivência** | ✅ Decidido, ainda não programado. Pessoas juntas contra ondas de bots. |
+| **Sobrevivência** | ✅ 🎮 Pessoas juntas contra ondas de bots. Está em teste. |
 
 ### Arena ✅ 🎮
 
@@ -52,9 +52,7 @@ Provisório 🟡: o +4 com efeito custa os mesmos 20 de mana do Critical; um +2 
 
 A Arena funciona sozinho, contra 1 a 3 bots, e em salas de 2 a 8 jogadores. As opções "Alvo livre", "Ajudar outros" e "Custo de mana" também valem.
 
-### Sobrevivência ✅
-
-Será programada em seguida.
+### Sobrevivência ✅ 🎮
 
 - **Cooperativo:** pessoas juntas contra bots. A luta segue as regras da Arena.
 - **Pessoas:** até 4.
@@ -70,6 +68,15 @@ Será programada em seguida.
 - **Falha na cura:** a cura de uma pessoa vai para o bot com menos vida.
 - **Recorde:** será guardado quando as contas forem ligadas.
 - **Dificuldade:** balancear com o tempo, testando.
+
+Como está no jogo, provisório 🟡:
+
+- **Sozinho:** o menu não pergunta quantos adversários. Começa você contra 1 bot.
+- **Online:** a sala tem até 4 lugares para pessoas, além das mesas. Um lugar vazio não joga. Só com mesas na sala, o computador joga no lugar das pessoas.
+- **Quem sai** é trocado pelo computador, que continua no time das pessoas.
+- **Mesa:** o quadro dos amigos é verde. O bot que cai some, e o novo pode usar o lugar dele, com outro nome. Com mais de 8 quadros, eles ficam pequenos, em duas linhas.
+- **Placar:** ao lado da mesa ficam a onda, os bots derrotados e quantas jogadas faltam para o próximo.
+- **Fim:** não há vitória. A janela mostra a onda em que a partida parou e quantos bots caíram.
 
 Falta decidir ❓: ver a seção 7.
 
@@ -384,7 +391,7 @@ O número de adversários vai de 1 a 3 e muda com duas setas. O jogo lembra o ú
 
 O menu inicial também tem:
 
-- **Como jogar:** quatro páginas, "Como jogar", "Modo Critical", "Mana roxa e combo" e "Modo Arena".
+- **Como jogar:** cinco páginas, "Como jogar", "Modo Critical", "Mana roxa e combo", "Modo Arena" e "Modo Sobrevivência".
 - **Tutoriais:** partidas curtas que ensinam um assunto de cada vez.
 - **Configurações:** idioma e som.
 - **Sair:** só fora do navegador.
@@ -447,8 +454,11 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | Aviso | Quando aparece |
 | :--- | :--- |
 | DRAW | O jogo compra por você |
-| +7 | Na Arena, alguém ficou sem cartas e recebeu uma mão nova. |
-| LAST CARD | Alguém fica com 1 carta. Não aparece na Arena. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
+| ONDA | Na Sobrevivência, começou uma onda. |
+| REVIVE | Na Sobrevivência, um amigo voltou. |
+| +1 BOT | Na Sobrevivência, um bot sem cartas chamou outro. |
+| +7 | Na Arena e na Sobrevivência, alguém ficou sem cartas e recebeu uma mão nova. |
+| LAST CARD | Alguém fica com 1 carta. Não aparece na Arena nem na Sobrevivência. A palavra é provisória 🟡, mas não pode ser "Critical", que confunde com o dado. |
 | +2, +4, BLOCK, REVERSE | A carta é jogada. Em uma pilha de +2, o aviso mostra o total: +4, +6, +8... No Critical, BLOCK e REVERSE também aparecem nas respostas. |
 | BREAK | Critical: um escudo é quebrado |
 | SKIP | Critical: alguém perdeu a vez pela Falha da carta azul |
@@ -524,7 +534,7 @@ A tela de carregamento mostra o D20 e o nome do jogo. O dado começa no 1, as fa
 
 ### Tutoriais interativos ✅
 
-O botão "Tutoriais", no menu inicial, abre uma página com três abas: Clássico, Critical e Arena. Cada aba é uma lista de tutoriais curtos, um por assunto, com o nome e uma frase sobre o que ele ensina. As páginas de ajuda também levam para lá, já na aba do modo.
+O botão "Tutoriais", no menu inicial, abre uma página com uma aba para cada modo. Cada aba é uma lista de tutoriais curtos, um por assunto, com o nome e uma frase sobre o que ele ensina. As páginas de ajuda também levam para lá, já na aba do modo.
 
 Cada tutorial é uma partida curta contra a Bia, com cartas e dados já combinados. Nos momentos importantes, a cena congela, uma faixa explica o que está na tela (o dado, a mana, o dano, as compras), e o jogo só continua no botão "Próximo". Nas janelas de escolha, a faixa diz o que fazer e a seta mostra a opção certa. No fim, uma janela resume a regra.
 
@@ -558,6 +568,13 @@ Cada tutorial é uma partida curta contra a Bia, com cartas e dados já combinad
 | 1. Sem cartas | A mão nova de 7 cartas e o efeito da última carta |
 | 2. +2 e +4 | Quem joga compra, e o +4 quebra o escudo |
 | 3. Eliminar todos | Escolher o alvo entre dois adversários e vencer |
+
+**Sobrevivência**
+
+| Tutorial | O que ensina |
+| :--- | :--- |
+| 1. As ondas | O prêmio de cada bot que cai, a chegada de outro e o placar |
+| 2. Reviver um amigo | Ficar sem cartas traz um amigo de volta |
 
 Provisório 🧪: a divisão dos assuntos; todos ficam abertos, em qualquer ordem; o jogo não guarda quais já foram feitos; no fim, um botão leva ao seguinte; só a carta da lição pode ser jogada; dá para sair a qualquer momento; e o jogo não oferece um tutorial sozinho.
 
@@ -608,7 +625,6 @@ No futuro, imagens desenhadas à mão devem substituir os desenhos feitos em có
 
 10. Na Sobrevivência, qual é o ritmo final das ondas? Por enquanto, começa 1 bot por pessoa, um novo chega 10 jogadas depois de um morrer, e quem zera a mão chama outro. O autor quer regras mais complexas, ainda por definir.
 11. Com quanta vida chega o primeiro bot, quanto ela cresce por onda e qual é o máximo? E o que faz a vida máxima das pessoas subir ou descer?
-    Mostrar mais de 7 adversários na tela também pede um desenho novo.
 12. Quando um bot tira Falha em uma cura, quem é curado?
 
 ---

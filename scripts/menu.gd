@@ -57,6 +57,7 @@ const ANTERIOR := {
 	"ajuda_critical": "ajuda",
 	"ajuda_combo": "ajuda_critical",
 	"ajuda_arena": "ajuda_combo",
+	"ajuda_sobrevivencia": "ajuda_arena",
 	"configuracoes": "inicio",
 }
 
@@ -74,7 +75,9 @@ var dado := Arte.new("dado", Vector2(330, 330))
 var cartas: Array = []
 var modo_escolhido: Label
 var botao_som: Button
+var titulo_adversarios: Label
 var frase_adversarios: Label
+var linha_adversarios: Control  # o número e as setas; nas ondas não há o que escolher
 var adversarios := 1
 var numero_adversarios: Label
 var seta_menos: Button
@@ -199,11 +202,14 @@ func _criar_jogadores() -> void:
 # --- Um jogador: modo, adversários e opções ---
 
 func _criar_modo() -> void:
-	var coluna := criar_coluna("modo", 18)
+	var coluna := criar_coluna("modo", 12)
 	coluna.add_child(Pecas.criar_texto("MENU_ESCOLHA_MODO", 48))
-	coluna.set_meta("primeiro", PecasMenu.criar_opcao(coluna, "MENU_CRITICAL", "MENU_CRITICAL_FRASE", escolher_modo.bind(Regras.CRITICAL)))
-	PecasMenu.criar_opcao(coluna, "MENU_ARENA", "MENU_ARENA_FRASE", escolher_modo.bind(Regras.ARENA))
-	PecasMenu.criar_opcao(coluna, "MENU_CLASSICO", "MENU_CLASSICO_FRASE", escolher_modo.bind(Regras.CLASSICO))
+	for qual in [Regras.CRITICAL, Regras.ARENA, Regras.SOBREVIVENCIA, Regras.CLASSICO]:
+		var chave: String = "MENU_" + qual.to_upper()
+		var botao := PecasMenu.criar_opcao(coluna, chave, chave + "_FRASE", escolher_modo.bind(qual))
+		botao.custom_minimum_size.y = 66
+		if qual == Regras.CRITICAL:
+			coluna.set_meta("primeiro", botao)
 	PecasMenu.criar_botao(coluna, "VOLTAR", voltar, PecasMenu.BOTAO_PEQUENO)
 
 
@@ -211,7 +217,12 @@ func escolher_modo(novo: String) -> void:
 	modo = novo
 	modo_escolhido.text = "MENU_MODO_" + modo.to_upper()
 	lugar_escolhas.visible = Regras.modo_tem_vida(modo)
-	frase_adversarios.visible = not lugar_escolhas.visible  # dá lugar às opções
+	var ondas := Regras.modo_tem_ondas(modo)
+	linha_adversarios.visible = not ondas
+	titulo_adversarios.text = "MENU_ONDAS" if ondas else "MENU_ADVERSARIOS"
+	frase_adversarios.text = "MENU_ONDAS_FRASE" if ondas else "MENU_ADVERSARIOS_FRASE"
+	frase_adversarios.visible = ondas or not lugar_escolhas.visible  # dá lugar às opções
+	botoes_escolha.ajudar_outros.get_parent().visible = not ondas  # sozinho, não há amigo para ajudar
 	mostrar("adversarios")
 
 
@@ -220,12 +231,15 @@ func _criar_adversarios() -> void:
 	modo_escolhido = Pecas.criar_texto("MENU_MODO_CLASSICO", 26)
 	modo_escolhido.add_theme_color_override("font_color", Desenho.LUZ)
 	coluna.add_child(modo_escolhido)
-	coluna.add_child(Pecas.criar_texto("MENU_ADVERSARIOS", 48))
-	frase_adversarios = Pecas.criar_texto("MENU_ADVERSARIOS_FRASE", 24)
+	titulo_adversarios = Pecas.criar_texto("MENU_ADVERSARIOS", 48)
+	coluna.add_child(titulo_adversarios)
+	frase_adversarios = PecasMenu.criar_frase("MENU_ADVERSARIOS_FRASE", 560)
+	frase_adversarios.add_theme_font_size_override("font_size", 24)
 	coluna.add_child(frase_adversarios)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 20)
 	coluna.add_child(linha)
+	linha_adversarios = linha
 	seta_menos = PecasMenu.criar_seta(linha, "SETA_MENOS", -1, _mudar_adversarios.bind(-1))
 	numero_adversarios = Pecas.criar_texto("", 72)
 	numero_adversarios.custom_minimum_size.x = 110
@@ -260,7 +274,7 @@ func _criar_adversarios() -> void:
 
 
 func _comecar() -> void:
-	jogar.emit(adversarios, modo, escolhas.duplicate())
+	jogar.emit(adversarios if not Regras.modo_tem_ondas(modo) else 0, modo, escolhas.duplicate())
 
 
 func _mudar_custo(quanto: int) -> void:

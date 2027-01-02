@@ -45,6 +45,7 @@ func _ready() -> void:
 	await _salas()
 	await _navegador()
 	await _partidas()
+	await _ondas()
 	await _mana_roxa()
 	await _janelas()
 	await _avisos()
@@ -176,6 +177,8 @@ func _menu() -> void:
 	await _foto("06-adversarios-critical", 0.3)
 	tela.camada.escolher_modo("arena")
 	await _foto("108-adversarios-arena", 0.3)
+	tela.camada.escolher_modo("sobrevivencia")
+	await _foto("113-comecar-sobrevivencia", 0.3)
 	_abrir_menu("configuracoes")
 	await _foto("07-configuracoes", MENU)
 	_abrir_menu("ajuda")
@@ -186,6 +189,8 @@ func _menu() -> void:
 	await _foto("19-ajuda-mana-roxa-e-combo", MENU)
 	_abrir_menu("ajuda_arena")
 	await _foto("109-ajuda-modo-arena", MENU)
+	_abrir_menu("ajuda_sobrevivencia")
+	await _foto("114-ajuda-modo-sobrevivencia", MENU)
 	_abrir_menu("inicio")
 	tela.camada.paginas_ajuda.abrir_tutoriais("classico")
 	await _foto("106-tutoriais-classico", MENU)
@@ -193,6 +198,8 @@ func _menu() -> void:
 	await _foto("107-tutoriais-critical", MENU)
 	tela.camada.paginas_ajuda.abrir_tutoriais("arena")
 	await _foto("110-tutoriais-arena", MENU)
+	tela.camada.paginas_ajuda.abrir_tutoriais("sobrevivencia")
+	await _foto("115-tutoriais-sobrevivencia", MENU)
 
 
 ## Como se a pessoa tivesse caído de uma sala há pouco.
@@ -284,6 +291,12 @@ func _salas() -> void:
 	tela.camada.paginas_sala.ajustes.modo = "classico"
 	tela.camada.paginas_sala._escrever_ajustes()
 	await _foto("31-sala-configuracoes-classico", 0.3)
+	tela.camada.paginas_sala._mudar_ajuste("modo", "sobrevivencia")
+	await _foto("116-sala-configuracoes-sobrevivencia", 0.3)
+	var ondas := _sala([_pessoa("Lua"), _pessoa("Rafa", true), _pessoa("Nico"), null], 0)
+	ondas.ajustes.modo = "sobrevivencia"
+	_mostrar_sala(ondas)
+	await _foto("117-sala-de-espera-sobrevivencia", MENU)
 	_mostrar_sala(_sala([_pessoa("Lua"), _pessoa("Rafa"), _pessoa("Nico", true), null], 1))
 	await _foto("32-sala-de-espera-convidado", MENU)
 	_mostrar_sala(_sala([_pessoa("Lua", true), _pessoa("Rafa"), null, null], 0))
@@ -356,6 +369,94 @@ func _partidas() -> void:
 	tela.gire.visible = true
 	await _foto("56-gire-o-aparelho", 0.3)
 	tela.gire.visible = false
+
+
+## Sobrevivência com "pessoas" pessoas contra estes bots.
+func _montar_ondas(pessoas: int, bots: int) -> void:
+	seed(7)
+	tela.pausa = PARADO
+	tela.salas.rede._soltar()
+	tela.nova_partida(pessoas - 1, "sobrevivencia", {})
+	tela.partida += 1
+	regras = tela.regras
+	while regras.maos.size() < pessoas + bots:
+		regras._chegar_bot(25)
+	regras.nomes = ["Lua", "Rafa", "Nico", "Malu"].slice(0, pessoas)
+	for i in bots:
+		regras.nomes.append("[BOT] " + ["Pixel", "Tonho", "Biscoito", "Raul", "Pipo", "Bia", "Gil", "Noé", "Dado", "Cora"][i])
+	regras.nomes[0] = "Você"
+	for j in regras.maos.size():
+		regras.vida[j] = ceili(regras.vida_maxima[j] * [0.85, 0.65, 1.0, 0.4, 0.6, 0.9, 0.25, 0.75][j % 8])
+		regras.energia[j] = [32, 20, 28, 12, 36, 8, 24, 16][j % 8]
+		regras.escudo[j] = [8, 0, 14, 5, 0, 10, 6, 0][j % 8]
+		if j > 0:
+			regras.maos[j] = range(3 + j % 5).map(func(i): return _num(2, i + 1))
+	regras.maos[0] = _sete_cartas()
+	regras.descarte = [_num(3, 5), _num(0, 5)]
+	regras.cor_ativa = 0
+	regras.vez = 0
+	regras.falta_rolar = false
+	regras.onda = 3
+	regras.derrotados = 5
+	regras.jogadas = 40
+	regras.quedas = [36]
+	tela.historico.clear()
+	tela.cores_do_historico.clear()
+	tela.revisao.limpar()
+	tela.avisos.eventos.clear()
+	tela.efeitos.limpar()
+	tela.barras_antes = []
+	tela.ultima_mostrada = null
+	tela.vez_mostrada = -1
+	tela.quantidades = regras.maos.map(func(m): return m.size())
+	tela.atualizar()
+
+
+func _ondas() -> void:
+	_montar_ondas(1, 2)
+	await _foto("118-sobrevivencia-sozinho", 2.5)
+	_montar_ondas(3, 4)
+	await _foto("119-sobrevivencia-3-pessoas", 2.5)
+	_montar_ondas(4, 10)
+	await _foto("120-sobrevivencia-muitos-bots", 2.5)
+	tela.livre_em = 0
+	tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
+	await _foto("121-sobrevivencia-escolher-alvo", 0.5)
+	tela.voltar()
+	_montar_ondas(2, 3)
+	await _esperar(2.5)
+	regras.vida[2] = 3
+	regras.escudo[2] = 0
+	regras.energia[0] = 40
+	regras.maos[2] = [_num(2, 1), _num(2, 3)]
+	regras.maos[0] = [_num(0, 7), _num(1, 6), _num(2, 8)]
+	regras.dado_fixo = 11
+	tela.atualizar()
+	regras.jogar(regras.maos[0][0], -1, 2)
+	tela.atualizar()
+	var premio: float = tela.avisos.espera_do_premio()
+	tela.avisos.mostrar_eventos()
+	await _foto("122-aviso-inimigo-derrotado", DADO_PAROU)
+	await _foto("123-dados-do-premio", premio + 0.9 - DADO_PAROU)
+	_montar_ondas(2, 2)
+	await _esperar(2.5)
+	regras.quedas = [-20]
+	regras._ver_onda()
+	tela.seguir()
+	await _foto("124-aviso-onda", 0.9)
+	_montar_ondas(2, 2)
+	await _esperar(2.5)
+	regras.maos[1] = []
+	regras.vida[1] = 0
+	regras._reviver_amigo(0)
+	tela.seguir()
+	await _foto("125-aviso-revive", 0.9)
+	_montar_ondas(1, 2)
+	regras.vida[0] = 0
+	regras.vencedor = 1
+	await _esperar(2.0)
+	tela.janelas.abrir_fim()
+	await _foto("126-sobrevivencia-fim", 1.4)
 
 
 ## Este aparelho é a mesa: 4 pessoas jogam nos lugares de cima.

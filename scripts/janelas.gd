@@ -44,16 +44,22 @@ func perguntar_desistir() -> void:
 
 ## Vitória é um 20 no dado; derrota é um 1.
 func abrir_fim() -> void:
-	var venceu := tela.regras.vencedor == tela.HUMANO or tela.sou_mesa() or tela.tutorial != null  # a mesa comemora com quem ganhou
+	var venceu := tela.regras.vencedor == tela.HUMANO or (tela.sou_mesa() and not tela.regras.tem_ondas()) or tela.tutorial != null  # a mesa comemora com quem ganhou
 	var arte := Arte.new("dado", Vector2(300, 300))
 	arte.texto = "20" if venceu else "1"
 	arte.pintar(Desenho.CORES[tela.regras.cor_ativa] if venceu else Desenho.AMEIXA)
 	var sobraram: int = tela.regras.maos[tela.HUMANO].size()
 	var titulo := ""
 	var texto := ""
-	if tela.sou_mesa():
+	if tela.sou_mesa() and not tela.regras.tem_ondas():
 		titulo = tela.frase("VENCEU", tela.regras.vencedor)
 		texto = Idiomas.texto("MESA_FIM")
+	elif tela.regras.tem_ondas() and tela.tutorial == null:
+		# Ninguém vence as ondas: o que conta é até onde deu para chegar.
+		var juntas: bool = tela.regras.times.count(tela.regras.PESSOAS) - tela.regras.mesas.size() > 1
+		arte.texto = str(tela.regras.onda)
+		titulo = Idiomas.texto("FIM_ONDA_JUNTOS" if juntas else "FIM_ONDA", {"onda": tela.regras.onda})
+		texto = Idiomas.contar("FIM_DERROTADOS", tela.regras.derrotados)
 	elif not tela.regras.vivo(tela.HUMANO) and tela.salas.rede.ligada:
 		titulo = tela.frase("VENCEU", tela.regras.vencedor)
 		texto = tela.frase("ELIMINADO", tela.HUMANO)
@@ -165,12 +171,15 @@ func _abrir_alvos(carta: Carta, alvos: Array, escolher: Callable, outra := "", a
 	var linhas := [linha]
 	if alvos.size() > 4:
 		linhas.append(_criar_linha(linha.get_parent()))
+	# A partir de 11, os botões ficam mais estreitos.
+	var por_linha := ceili(alvos.size() / float(linhas.size()))
+	var largura := minf(190.0, floorf((1180.0 - (por_linha - 1) * 16) / por_linha))
 	for i in alvos.size():
 		var alvo: int = alvos[i]
 		var texto: String = tela.regras.nomes[alvo]
 		if carta.tipo == Carta.Tipo.MAIS_DOIS:
 			texto = Idiomas.texto("COMPRAR_TOTAL", {"total": tela.regras.acumulado + 2})
-		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, escolher.bind(alvo))
+		var botao := _criar_escolha(linhas[i * linhas.size() / alvos.size()], texto, escolher.bind(alvo), largura)
 		if carta.tipo != Carta.Tipo.MAIS_DOIS:
 			_por_barras(botao, alvo)
 		if tela.tutorial != null and i > 0:  # a lição é com o primeiro
@@ -328,11 +337,13 @@ func _por_carta(linha: Control, carta: Carta, acao: Callable, no_combo := false)
 	linha.add_child(visual)
 
 
-func _criar_escolha(linha: Control, texto: String, acao: Callable) -> Button:
+func _criar_escolha(linha: Control, texto: String, acao: Callable, largura := 190.0) -> Button:
 	var botao := Button.new()
 	Pecas.estilizar(botao, texto, true)
-	botao.custom_minimum_size = Vector2(190, 110)
-	tela.caber(botao, 28, 158)
+	botao.custom_minimum_size = Vector2(largura, 110)
+	tela.caber(botao, 28, largura - 32)
+	if largura < 190:
+		botao.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # um nome largo demais é cortado
 	botao.pressed.connect(acao)
 	linha.add_child(botao)
 	return botao
@@ -346,11 +357,11 @@ func _por_barras(botao: Button, jogador: int) -> void:
 	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fundo.add_theme_stylebox_override("panel", Desenho.placa(Desenho.NOITE, 8))
 	fundo.position = Vector2(14, 50)
-	fundo.size = Vector2(162, 46)
+	fundo.size = Vector2(botao.custom_minimum_size.x - 28, 46)
 	botao.add_child(fundo)
 	var barras := Barras.new()
 	barras.position = Vector2(8, 7)
-	barras.size = Vector2(146, 33)
+	barras.size = Vector2(fundo.size.x - 16, 33)
 	barras.mostrar(Barras.ler(tela.regras, jogador))
 	fundo.add_child(barras)
 

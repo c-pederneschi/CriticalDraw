@@ -25,11 +25,13 @@ Os nomes de pessoas, a chave da conta e o código da sala são inventados.
 | `05-adversarios-classico.png` | Adversários, no Clássico | Jogar > Um jogador > Clássico |
 | `06-adversarios-critical.png` | Adversários e opções do Critical | Jogar > Um jogador > Critical |
 | `108-adversarios-arena.png` | Adversários e opções da Arena | Jogar > Um jogador > Arena |
+| `113-comecar-sobrevivencia.png` | Começar a Sobrevivência | Jogar > Um jogador > Sobrevivência |
 | `07-configuracoes.png` | Configurações | Configurações |
 | `08-ajuda-como-jogar.png` | Como jogar | Como jogar |
 | `09-ajuda-modo-critical.png` | Modo Critical | Como jogar > Modo Critical |
 | `19-ajuda-mana-roxa-e-combo.png` | Mana roxa e combo, a terceira página da ajuda | Como jogar > Modo Critical > Mana roxa e combo |
 | `109-ajuda-modo-arena.png` | Modo Arena, a quarta página da ajuda | Como jogar > Modo Critical > Mana roxa e combo > Modo Arena |
+| `114-ajuda-modo-sobrevivencia.png` | Modo Sobrevivência, a quinta página da ajuda | Como jogar > até Modo Arena > Modo Sobrevivência |
 
 ## Conta
 
@@ -63,6 +65,8 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `29-sala-de-espera-qr-code.png` | Convite com QR Code | Sala de espera > QR Code |
 | `30-sala-configuracoes-critical.png` | Configurações da sala, no Critical | Sala de espera > botão de mudar (só quem criou) |
 | `31-sala-configuracoes-classico.png` | Configurações da sala, no Clássico | Na mesma tela, escolher Clássico |
+| `116-sala-configuracoes-sobrevivencia.png` | Configurações da sala na Sobrevivência | Sala > Configurações > Sobrevivência |
+| `117-sala-de-espera-sobrevivencia.png` | Sala de espera da Sobrevivência, com um lugar livre | Sala com o modo Sobrevivência |
 | `32-sala-de-espera-convidado.png` | Sala de espera de quem entrou | Entrar em uma sala |
 | `33-sala-de-espera-pronto.png` | Sala de espera, já com "Pronto" | Marcar Pronto e esperar os outros |
 | `34-sala-de-espera-8-lugares-e-mesa.png` | Sala cheia, com alguém que caiu e uma mesa | Sala de 8 lugares |
@@ -101,6 +105,9 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `57-partida-esperando-a-resposta-do-adversario.png` | Esperando a resposta do adversário | Você atacou alguém que tem Block ou Reverse |
 | `58-mana-roxa-chegando.png` | O dado roxo, que dá a mana roxa | Tirar 20 com uma carta azul |
 | `59-mana-roxa-perdida.png` | A mana roxa perdida | Tirar 1 no dado roxo, no começo da vez |
+| `118-sobrevivencia-sozinho.png` | Sobrevivência: você contra 2 bots | Partida de Sobrevivência |
+| `119-sobrevivencia-3-pessoas.png` | Sobrevivência: 3 pessoas contra 4 bots | Sala de Sobrevivência |
+| `120-sobrevivencia-muitos-bots.png` | Sobrevivência: quadros pequenos, em duas linhas | Sala de 4 pessoas com muitos bots |
 
 ## Janelas da partida
 
@@ -119,6 +126,7 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `102-janela-fazer-combo.png` | Pergunta do combo | Jogar uma carta de brilho roxo e escolher o alvo |
 | `103-janela-segunda-carta-do-combo.png` | Escolha da segunda carta | Fazer combo |
 | `104-janela-alvo-da-segunda-carta.png` | Alvo da segunda carta | Escolher a segunda carta |
+| `121-sobrevivencia-escolher-alvo.png` | Escolha entre 10 alvos | Jogar uma vermelha com mana na Sobrevivência |
 
 ## Avisos no meio da mesa
 
@@ -140,6 +148,10 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `83-aviso-reacao-block.png` | Reação com Block | Alguém cancela um efeito |
 | `84-aviso-reacao-reverse.png` | Reação com Reverse | Alguém devolve um efeito |
 | `105-aviso-combo.png` | Aviso da segunda carta do combo | A segunda carta chega à mesa |
+| `122-aviso-inimigo-derrotado.png` | Um bot cai na Sobrevivência | Derrubar um bot |
+| `123-dados-do-premio.png` | Dados verde e amarelo do prêmio | Logo depois de um bot cair |
+| `124-aviso-onda.png` | Começo de uma onda | 10 jogadas depois de um bot cair |
+| `125-aviso-revive.png` | Um amigo volta | Ficar sem cartas com um amigo caído |
 
 ## Fim da partida
 
@@ -149,6 +161,7 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `86-fim-derrota.png` | Derrota | Outra pessoa fica sem cartas |
 | `87-fim-voce-foi-eliminado.png` | Você foi eliminado | Ficar sem vida |
 | `88-fim-na-tela-de-mesa.png` | Fim na tela de mesa | A partida acaba, no aparelho que é a mesa |
+| `126-sobrevivencia-fim.png` | Fim da Sobrevivência, com a onda e os bots derrotados | Todas as pessoas caem |
 
 ## Tutoriais
 
@@ -170,6 +183,7 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `101-tutorial-critical-fazer-combo.png` | Pergunta do combo | Jogar a carta vermelha |
 | `99-tutorial-critical-fim.png` | Fim do último tutorial do Critical | Terminar o tutorial do combo |
 | `110-tutoriais-arena.png` | Lista de tutoriais, aba Arena | Tutoriais > Arena |
+| `115-tutoriais-sobrevivencia.png` | Lista de tutoriais, aba Sobrevivência | Tutoriais > Sobrevivência |
 | `111-tutorial-arena-mao-nova.png` | Aviso da mão nova, com a explicação | Tutoriais > Arena > Sem cartas |
 | `112-tutorial-arena-escolher-alvo.png` | Escolha do alvo entre dois adversários | Tutoriais > Arena > Eliminar todos |
 

@@ -309,8 +309,9 @@ func _init() -> void:
 
 ## Avisos pedidos no mesmo instante aparecem juntos, um embaixo do outro.
 ## Com "dado", um D20 rola na cor da carta antes de mostrar o texto e a cor final.
-func avisar(texto: String, detalhe: String, cor: Color, dado := 0, espera := 0.0, cor_final := cor, surpresa := true) -> void:
-	esperando.append([texto, detalhe, cor, dado, espera, cor_final, surpresa])
+## Os avisos do mesmo grupo ficam um embaixo do outro. Um grupo maior só aparece, pela espera, depois que o menor saiu.
+func avisar(texto: String, detalhe: String, cor: Color, dado := 0, espera := 0.0, cor_final := cor, surpresa := true, grupo := 0) -> void:
+	esperando.append([texto, detalhe, cor, dado, espera, cor_final, surpresa, grupo])
 	if esperando.size() == 1:
 		_lancar.call_deferred()
 
@@ -342,6 +343,7 @@ func _lancar() -> void:
 		avisos.append(reacao)
 	esperando = esperando.filter(func(e): return not e[3] is Carta)
 	for i in esperando.size():
+		var juntos := esperando.filter(func(e): return e[7] == esperando[i][7])
 		var faixa := Faixa.new()
 		faixa.texto = esperando[i][0]
 		faixa.detalhe = esperando[i][1]
@@ -350,7 +352,7 @@ func _lancar() -> void:
 		faixa.espera = esperando[i][4]
 		faixa.cor_final = esperando[i][5]
 		faixa.surpresa = esperando[i][6]
-		faixa.position = Vector2(size.x / 2, meio + (i - (esperando.size() - 1) / 2.0) * LINHA)
+		faixa.position = Vector2(size.x / 2, meio + (juntos.find(esperando[i]) - (juntos.size() - 1) / 2.0) * LINHA)
 		if faixa.surpresa and faixa.dado == Numeros.SUCESSO:
 			faixa.virou.connect(_faiscas.bind(faixa.position, Desenho.LUZ))
 		elif faixa.surpresa and faixa.dado == Numeros.FALHA:

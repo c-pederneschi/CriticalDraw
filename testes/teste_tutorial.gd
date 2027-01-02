@@ -4,6 +4,7 @@ extends Node
 
 const Main := preload("res://main.tscn")
 const Idiomas := preload("res://scripts/idiomas.gd")
+const Regras := preload("res://scripts/regras.gd")
 const Tutorial := preload("res://scripts/tutorial.gd")
 const PRESSA := 2.0  # as animações do teste andam mais rápido
 # Como cada partida precisa estar no fim: [lista das regras, jogador, valor].
@@ -24,6 +25,8 @@ const FINAIS := {
 	"mao": [["cartas", 0, 6], ["vida", 1, 26], ["energia", 0, 16]],
 	"compras": [["cartas", 0, 8], ["cartas", 1, 4], ["escudo", 1, 0], ["energia", 0, 12]],
 	"eliminar": [["cartas", 0, 2], ["vida", 1, 0], ["vida", 2, 0], ["energia", 0, 7]],
+	"ondas": [["cartas", 0, 2], ["vida", 0, 32], ["escudo", 0, 8], ["cartas", 1, 7]],
+	"reviver": [["cartas", 0, 6], ["vida", 1, 32], ["vida", 2, 0]],
 }
 
 var tela
@@ -240,7 +243,7 @@ func _jogar(nome: String) -> void:
 	var modo: String = tutorial.roteiro.modo
 	await _apertar("TUTORIAL_JOGAR")
 	_conferir(tela.tutorial == null and tela.camada.atual == "adversarios" and tela.camada.modo == modo, modo + ": Jogar leva à partida de verdade")
-	tela.nova_partida(1, modo)
+	tela.nova_partida(1 if not Regras.modo_tem_ondas(modo) else 0, modo)
 	_conferir(tela.tutorial == null and tela.regras.dados_marcados.is_empty() and tela.regras.maos[0].size() == 7, modo + ": a partida seguinte é normal")
 
 

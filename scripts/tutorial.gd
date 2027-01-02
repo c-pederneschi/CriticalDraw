@@ -23,6 +23,7 @@ const INVERTER := Carta.Tipo.INVERTER
 #   cores: a cor que cada Coringa deve escolher.   no_monte: a carta sua que o jogo compra.   comeca: quem joga primeiro.
 #   capa: qual das suas aparece na lista do menu (a primeira, se não disser).
 #   respostas: lições em que a carta responde a um ataque.   combo: esta carta e a seguinte são uma lição só.
+#   pessoas: na Sobrevivência, quantos dos jogadores são do seu time.   quedas: em que jogada caiu um bot que ainda não teve substituto.
 #   dados: todos os resultados do D20, na ordem em que rolam.   vida, escudo e energia: [você, Bia], e o Caio quando ele joga.
 # Cada parada é [depois de quantas cartas suas, evento, jogador (ou -1), quando, o que a seta mostra].
 # "carta" é a carta que chega à mesa. No "meio", o dado ainda está rolando; no "fim", o resultado já apareceu.
@@ -205,6 +206,32 @@ const ROTEIROS := {
 		"dados": [5, 9, 8, 12, 11],  # você, o ataque na Bia, Caio, você e o ataque no Caio
 		"paradas": [[1, "KO", 1, "fim", "bia"], [2, "KO", 2, "fim", "caio"]],
 	},
+	"ondas": {
+		"modo": Regras.SOBREVIVENCIA,
+		"pessoas": 1,
+		"mesa": [0, NUMERO, 2],
+		"suas": [[0, NUMERO, 7], [0, NUMERO, 4]],
+		"resto": [[1, NUMERO, 8], [2, NUMERO, 1]],
+		"vida": [20, 12],
+		"energia": [25, 10],
+		"quedas": [-9],  # outro bot já tinha caído: o substituto chega depois da segunda carta
+		"outros": [],
+		"dados": [5, 9, 12, 8, 6, 7],  # você, o ataque, os dois do prêmio, você e você
+		"paradas": [[1, "KO", 1, "fim", "bia"], [1, "premio_vida", -1, "fim", "voce"], [1, "premio_escudo", -1, "fim", "voce"], [2, "ONDA", -1, "fim", "bia"]],
+	},
+	"reviver": {
+		"modo": Regras.SOBREVIVENCIA,
+		"jogadores": 3,
+		"pessoas": 2,
+		"mesa": [0, NUMERO, 5],
+		"suas": [[0, NUMERO, 4], [0, NUMERO, 8]],
+		"no_monte": 1,  # chega com a mão nova
+		"vida": [30, 0, 15],
+		"energia": [10, 0, 10],
+		"outros": [[0, NUMERO, 6], [0, NUMERO, 3]],
+		"dados": [5, 8, 9, 6, 9, 12, 8],  # você, Bia, Caio, você, o ataque e os dois do prêmio
+		"paradas": [[1, "+7", 0, "fim", "voce"], [1, "REVIVE", 1, "fim", "bia"], [2, "premio_vida", -1, "fim", "bia"]],
+	},
 }
 const CARTAS_DA_BIA := 4  # as que ela tem a mais, e não joga
 
@@ -288,6 +315,9 @@ func preparar(regras: Regras, qual: String) -> void:
 	regras.monte = baralho.filter(func(c): return c.tipo != NUMERO) + numeros
 	regras.maos = [minhas]
 	for jogador in range(1, roteiro.get("jogadores", 2)):
+		if roteiro.get("vida", []).size() > jogador and roteiro.vida[jogador] == 0:
+			regras.maos.append([])  # começa fora da partida
+			continue
 		regras.maos.append(range(CARTAS_DA_BIA).map(func(_i): return regras.monte.pop_back()))
 	for i in outros.size():
 		if not roteiro.get("guardadas", []).has(i) and regras.maos.size() == 2:
@@ -296,6 +326,10 @@ func preparar(regras: Regras, qual: String) -> void:
 		minhas.erase(suas[roteiro.no_monte])
 		regras.monte.append(suas[roteiro.no_monte])
 	regras.vez = roteiro.get("comeca", 0)
+	regras.quedas = roteiro.get("quedas", []).duplicate()
+	for lista in [regras.times, regras.vida, regras.vida_maxima, regras.escudo, regras.energia]:
+		if not lista.is_empty():
+			lista.resize(regras.maos.size())  # os bots que chegaram além dos do roteiro
 	for barra in ["vida", "escudo", "energia"]:
 		if roteiro.has(barra):
 			regras.set(barra, roteiro[barra].duplicate())
@@ -375,8 +409,8 @@ func _arrumar(largura: float, do_texto: float) -> void:
 
 
 ## Marca as paradas da cena que vai começar. "chegada" é quando a carta chega à mesa, e "resultado",
-## quando o dado para. Devolve [segundos, número da parada, dados para o texto], em ordem.
-func marcar(eventos: Array, chegada: float, resultado: float) -> Array:
+## quando o dado para. "premio" e "chegadas" são da Sobrevivência: os dados de quando um bot cai e quem entra na partida. Devolve [segundos, número da parada, dados para o texto], em ordem.
+func marcar(eventos: Array, chegada: float, resultado: float, premio := 0.0, chegadas := 0.0) -> Array:
 	var marcadas := []
 	var lista: Array = roteiro.paradas
 	var todos := eventos.duplicate()
@@ -390,6 +424,10 @@ func marcar(eventos: Array, chegada: float, resultado: float) -> Array:
 			var quando := chegada + Ritmo.ENTRAR + 0.3
 			if evento[0] == "vez":
 				quando = Ritmo.ROLAR_VEZ + 0.15
+			elif evento[0] in ["premio_vida", "premio_escudo"]:
+				quando = premio + Ritmo.BARRA + (0.1 if evento[0] == "premio_vida" else 0.9)  # um de cada vez
+			elif evento[0] in ["REVIVE", "ONDA"]:
+				quando = chegadas + Ritmo.ENTRAR + 0.6
 			elif evento[0] == "+7":
 				pass  # vem antes do dado da mesma carta
 			elif parada[3] == "meio":

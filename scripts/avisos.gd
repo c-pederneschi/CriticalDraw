@@ -10,6 +10,8 @@ const Numeros := preload("res://scripts/numeros.gd")
 const Ritmo := preload("res://scripts/ritmo.gd")
 const CORES_DO_DADO := {"dano": 0, "energia": 1, "cheia": 1, "vida": 2, "escudo": 3}
 const AVISOS_DA_VEZ := {"encheu": "SUCESSO_ENERGIA", "esvaziou": "FALHA_VEZ", "sem_roxa": "PERDEU_ROXA"}  # o 20 e o 1 do dado da vez
+const PREMIOS := {"premio_vida": 2, "premio_escudo": 3}  # os dados de quando um bot cai, e a cor de cada um
+const CHEGADAS := ["REVIVE", "CHAMOU", "ONDA"]  # alguém entrou na partida: aparece por último
 const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # os mesmos das barras
 
 var tela: Tela
@@ -49,6 +51,10 @@ func mostrar_eventos() -> void:
 	if eventos.any(func(e): return e[0] != "vez"):
 		var lido := espera_dos_dados() + Ritmo.LER_DADO if espera_dos_dados() > 0 else chegada + Ritmo.ENTRAR + Ritmo.LER
 		cena = maxf(cena, lido + Ritmo.SAIR)
+	if espera_do_premio() > 0:
+		cena = maxf(cena, espera_do_premio() + Ritmo.LER_DADO + Ritmo.SAIR)
+	if eventos.any(func(e): return e[0] in CHEGADAS):
+		cena = maxf(cena, espera_das_chegadas() + Ritmo.ENTRAR + Ritmo.LER + Ritmo.SAIR)
 	if eventos.any(eh_reacao):
 		cena = maxf(cena, reacao_em + Ritmo.REACAO)
 		dado_rolou = true  # a janela final também espera
@@ -63,6 +69,12 @@ func mostrar_eventos() -> void:
 			continue
 		if CORES_DO_DADO.has(nome):
 			_mostrar_dado(evento)
+			continue
+		if PREMIOS.has(nome):
+			_mostrar_premio(nome, evento[3])
+			continue
+		if nome in CHEGADAS:
+			_mostrar_chegada(nome, jogador, evento[2])
 			continue
 		if nome == "roxa":
 			_mostrar_dado_roxo(evento)
@@ -93,7 +105,7 @@ func mostrar_eventos() -> void:
 				detalhe = tela.frase("ESCUDO_QUEBROU", jogador)
 				cor = Desenho.CORES[3]
 			"KO":
-				detalhe = tela.frase("ELIMINADO", jogador)
+				detalhe = tela.frase("TOMBOU" if _pode_voltar(jogador) else "ELIMINADO", jogador)
 				cor = Desenho.CORES[0]
 				tela.efeitos.tremer(tela, espera_do_dado())
 			"BLOCK", "REVERSE" when resposta:
@@ -135,7 +147,16 @@ func _mostrar_reacao(evento: Array) -> void:
 
 
 func _sacudir(jogador: int, espera: float) -> void:
-	tela.efeitos.sacudir(tela.placa_voce if jogador == tela.HUMANO else tela.linha_adversarios.get_child(tela.nesta_linha().find(jogador)), espera)
+	var qual := tela.nesta_linha().find(jogador)
+	if jogador == tela.HUMANO:
+		tela.efeitos.sacudir(tela.placa_voce, espera)
+	elif qual >= 0:
+		tela.efeitos.sacudir(tela.linha_adversarios.get_child(qual), espera)
+
+
+## Uma pessoa caiu na Sobrevivência, e ainda há um amigo de pé para trazê-la de volta.
+func _pode_voltar(jogador: int) -> bool:
+	return tela.regras.tem_ondas() and tela.regras.times[jogador] == Regras.PESSOAS and not tela.regras.vivos_do_time(Regras.PESSOAS).is_empty()
 
 
 ## Segundos até o dado mostrar o resultado, ou 0 quando nenhum está rolando. O resultado só aparece depois.
@@ -158,6 +179,50 @@ func espera_da_roxa() -> float:
 ## Até o último dado parar.
 func espera_dos_dados() -> float:
 	return maxf(espera_do_dado(), espera_da_roxa())
+
+
+## Quando acabam os avisos da própria jogada: o dado, a carta que chegou e o que ela fez.
+func _fim_da_jogada() -> float:
+	if espera_dos_dados() > 0:
+		return espera_dos_dados() + Ritmo.LER_DADO + Ritmo.SAIR
+	var outros := eventos.any(func(e): return e[0] != "vez" and not PREMIOS.has(e[0]) and not e[0] in CHEGADAS and not eh_reacao(e))
+	return chegada + (Ritmo.ENTRAR + Ritmo.LER + Ritmo.SAIR if outros else 0.0)
+
+
+## Segundos até os dois dados do prêmio pararem, ou 0. Eles rolam juntos, depois do dado que derrubou o bot.
+func espera_do_premio() -> float:
+	if not eventos.any(func(e): return PREMIOS.has(e[0])):
+		return 0.0
+	return _fim_da_jogada() + Ritmo.ENTRAR + Ritmo.DADO
+
+
+## Segundos até aparecer o aviso de quem entrou na partida.
+func espera_das_chegadas() -> float:
+	return espera_do_premio() + Ritmo.LER_DADO + Ritmo.SAIR if espera_do_premio() > 0 else _fim_da_jogada()
+
+
+## Um bot caiu: o dado verde e o amarelo valem para todas as pessoas de pé.
+func _mostrar_premio(nome: String, d20: int) -> void:
+	var cor: Color = Desenho.CORES[PREMIOS[nome]]
+	var sozinho: bool = tela.regras.times.count(Regras.PESSOAS) - tela.regras.mesas.size() == 1 and not tela.sou_mesa()
+	var de_vida := nome == "premio_vida"
+	var texto := tela.frase("ROLOU_VIDA" if de_vida else "ROLOU_ESCUDO", tela.HUMANO, {"total": d20}) if sozinho else Idiomas.texto("PREMIO_VIDA" if de_vida else "PREMIO_ESCUDO", {"total": d20})
+	dado_rolou = true
+	tela.efeitos.avisar("+" + str(d20), texto, cor, d20, _fim_da_jogada(), cor, false, 1)
+	for jogador in tela.regras.vivos_do_time(Regras.PESSOAS):
+		tela.efeitos.contar("+" + str(d20), cor, 0 if de_vida else 3, tela.lugar_do_saldo(jogador), espera_do_premio() + (0.0 if de_vida else 0.7))
+
+
+## Um amigo voltou, um bot chamou outro ou começou uma onda.
+func _mostrar_chegada(nome: String, jogador: int, total: int) -> void:
+	var espera := espera_das_chegadas()
+	match nome:
+		"REVIVE":
+			tela.efeitos.avisar(_palavra(nome), tela.frase("REVIVEU", jogador), Desenho.CORES[2], 0, espera, Desenho.CORES[2], true, 2)
+		"CHAMOU":
+			tela.efeitos.avisar(_palavra(nome), tela.frase("CHAMOU", jogador), Desenho.CORES[0], 0, espera, Desenho.CORES[0], true, 2)
+		"ONDA":
+			tela.efeitos.avisar(_palavra(nome) + " " + str(total), Idiomas.texto("ONDA_PRIMEIRA" if total == 1 else "ONDA_NOVA"), Desenho.LATAO, 0, espera, Desenho.LATAO, true, 2)
 
 
 func _mostrar_dado_roxo(evento: Array) -> void:

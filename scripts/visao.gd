@@ -9,8 +9,8 @@ const COMPUTADOR := ["Bia", "Caio", "Duda", "Téo", "Ivo", "Lia", "Noé", "Zeca"
 const CHANCE_DE_JOGADOR := 0.35  # de um computador usar o nome de uma pessoa, se houver algum
 # O que é copiado das regras sem mudar. Um campo novo e simples das regras entra em uma destas listas.
 # O que todos podem ver também precisa de uma linha em tirar(); com cartas dentro, em salvar() e restaurar().
-const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "vida_maxima", "escudo", "energia", "times", "onda"]
-const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez", "jogadas", "quedas", "baralhos"]
+const PARA_TODOS := ["modo", "ajudar_outros", "alvo_livre", "ajuste_custo", "cor_ativa", "vez", "mesas", "robos", "sentido", "falta_rolar", "acumulado", "vencedor", "vida", "vida_maxima", "escudo", "energia", "times", "onda", "derrotados", "jogadas", "quedas"]
+const SO_DO_JUIZ := ["castigo", "ultimo_ferido", "dado_da_vez", "baralhos"]
 
 
 ## "relatos" são frases em chaves, para cada um ler no seu idioma. "eventos" são os avisos grandes.
@@ -53,6 +53,9 @@ static func tirar(regras: Regras, eu: int, pessoas: Array, relatos: Array, event
 		"energia": virar.call(regras.energia),
 		"times": virar.call(regras.times),
 		"onda": regras.onda,
+		"derrotados": regras.derrotados,
+		"jogadas": regras.jogadas,
+		"quedas": regras.quedas,
 		"pendente": pendente,
 		"combo": not regras.combo.is_empty(),  # qual é a segunda carta, ninguém vê antes da hora
 		"relatos": guardar_lances(relatos).map(func(r):
@@ -141,6 +144,16 @@ static func sortear_robos(pessoas: Array, apelidos: Array, conhecidos: Array) ->
 		usados.append(nome.to_lower())
 		robos[lugar] = nome
 	return robos
+
+
+## O nome de um computador que chega no meio da partida, diferente dos que já estão nela.
+static func sortear_robo(robos: Array, conhecidos: Array) -> String:
+	var usados := robos.map(func(n): return n.to_lower())
+	var livres := func(lista: Array) -> Array:
+		return lista.filter(func(n): return n != "" and not usados.has(n.to_lower()))
+	var gente: Array = livres.call(conhecidos) if randf() < CHANCE_DE_JOGADOR else []
+	var outros: Array = livres.call(COMPUTADOR)
+	return (gente if not gente.is_empty() else (outros if not outros.is_empty() else COMPUTADOR)).pick_random()
 
 
 ## Nomes na ordem de quem está no lugar "eu". Sem apelido, a pessoa é "Jogador 1".

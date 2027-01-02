@@ -21,6 +21,13 @@ static func chegam(regras: Regras) -> Array:
 	return vidas
 
 
+## Quantas jogadas faltam para o próximo bot chegar, ou -1 se ninguém está a caminho.
+static func falta(regras: Regras) -> int:
+	if regras.quedas.is_empty():
+		return -1
+	return Numeros.ONDA_ESPERA + 1 - (regras.jogadas - regras.quedas[0])
+
+
 static func vida_do_bot(onda: int) -> int:
 	return mini(Numeros.ONDA_VIDA_MAIOR, Numeros.ONDA_VIDA + Numeros.ONDA_VIDA_CRESCE * (onda - 1))
 

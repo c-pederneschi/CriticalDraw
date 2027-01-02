@@ -12,6 +12,7 @@ signal contou(chave: String, jogador: int, dados: Dictionary)
 ## No Critical também há BREAK (escudo quebrado), KO (jogador eliminado), SKIP (perdeu a vez pela Falha da azul)
 ## e COMBO (a segunda carta entrou). O dado da vez usa "encheu", "esvaziou" e "sem_roxa".
 ## Na Arena, "+7" é quem ficou sem cartas e recebeu uma mão nova.
+## Na Sobrevivência, "REVIVE" é quem voltou, "CHAMOU" é o bot que chamou outro, e "ONDA" diz em "total" qual começou.
 ## Em BLOCK e REVERSE, total 1 quer dizer que a carta foi usada como resposta.
 signal destaque(nome: String, jogador: int, total: int)
 ## O D20 rolou. "tipo" é "dano", "vida", "escudo" ou "energia"; "jogador" é quem recebe.
@@ -19,6 +20,8 @@ signal destaque(nome: String, jogador: int, total: int)
 ## e "cheia" é uma azul que não dá nada, porque a pessoa ainda tem energia roxa.
 ## "premio_vida" e "premio_escudo" são os dados de quando um bot cai na Sobrevivência; valem para todas as pessoas.
 signal rolou(dado: int, bonus: int, tipo: String, jogador: int)
+## Um bot novo sentou neste lugar, que pode ser novo ou de um que já saiu. A tela dá o nome dele.
+signal sentou(lugar: int)
 
 const Carta := preload("res://scripts/carta.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
@@ -28,7 +31,7 @@ const CARTAS_INICIAIS := 7
 const CLASSICO := "classico"
 const CRITICAL := "critical"  # tem vida, escudo, energia e efeitos especiais
 const ARENA := "arena"  # o Critical em que só vence quem eliminar todos
-const SOBREVIVENCIA := "sobrevivencia"  # a Arena com pessoas juntas contra ondas de bots; ainda não está no menu
+const SOBREVIVENCIA := "sobrevivencia"  # a Arena com pessoas juntas contra ondas de bots
 const PESSOAS := 0  # os times da Sobrevivência
 const BOTS := 1
 
@@ -43,7 +46,7 @@ var sentido := 1
 var comprada: Carta = null  # carta recém-comprada que ainda pode ser jogada
 var acumulado := 0  # cartas a comprar por causa de +2 seguidos
 var vencedor := -1
-var mesas := []  # no multijogador, os lugares dos aparelhos que só mostram o jogo: sem cartas e sem vez
+var mesas := []  # no multijogador, os lugares sem cartas e sem vez: aparelhos que só mostram o jogo e, na Sobrevivência, lugares vazios
 var robos := []  # por lugar, o nome que o computador usa ali, sem o [BOT]
 var sorteio := RandomNumberGenerator.new()
 var rolar_sozinho := true  # a tela desliga, para mostrar o dado antes da jogada
@@ -65,6 +68,7 @@ var ultimo_ferido := -1  # quem levou dano por último: os adversários do compu
 var times: Array = []  # por lugar: PESSOAS ou BOTS. Vazio: cada um por si
 var jogadas := 0  # quantas vezes a vez já passou
 var onda := 0
+var derrotados := 0  # bots que já caíram
 var quedas: Array = []  # em que jogada caiu cada bot que ainda não teve substituto
 var baralhos := 1  # com muita gente viva, entra outro baralho
 ## Efeito esperando resposta: alvo, primeiro (alvo original), carta, respondendo e devolvido.
@@ -126,7 +130,8 @@ func iniciar(quantos: int, semente := -1) -> void:
 	times = []
 	jogadas = 0
 	onda = 0
-	quedas.clear()
+	derrotados = 0
+	quedas = []
 	falta_rolar = false
 	if tem_vida():
 		for jogador in quantos:
@@ -168,7 +173,16 @@ func quem_joga_compra() -> bool:
 
 ## Pessoas juntas contra bots que vão chegando.
 func tem_ondas() -> bool:
-	return modo == SOBREVIVENCIA
+	return modo_tem_ondas(modo)
+
+
+static func modo_tem_ondas(qual: String) -> bool:
+	return qual == SOBREVIVENCIA
+
+
+## Quantas pessoas cabem em uma sala deste modo, sem contar as mesas.
+static func maximo_de_pessoas(qual: String) -> int:
+	return 4 if modo_tem_ondas(qual) else 8
 
 
 # --- A mesa e as jogadas ---
@@ -743,6 +757,7 @@ func _causar_dano(jogador: int, dano: int, direto := false) -> void:
 	maos[jogador] = []
 	if tem_ondas():
 		if times[jogador] == BOTS:
+			derrotados += 1
 			quedas.append(jogadas)
 			_premiar_pessoas()
 		if vivos_do_time(PESSOAS).is_empty():
@@ -807,12 +822,14 @@ func _reviver_amigo(jogador: int) -> void:
 	var amigo: int = mortos[sorteio.randi_range(0, mortos.size() - 1)]
 	_entrar(amigo, vida_maxima[amigo] / 2)
 	_contar("REVIVEU", amigo)
+	destaque.emit("REVIVE", amigo, 0)
 
 
 ## O bot que zerou a mão chama outro na hora, com a vida dos que chegaram na última onda.
 func _chamar_bot(jogador: int) -> void:
 	if tem_ondas() and times[jogador] == BOTS:
 		_contar("CHAMOU", jogador)
+		destaque.emit("CHAMOU", jogador, 0)
 		_chegar_bot(Ondas.vida_do_bot(onda))
 
 
@@ -836,6 +853,7 @@ func _ver_onda() -> void:
 	quedas = quedas.slice(chegam.size())  # cada um que chega substitui o que caiu há mais tempo
 	for com_vida in chegam:
 		_chegar_bot(com_vida)
+	destaque.emit("ONDA", -1, onda)
 
 
 ## O lugar de um bot que já saiu ou um novo, no fim.
@@ -855,6 +873,7 @@ func _chegar_bot(com_vida: int) -> void:
 			barra.append(0)
 	vida_maxima[lugar] = com_vida
 	_entrar(lugar, com_vida)
+	sentou.emit(lugar)
 	_contar("CHEGOU", lugar, {"onda": onda})
 
 

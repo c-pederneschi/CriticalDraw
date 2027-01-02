@@ -28,6 +28,7 @@ func criar() -> void:
 	_criar_ajuda_critical()
 	_criar_ajuda_combo()
 	_criar_ajuda_arena()
+	_criar_ajuda_sobrevivencia()
 
 
 func _criar_ajuda() -> void:
@@ -88,7 +89,7 @@ func _criar_ajuda_combo() -> void:
 
 ## A quarta página: o que muda na Arena.
 func _criar_ajuda_arena() -> void:
-	var lados := _criar_painel("ajuda_arena", "MENU_AJUDA_ARENA", Regras.ARENA)
+	var lados := _criar_painel("ajuda_arena", "MENU_AJUDA_ARENA", Regras.ARENA, "MENU_AJUDA_SOBREVIVENCIA", "ajuda_sobrevivencia")
 	var esquerda := PecasMenu.criar_lado(lados, "MENU_ARENA_VENCER", 14)
 	for frase in ["ELIMINAR", "EFEITOS", "MAO", "ULTIMA"]:
 		esquerda.add_child(PecasMenu.criar_frase("MENU_ARENA_" + frase, 480))
@@ -96,6 +97,17 @@ func _criar_ajuda_arena() -> void:
 	_explicar(direita, Carta.new(1, Carta.Tipo.MAIS_DOIS), "MENU_ARENA_MAIS_DOIS")
 	_explicar(direita, Carta.new(4, Carta.Tipo.MAIS_QUATRO), "MENU_ARENA_MAIS_QUATRO")
 	direita.add_child(PecasMenu.criar_frase("MENU_ARENA_PROXIMO", 480))
+
+
+## A quinta página: pessoas juntas contra as ondas.
+func _criar_ajuda_sobrevivencia() -> void:
+	var lados := _criar_painel("ajuda_sobrevivencia", "MENU_AJUDA_SOBREVIVENCIA", Regras.SOBREVIVENCIA)
+	var esquerda := PecasMenu.criar_lado(lados, "MENU_TIME", 14)
+	for frase in ["JUNTOS", "AMIGOS", "REVIVER", "FIM"]:
+		esquerda.add_child(PecasMenu.criar_frase("MENU_TIME_" + frase, 480))
+	var direita := PecasMenu.criar_lado(lados, "MENU_AS_ONDAS", 14)
+	for frase in ["COMECO", "NOVOS", "CHAMA", "PREMIO"]:
+		direita.add_child(PecasMenu.criar_frase("MENU_AS_ONDAS_" + frase, 480))
 
 
 ## A lista de tutoriais: uma aba para cada modo.
@@ -108,9 +120,10 @@ func _criar_tutoriais() -> void:
 	var titulo := Pecas.criar_texto("MENU_TUTORIAIS", 44)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	alto.add_child(titulo)
-	for qual in [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA]:
-		abas[qual] = [PecasMenu.criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), PecasMenu.BOTAO_PEQUENO)]
-	PecasMenu.criar_botao(alto, "VOLTAR", menu.voltar, PecasMenu.BOTAO_PEQUENO)
+	for qual in [Regras.CLASSICO, Regras.CRITICAL, Regras.ARENA, Regras.SOBREVIVENCIA]:
+		abas[qual] = [PecasMenu.criar_botao(alto, "MENU_" + qual.to_upper(), _mostrar_aba.bind(qual), Vector2(210 if qual == Regras.SOBREVIVENCIA else 150, 70))]
+		abas[qual][0].add_theme_font_size_override("font_size", 24)
+	PecasMenu.criar_botao(alto, "VOLTAR", menu.voltar, Vector2(150, 70))
 	for qual in abas:
 		var lista := GridContainer.new()
 		lista.columns = 2
@@ -188,7 +201,7 @@ func _criar_painel(nome: String, texto: String, qual: String, seguinte := "", te
 	alto.add_child(titulo)
 	alto.add_theme_constant_override("separation", 16)
 	if seguinte != "":
-		PecasMenu.criar_botao(alto, seguinte, menu.mostrar.bind(tela_seguinte), Vector2(312 if seguinte == "MENU_AJUDA_COMBO" else 210, 70), true)
+		PecasMenu.criar_botao(alto, seguinte, menu.mostrar.bind(tela_seguinte), Vector2(210 if seguinte in ["MENU_AJUDA_CRITICAL", "MENU_AJUDA_ARENA"] else 312, 70), true)
 	PecasMenu.criar_botao(alto, "MENU_TUTORIAIS", abrir_tutoriais.bind(qual), Vector2(230, 70), true)
 	menu.telas[nome].set_meta("primeiro", PecasMenu.criar_botao(alto, "VOLTAR", menu.voltar, Vector2(190 if seguinte == "" else 170, 70)))
 	var lados := HBoxContainer.new()

@@ -51,6 +51,7 @@ func _ready() -> void:
 	await _testar_mana_roxa()
 	await _testar_janela_depois_da_reacao()
 	await _testar_combo()
+	await _testar_ondas()
 	await _testar_partida_inteira()
 	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
@@ -678,6 +679,95 @@ func _testar_nomes() -> void:
 	_conferir(de_gente > 100 and de_gente < 300, "alguns computadores usam o nome de uma pessoa: %d" % de_gente)
 	var nomes: Array = Visao.nomes([1, 0, 0], 0, [], [], ["Rui", "Ana", "Pixel"])
 	_conferir(nomes.slice(1) == ["[BOT] Ana", "[BOT] Pixel"], "e sempre com [BOT] na frente: %s" % [nomes])
+
+
+## Sobrevivência: quadros, placar, prêmio, chegadas e fim.
+func _testar_ondas() -> void:
+	tela.pausa = 30.0
+	tela.nova_partida(0, "sobrevivencia")
+	await _quadros()
+	var regras = tela.regras
+	_conferir(tela.linha_adversarios.get_child_count() == 1 and regras.nomes[1].begins_with("[BOT] "), "a partida começa com um bot, com nome")
+	_conferir(tela.placar.visible and tela.placar.text.contains("1"), "o placar mostra a onda")
+	tela.partida += 1  # a partida sorteada não continua
+	# Você derruba o bot: os dois dados rolam depois do KO, e as suas barras esperam por eles.
+	regras.falta_rolar = false
+	regras.maos = [[_num(0, 7), _num(0, 1), _num(1, 2)], [_num(3, 1), _num(3, 2)]]  # sem Block nem Reverse
+	regras.descarte = [_num(0, 5)]
+	regras.cor_ativa = 0
+	regras.vez = 0
+	regras.vida = [10, 5]
+	regras.energia = [40, 10]
+	regras.dado_fixo = 10
+	tela.avisos.eventos = []
+	tela.atualizar()
+	var nome_antes: String = regras.nomes[1]
+	regras.jogar(regras.maos[0][0], -1, 1)
+	_conferir(regras.derrotados == 1 and regras.vida[0] == 20 and regras.escudo[0] == 10, "o prêmio dá vida e escudo")
+	tela.atualizar()
+	_conferir(tela.avisos.espera_do_premio() > tela.avisos.espera_dos_dados() + 1.0, "os dados do prêmio vêm depois do KO")
+	_conferir(tela.nesta_linha() == [1], "o quadro de quem caiu fica até o KO")
+	_conferir(tela.historico_mostrado < tela.historico.size(), "o histórico não conta o prêmio antes dos dados")
+	tela.avisos.mostrar_eventos()
+	_conferir(tela.avisos.cena > tela.avisos.espera_do_premio(), "a próxima jogada espera o prêmio")
+	await get_tree().process_frame
+	var faixas: Array = tela.efeitos.avisos.filter(func(a): return is_instance_valid(a) and a.dado > 0)
+	_conferir(faixas.size() == 3, "três dados: o ataque, a vida e o escudo (%d)" % faixas.size())
+	tela.avisos.eventos = []
+	tela.atualizar()
+	await _quadros()
+	_conferir(tela.nesta_linha().is_empty() and tela.placar.text.contains("10"), "depois o bot sai da mesa, e o placar conta as jogadas: " + tela.placar.text)
+	regras.quedas = [-20]
+	regras._ver_onda()
+	_conferir(tela.nesta_linha() == [1] and regras.nomes[1].begins_with("[BOT] ") and regras.nomes[1] != nome_antes, "outro bot chega no lugar, com outro nome")
+	_conferir(tela.avisos.eventos.any(func(e): return e[0] == "ONDA"), "a onda nova tem aviso")
+	tela.atualizar()
+	tela.avisos.mostrar_eventos()
+	tela.efeitos.limpar()
+	# Muitos bots, com nomes largos: nada cobre nada, e todos podem ser alvo.
+	for total in [8, 9, 12, 16]:
+		while regras.maos.size() <= total:
+			regras._chegar_bot(15)
+		regras.nomes = range(total + 1).map(func(_i): return "WWWWWWWWWWWW")
+		tela.avisos.eventos = []
+		for codigo in tela.Idiomas.lista:
+			TranslationServer.set_locale(codigo)
+			tela.atualizar()
+			await _quadros()
+			var quadros: Array = tela.linha_adversarios.get_children().filter(func(q): return not q.is_queued_for_deletion())
+			_conferir(quadros.size() == total and quadros.all(func(q): return Rect2(0, 0, 1280, 152).encloses(q.get_global_rect()) and not q.get_global_rect().intersects(tela.botao_menu.get_global_rect())), "%d quadros cabem em %s: %s" % [total, codigo, quadros[-1].get_global_rect()])
+			for i in quadros.size():
+				_conferir(quadros.slice(i + 1).all(func(q): return not q.get_global_rect().intersects(quadros[i].get_global_rect())), "%d quadros: um não cobre o outro" % total)
+				_conferir(quadros[i].get_global_rect().has_point(tela._assento(i + 1)), "%d quadros: os avisos apontam para o certo" % total)
+			for no in [tela.info, tela.emblema, tela.contagem]:
+				_conferir(not tela.placar.get_global_rect().intersects(no.get_global_rect()), "o placar não cobre nada em %s" % codigo)
+			_conferir(tela.placar.get_global_rect().end.x <= 1280 and quadros.all(func(q): return not q.get_global_rect().intersects(tela.placar.get_global_rect())), "o placar cabe em %s: %s" % [codigo, tela.placar.get_global_rect()])
+			regras.energia[0] = 40
+			regras.falta_rolar = false
+			regras.vez = 0
+			tela.livre_em = 0
+			tela.janelas.oferecer_efeito(regras.maos[0][0], -1)
+			await _conferir_janela("%d alvos em %s" % [total, codigo])
+			tela.voltar()
+	TranslationServer.set_locale("pt")
+	# O fim: ninguém vence, e a janela diz até onde deu.
+	regras.onda = 4
+	regras.derrotados = 9
+	regras.vida[0] = 0
+	regras.vencedor = 1
+	tela.janelas.abrir_fim()
+	await _quadros()
+	var textos: Array = tela.camada.find_children("*", "Label", true, false).map(func(l): return l.text)
+	_conferir(textos.any(func(t): return t.contains("onda 4")) and textos.any(func(t): return t.contains("9 bots")), "o fim mostra a onda e os bots: %s" % [textos])
+	tela.janelas.fechar_camada()
+	tela.automatico = true
+	tela.pausa = 0.03
+	tela.nova_partida(0, "sobrevivencia")
+	tela.regras.vida[0] = 15
+	while tela.camada == null:
+		await get_tree().process_frame
+	_conferir(tela.regras.vencedor > 0 and not tela.regras.vivo(0), "uma partida inteira termina quando você cai")
+	tela.automatico = false
 
 
 func _testar_partida_inteira() -> void:

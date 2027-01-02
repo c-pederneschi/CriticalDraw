@@ -55,6 +55,9 @@ func _ready() -> void:
 func preparar() -> void:
 	tela.adversarios = rede.pessoas.size() - 1  # as mesas também ocupam lugares
 	tela.regras.mesas = rede.mesas()
+	if tela.regras.tem_ondas() and range(rede.pessoas.size()).any(func(i): return rede.pessoa(i) and not tela.regras.mesas.has(i)):
+		# Os bots são os inimigos: um lugar vazio não joga. Só com mesas, sem ninguém jogando, o computador faz o time.
+		tela.regras.mesas += range(rede.pessoas.size()).filter(func(i): return not rede.pessoa(i))
 	presentes = _ver_presentes()
 	tela.regras.contou.connect(func(chave, jogador, dados): lances.append([chave, jogador, dados]))
 	tela.regras.destaque.connect(func(nome, jogador, total): noticias.append(tela.avisos.anotar(nome, jogador, total)))
@@ -172,6 +175,7 @@ func _restaurar_partida(guardado: Dictionary) -> void:
 	tela.preparar_partida.callv(sala)
 	tela.partida = guardado.partida
 	Visao.restaurar(guardado.estado, tela.regras)
+	contar_lugares()
 	tela.dar_nomes()
 	lances = Visao.abrir_lances(guardado.lances, {})
 	lances_antes = guardado.total_de_lances - lances.size()
@@ -182,8 +186,14 @@ func _restaurar_partida(guardado: Dictionary) -> void:
 	tela.seguir()
 
 
+## Os bots das ondas sentam depois dos lugares da sala.
+func contar_lugares() -> void:
+	presentes = _ver_presentes()
+
+
 func _ver_presentes() -> Array:
-	return range(rede.pessoas.size()).map(func(lugar): return 0 if not rede.pessoa(lugar) else (1 if rede.falta(lugar) < 0 else 2))
+	var total := maxi(rede.pessoas.size(), tela.regras.maos.size() if tela.regras != null else 0)
+	return range(total).map(func(lugar): return 0 if not rede.pessoa(lugar) else (1 if rede.falta(lugar) < 0 else 2))
 
 
 func _sala_mudou() -> void:
@@ -199,7 +209,8 @@ func _sala_mudou() -> void:
 		tela.abrir_menu(true)
 		tela.camada.paginas_sala.mostrar_sala(rede)
 		return
-	if not rede.comecou or rede.pessoas.size() != tela.regras.maos.size():
+	var bots_a_mais := tela.regras.tem_ondas() and rede.pessoas.size() < tela.regras.maos.size()
+	if not rede.comecou or (rede.pessoas.size() != tela.regras.maos.size() and not bots_a_mais):
 		return
 	var antes := presentes
 	presentes = _ver_presentes()
@@ -318,7 +329,12 @@ func _receber_visao(visao: Dictionary) -> void:
 	tela.adversarios = visao.quantas.size() - 1
 	tela.modo = visao.modo
 	esperando = false
+	var lugares := tela.regras.maos.size()
 	Visao.aplicar(visao, tela.regras, cartas_vistas, rede.apelidos())
+	if tela.regras.maos.size() != lugares:
+		contar_lugares()
+		if lugares > 0:
+			tela.mudar_lugares(lugares, tela.regras.maos.size(), rede.lugar)
 	if visao.inicio > recebidos and not visao.completa:
 		rede.pedir("historico", [recebidos])  # faltou um pedaço: a resposta traz tudo
 	else:

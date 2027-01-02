@@ -80,7 +80,8 @@ Um texto flutuante aparece no meio da tela e some sozinho.
 - [x] Modo Arena, sozinho e online, com ajuda e 3 tutoriais.
 - [x] Decidir reviver, dados a cada inimigo morto, Falha na cura e recorde da Sobrevivência.
 - [ ] Decidir o que falta da Sobrevivência, como o ritmo das ondas: seção 7 de `Documentação Game.md`.
-- [ ] Programar a Sobrevivência. É a próxima.
+- [x] Modo Sobrevivência, sozinho e online, com ajuda e 2 tutoriais.
+- [ ] Guardar o recorde da Sobrevivência, quando as contas forem ligadas.
 
 ### Multijogador
 

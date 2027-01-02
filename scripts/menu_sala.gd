@@ -13,8 +13,7 @@ const Opcoes := preload("res://scripts/opcoes.gd")
 const Pecas := preload("res://scripts/pecas.gd")
 const PecasMenu := preload("res://scripts/pecas_menu.gd")
 const Regua := preload("res://scripts/regua.gd")
-const MODOS := [Regras.CRITICAL, Regras.ARENA, Regras.CLASSICO]
-const MAXIMO_SALA := 8  # o mesmo do servidor
+const MODOS := [Regras.CRITICAL, Regras.ARENA, Regras.SOBREVIVENCIA, Regras.CLASSICO]
 const MAXIMO_MESAS := 4
 const SALA_PADRAO := {"modo": Regras.CRITICAL, "alvo_livre": true, "ajudar_outros": true, "ajuste_custo": 0}  # com 4 lugares
 
@@ -334,6 +333,8 @@ func mostrar_sala(rede: Node) -> void:
 		codigo_convite.text = rede.codigo
 		link_sala = rede.link()
 		qr.texto = link_sala
+	ajustes = SALA_PADRAO.merged(rede.ajustes, true)
+	ajustes.ajuste_custo = int(ajustes.ajuste_custo)  # pela rede, chega com vírgula
 	for cartao in lugares_sala.get_children():
 		lugares_sala.remove_child(cartao)
 		cartao.queue_free()
@@ -347,7 +348,7 @@ func mostrar_sala(rede: Node) -> void:
 	for lugar in rede.pessoas.size():
 		var numero := -1 if mesas.has(lugar) else Visao.numero(lugar, mesas)
 		if not rede.pessoa(lugar):
-			_criar_lugar("MENU_SALA_VAZIO", "MENU_SALA_COMPUTADOR", Desenho.ESTANHO, false, true, numero, altura)
+			_criar_lugar("MENU_SALA_VAZIO", "MENU_SALA_LIVRE" if Regras.modo_tem_ondas(ajustes.modo) else "MENU_SALA_COMPUTADOR", Desenho.ESTANHO, false, true, numero, altura)
 			continue
 		var nome := Visao.apelido_da_mesa(apelidos[lugar]) if mesas.has(lugar) else Visao.apelido(apelidos[lugar], numero)
 		if lugar == rede.lugar:
@@ -360,8 +361,6 @@ func mostrar_sala(rede: Node) -> void:
 		if mesas.has(lugar):
 			estado[0] = "%s · %s" % [Idiomas.texto("MESA"), Idiomas.texto(estado[0])]
 		_criar_lugar(nome, estado[0], estado[1], lugar == rede.lugar, false, numero, altura)
-	ajustes = SALA_PADRAO.merged(rede.ajustes, true)
-	ajustes.ajuste_custo = int(ajustes.ajuste_custo)  # pela rede, chega com vírgula
 	total_sala = rede.vagas()
 	gente_sala = rede.pessoas.filter(func(p): return p != null and not p.get("mesa", false)).size()
 	sou_mesa = mesas.has(rede.lugar)
@@ -413,10 +412,11 @@ func _criar_ajustes() -> void:
 	var coluna := menu.criar_coluna("ajustes", 16)
 	coluna.add_child(Pecas.criar_texto("MENU_SALA_AJUSTES", 44))
 	var modos := HBoxContainer.new()
-	modos.add_theme_constant_override("separation", 16)
+	modos.add_theme_constant_override("separation", 12)
 	coluna.add_child(modos)
 	for qual in MODOS:
-		botoes_modo_sala[qual] = PecasMenu.criar_botao(modos, "MENU_" + qual.to_upper(), _mudar_ajuste.bind("modo", qual), Vector2(200, 70))
+		botoes_modo_sala[qual] = PecasMenu.criar_botao(modos, "MENU_" + qual.to_upper(), _mudar_ajuste.bind("modo", qual), Vector2(190 if qual == Regras.SOBREVIVENCIA else 136, 70))
+		botoes_modo_sala[qual].add_theme_font_size_override("font_size", 22)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 16)
 	coluna.add_child(linha)
@@ -442,6 +442,7 @@ func _mudar_ajuste(qual: String, valor: Variant) -> void:
 	if ajustes[qual] == valor:
 		return
 	ajustes[qual] = valor
+	total_sala = mini(total_sala, Regras.maximo_de_pessoas(ajustes.modo))
 	_mandar_ajustes()
 
 
@@ -451,7 +452,7 @@ func _virar_ajuste(qual: String) -> void:
 
 ## Não dá para ter menos lugares do que pessoas na sala.
 func _mudar_total(quanto: int) -> void:
-	total_sala = clampi(total_sala + quanto, maxi(2, gente_sala), MAXIMO_SALA)
+	total_sala = clampi(total_sala + quanto, maxi(2, gente_sala), Regras.maximo_de_pessoas(ajustes.modo))
 	_mandar_ajustes()
 
 
@@ -463,7 +464,7 @@ func _mandar_ajustes() -> void:
 ## Escreve as configurações nas duas telas: o resumo, que todos veem, e os botões de quem criou.
 func _escrever_ajustes() -> void:
 	var critical := Regras.modo_tem_vida(ajustes.modo)
-	var jogadores := Idiomas.texto("MENU_SALA_JOGADORES", {"total": total_sala})
+	var jogadores := Idiomas.texto("MENU_SALA_PESSOAS" if Regras.modo_tem_ondas(ajustes.modo) else "MENU_SALA_JOGADORES", {"total": total_sala})
 	var linhas := [Idiomas.texto("MENU_MODO_" + ajustes.modo.to_upper()) + " · " + jogadores]
 	for qual in menu.ESCOLHAS:
 		var texto: String = menu.ESCOLHAS[qual] + ("_LIGADO" if ajustes[qual] else "_DESLIGADO")
@@ -477,10 +478,11 @@ func _escrever_ajustes() -> void:
 	regua_custo_sala.mostrar(ajustes.ajuste_custo)
 	numero_sala.text = jogadores
 	menos_sala.disabled = total_sala <= maxi(2, gente_sala)
-	mais_sala.disabled = total_sala >= MAXIMO_SALA
+	mais_sala.disabled = total_sala >= Regras.maximo_de_pessoas(ajustes.modo)
 	opcoes_critical_sala.visible = critical
 	for qual in botoes_modo_sala:
 		PecasMenu.pintar_botao(botoes_modo_sala[qual], qual == ajustes.modo)
+		botoes_modo_sala[qual].disabled = gente_sala > Regras.maximo_de_pessoas(qual)  # ninguém sai da sala
 
 
 # --- Recados da conexão ---
