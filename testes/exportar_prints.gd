@@ -591,6 +591,12 @@ func _avisos() -> void:
 		regras.dado_fixo = 15)
 	_jogar(regras.maos[0][1])
 	await _foto("132-cristais-voando-do-dado", Ritmo.JOGAR + Ritmo.ENTRAR + Ritmo.DADO + 0.4)
+	await _pronta(3, "critical", [], func():
+		regras.cor_ativa = 1
+		regras.energia[0] = 37
+		regras.dado_fixo = 1)
+	_jogar(regras.maos[0][1])
+	await _foto("133-cristais-estourando-na-falha", Ritmo.JOGAR + Ritmo.ENTRAR + Ritmo.DADO + Ritmo.VIRADA + 0.65)
 	await _dado(12)
 	await _foto("78-aviso-dado-rolando", DADO_RODANDO + tela.avisos.preparo)
 	await _foto("79-aviso-dado-dano", DADO_PAROU - DADO_RODANDO)

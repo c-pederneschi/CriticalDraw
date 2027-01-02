@@ -8,6 +8,7 @@ const Regras := preload("res://scripts/regras.gd")
 const Visao := preload("res://scripts/visao.gd")
 const Barras := preload("res://scripts/barras.gd")
 const Cristal := preload("res://scripts/efeitos.gd").Cristal
+const Estouro := preload("res://scripts/efeitos.gd").Estouro
 const Robo := preload("res://scripts/robo.gd")
 const Efeitos := preload("res://scripts/efeitos.gd")
 const Idiomas := preload("res://scripts/idiomas.gd")
@@ -18,47 +19,31 @@ var certos := 0
 var falhas := 0
 
 
+## Com "++ 0/2" e "++ 1/2" no fim do comando, as duas metades rodam ao mesmo tempo.
 func _ready() -> void:
+	var parte := 0
+	var partes := 1
+	for pedido in OS.get_cmdline_user_args():
+		if pedido.contains("/"):
+			parte = int(pedido.get_slice("/", 0))
+			partes = int(pedido.get_slice("/", 1))
 	tela = Main.instantiate()
 	add_child(tela)
 	var idioma := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt")
 	await _quadros()
-	await _testar_toques()
-	await _testar_coringa()
-	await _testar_teclado()
-	await _testar_compra_automatica()
-	await _testar_acumulo()
-	await _testar_menu_e_voltar()
-	await _testar_tela_cheia()
-	await _testar_avisos()
-	await _testar_leque()
-	await _testar_dedo()
-	await _mostrar_situacoes()
-	await _testar_idiomas_na_mesa()
-	await _testar_efeitos_critical()
-	await _testar_brilho()
-	await _testar_erros()
-	_testar_gasto()
-	_testar_cristais()
-	await _testar_voo()
-	await _testar_folha_nova()
-	await _testar_dado_da_vez()
-	await _testar_sucesso_e_falha()
-	await _testar_respostas_critical()
-	await _testar_aviso_da_resposta()
-	await _testar_fim_critical()
-	await _testar_idiomas_critical()
-	await _testar_barras()
-	await _testar_quadro_apagado()
-	_testar_nomes()
-	await _testar_historico()
-	await _testar_mana_roxa()
-	await _testar_janela_depois_da_reacao()
-	await _testar_combo()
-	await _testar_menos()
-	await _testar_ondas()
-	await _testar_partida_inteira()
+	var testes := [
+		_testar_toques, _testar_coringa, _testar_teclado, _testar_compra_automatica, _testar_acumulo,
+		_testar_menu_e_voltar, _testar_tela_cheia, _testar_avisos, _testar_leque, _testar_dedo,
+		_mostrar_situacoes, _testar_idiomas_na_mesa, _testar_efeitos_critical, _testar_brilho, _testar_erros,
+		_testar_gasto, _testar_cristais, _testar_voo, _testar_estouro, _testar_folha_nova,
+		_testar_dado_da_vez, _testar_sucesso_e_falha, _testar_respostas_critical, _testar_aviso_da_resposta, _testar_fim_critical,
+		_testar_idiomas_critical, _testar_barras, _testar_quadro_apagado, _testar_nomes, _testar_historico,
+		_testar_mana_roxa, _testar_janela_depois_da_reacao, _testar_combo, _testar_menos, _testar_ondas,
+		_testar_partida_inteira,
+	]
+	for teste in testes.slice(testes.size() * parte / partes, testes.size() * (parte + 1) / partes):
+		await teste.call()
 	TranslationServer.set_locale(idioma)
 	print("TELA: %d certos, %d falhas" % [certos, falhas])
 
@@ -1000,6 +985,47 @@ func _testar_voo() -> void:
 	tela.abrir_menu()
 
 
+## Na Falha, os cristais com mana estouram quando o dado para. Gastar ou levar dano não estoura nada.
+func _testar_estouro() -> void:
+	var estouros := func() -> Array: return tela.efeitos.get_children().filter(func(n): return n is Estouro)
+	for caso in [[23, 5, 0], [40, 8, 0], [52, 8, 3], [0, 0, 0]]:
+		var azul := _num(1, 7)
+		await _preparar_critical([azul, _num(0, 1), _num(2, 2)], 3)
+		tela.pausa = 30.0
+		tela.regras.cor_ativa = 1
+		tela.regras.energia[0] = caso[0]
+		tela.regras.dado_fixo = 1
+		tela.atualizar()
+		tela.regras.jogar(azul)
+		tela.atualizar()
+		var lista: Array = estouros.call()
+		_conferir(lista.size() == caso[1] and lista.filter(func(e): return e.cor == Desenho.ROXO).size() == caso[2], "com %d de mana, estouram %d cristais: %d" % [caso[0], caso[1], lista.size()])
+		_conferir(lista.all(func(e): return e.espera >= tela.avisos.espera_do_dado()), "eles esperam o dado parar")
+		if caso[0] == 23:
+			_conferir(is_equal_approx(tela.barras_voce.valores[1], 23 / 40.0), "a mana ainda está lá")
+			await _esperar(tela.avisos.espera_do_dado() + 1.6)
+			_conferir(tela.barras_voce.valores[1] == 0.0 and estouros.call().is_empty(), "depois, a barra fica vazia")
+	for caso in [[30, 6, 0], [52, 3, 3]]:  # o 1 do começo da vez; com roxa, só ela se perde
+		await _preparar_critical([_num(1, 7), _num(0, 1)], 3)
+		tela.regras.energia[0] = caso[0]
+		tela.atualizar()
+		tela.regras.falta_rolar = true
+		tela.regras.dado_da_vez = 1
+		tela.regras.rolar_vez()
+		tela.atualizar()
+		var lista: Array = estouros.call()
+		_conferir(lista.size() == caso[1] and lista.filter(func(e): return e.cor == Desenho.ROXO).size() == caso[2], "no dado da vez, com %d de mana, estouram %d: %d" % [caso[0], caso[1], lista.size()])
+	var ataque := _num(0, 7)
+	await _preparar_critical([ataque, _num(1, 1), _num(2, 2)], 3)
+	tela.regras.energia[0] = 40
+	tela.regras.dado_fixo = 1
+	tela.atualizar()
+	tela.regras.jogar(ataque, -1, 2)
+	tela.atualizar()
+	_conferir(estouros.call().is_empty(), "a Falha da vermelha não estoura a mana")
+	tela.abrir_menu()
+
+
 ## A mana aparece em 8 cristais de 5, e o último enche só até onde ela chega.
 func _testar_cristais() -> void:
 	_conferir(Barras.CRISTAIS == 8 and tela.Numeros.CUSTO == 4 * tela.Numeros.CRISTAL, "são 8 cristais, e um efeito gasta 4")
@@ -1017,8 +1043,8 @@ func _testar_gasto() -> void:
 	tela.add_child(barras)
 	for caso in [[[1.0, 0.5, 0.0, 0.0], [1.0, 0.5, 0.0, 0.0], 10, [0.25, 0.0], 0, 2], [[1.0, 1.0, 0.0, 0.3], [1.0, 0.8, 0.0, 0.0], 20, [0.8, 0.0], 3, 0]]:
 		var voos: Array = barras.mostrar(caso[1], caso[0], {"dado": 2.0, "gasto": caso[2], "voam": true})
-		_conferir(voos.filter(func(v): return v.sai).size() == caso[2] / 5 and voos.filter(func(v): return v.sai and v.roxo).size() == caso[4], "voa um cristal para cada 5 de mana: %s" % [voos])
-		_conferir(voos.filter(func(v): return not v.sai).size() == caso[5] and voos.all(func(v): return v.sai or v.espera >= 2.0), "cada cristal que se completa vem do dado: %s" % [voos])
+		_conferir(voos.filter(func(v): return v.faz == "sai").size() == caso[2] / 5 and voos.filter(func(v): return v.faz == "sai" and v.roxo).size() == caso[4], "voa um cristal para cada 5 de mana: %s" % [voos])
+		_conferir(voos.filter(func(v): return v.faz == "chega").size() == caso[5] and voos.all(func(v): return v.faz == "sai" or v.espera >= 2.0), "cada cristal que se completa vem do dado: %s" % [voos])
 		barras.movimento.custom_step(tela.Ritmo.BARRA)
 		_conferir(is_equal_approx(barras.valores[1], caso[3][0]) and is_equal_approx(barras.valores[3], caso[3][1]), "a mana gasta desce primeiro, e a roxa antes da azul: %s" % [barras.valores])
 		barras.movimento.custom_step(10.0)

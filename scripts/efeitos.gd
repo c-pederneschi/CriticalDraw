@@ -131,6 +131,58 @@ class Cristal extends Control:
 		draw_colored_polygon(Barras.pedaco(area, 0.0, 1.0), cor)
 
 
+## Um cristal de mana que se quebra em uma Falha: um clarão, e os cacos caem da barra.
+class Estouro extends Control:
+	const CACOS := 7
+	const QUEDA := 300.0
+
+	var cor := Color.WHITE
+	var espera := 0.0
+	var lugar: Callable
+	var _area: Rect2
+	var _quanto := 0.0
+	var _cacos := []  # [direção e força, giro, tamanho]
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = 1
+		visible = false
+		for i in CACOS:
+			var angulo := TAU * i / CACOS + randf_range(-0.35, 0.35)
+			_cacos.append([Vector2.from_angle(angulo) * randf_range(15, 50) + Vector2(0, -60), randf_range(-9, 9), randf_range(0.75, 1.25)])
+		var movimento := create_tween()
+		movimento.tween_interval(espera)
+		movimento.tween_callback(_comecar)
+		movimento.tween_method(_quebrar, 0.0, 1.0, Ritmo.ESTOURO)
+		movimento.tween_callback(queue_free)
+
+	func _comecar() -> void:
+		if not lugar.is_valid():
+			queue_free()
+			return
+		_area = lugar.call()
+		position = _area.get_center()
+		visible = true
+
+	func _quebrar(quanto: float) -> void:
+		_quanto = quanto
+		queue_redraw()
+
+	func _draw() -> void:
+		var clarao := 1.0 - _quanto / 0.3
+		if clarao > 0:
+			var luz := Rect2(-_area.size / 2, _area.size).grow(3 + 9 * (1.0 - clarao))
+			draw_colored_polygon(Barras.pedaco(luz, 0.0, 1.0), Color(Desenho.OSSO, clarao * 0.9))
+		var tempo := _quanto * Ritmo.ESTOURO
+		var raio := maxf(_area.size.y * 0.55, 6.0)
+		for caco in _cacos:
+			var centro: Vector2 = caco[0] * tempo + Vector2(0, QUEDA * tempo * tempo)
+			var pontos := PackedVector2Array()
+			for canto in [[0.0, 1.0], [2.3, 0.75], [4.2, 0.6]]:
+				pontos.append(centro + Vector2.from_angle(caco[1] * tempo + canto[0]) * raio * caco[2] * canto[1])
+			draw_colored_polygon(pontos, Color(cor.lightened(0.2), minf(1.0, (1.0 - _quanto) * 2.0)))
+
+
 ## Faixa com uma palavra grande e uma frase pequena embaixo.
 class Faixa extends Control:
 	signal virou  # o dado parou e mostrou o que aconteceu
@@ -527,16 +579,27 @@ func voar_cristal(cor: Color, sai: bool, espera: float, de: Callable, ate: Calla
 	cristal.cor = cor
 	cristal.sai = sai
 	cristal.espera = espera
-	var aqui := func(lugar: Callable) -> Rect2: return get_global_transform().affine_inverse() * (lugar.call() as Rect2)
-	cristal.de = aqui.bind(de)
-	cristal.ate = aqui.bind(ate)
+	cristal.de = _aqui.bind(de)
+	cristal.ate = _aqui.bind(ate)
 	add_child(cristal)
+
+
+func estourar_cristal(cor: Color, espera: float, lugar: Callable) -> void:
+	var estouro := Estouro.new()
+	estouro.cor = cor
+	estouro.espera = espera
+	estouro.lugar = _aqui.bind(lugar)
+	add_child(estouro)
+
+
+func _aqui(lugar: Callable) -> Rect2:
+	return get_global_transform().affine_inverse() * (lugar.call() as Rect2)
 
 
 ## Os de uma cena que já passou.
 func tirar_cristais() -> void:
 	for filho in get_children():
-		if filho is Cristal:
+		if filho is Cristal or filho is Estouro:
 			remove_child(filho)
 			filho.queue_free()
 

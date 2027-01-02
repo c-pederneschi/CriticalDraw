@@ -45,8 +45,8 @@ static func cristais_do_gasto(quanto: int) -> int:
 
 ## Com "antes", as barras andam do valor antigo até o novo. Cada coisa muda na hora em que acontece:
 ## a energia gasta sai primeiro, sem esperar o dado; depois vem o que o dado mudou; a roxa e o prêmio têm os próprios dados.
-## "quando" tem os segundos de "dado", "roxa" e "premio", o "gasto" e se os cristais "voam" ao ganhar energia.
-## Devolve os cristais que voam, para a tela desenhar: {sai, lugar, roxo, espera}.
+## "quando" tem os segundos de "dado", "roxa" e "premio", o "gasto" se os cristais "voam" ao ganhar energia e se eles
+## "estouram" ao perder. Devolve o que a tela desenha por cima: {faz, lugar, roxo, espera}; "faz" é "sai", "chega" ou "estoura".
 func mostrar(novos: Array, antes: Array = [], quando := {}) -> Array:
 	if movimento != null:
 		movimento.kill()
@@ -65,7 +65,7 @@ func mostrar(novos: Array, antes: Array = [], quando := {}) -> Array:
 		var total := cristais_do_gasto(quanto_gastou)
 		var roxos := ceili((antes[3] - agora[3]) * CRISTAIS - 0.001)
 		for k in total:
-			voos.append({"sai": true, "lugar": mini(k, CRISTAIS - 1), "roxo": k < roxos, "espera": k * Ritmo.ENTRE_CRISTAIS})
+			voos.append({"faz": "sai", "lugar": mini(k, CRISTAIS - 1), "roxo": k < roxos, "espera": k * Ritmo.ENTRE_CRISTAIS})
 		# Os do começo saem, e os outros andam para trás até ocupar o lugar deles.
 		livre = Ritmo.voo(total)
 		movimento.tween_method(_deslizar.bind([(antes[1] - agora[1]) * CRISTAIS, (antes[3] - agora[3]) * CRISTAIS]), 1.0, 0.0, livre).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -89,6 +89,10 @@ func mostrar(novos: Array, antes: Array = [], quando := {}) -> Array:
 		if not chegam.is_empty():  # a barra enche à medida que eles pousam
 			comeca += Ritmo.VOO
 			dura = 0.2 + chegam.size() * Ritmo.ENTRE_CRISTAIS
+		var estouram := _que_estouram(agora, depois, tempo) if quando.get("estouram", false) else []
+		if not estouram.is_empty():
+			voos.append_array(estouram)
+			dura = estouram.size() * Ritmo.ENTRE_ESTOUROS
 		_andar(agora, depois, comeca - livre, dura)
 		livre = maxf(comeca, livre) + dura * 1.8
 		agora = depois
@@ -100,8 +104,18 @@ func _que_chegam(antes: Array, depois: Array, tempo: float) -> Array:
 	var voos := []
 	for qual in [1, 3]:
 		for lugar in range(_completos(antes[qual]), _completos(depois[qual])):
-			voos.append({"sai": false, "lugar": lugar, "roxo": qual == 3, "espera": tempo + voos.size() * Ritmo.ENTRE_CRISTAIS})
+			voos.append({"faz": "chega", "lugar": lugar, "roxo": qual == 3, "espera": tempo + voos.size() * Ritmo.ENTRE_CRISTAIS})
 	return voos
+
+
+## Uma Falha: todo cristal com energia estoura, do último para o primeiro.
+func _que_estouram(antes: Array, depois: Array, tempo: float) -> Array:
+	var roxos := ceili(antes[3] * CRISTAIS - 0.001) if depois[3] < antes[3] else 0
+	var azuis := ceili(antes[1] * CRISTAIS - 0.001) if depois[1] < antes[1] else 0
+	var estouros := []
+	for lugar in range(maxi(roxos, azuis) - 1, -1, -1):
+		estouros.append({"faz": "estoura", "lugar": lugar, "roxo": lugar < roxos, "espera": tempo + estouros.size() * Ritmo.ENTRE_ESTOUROS})
+	return estouros
 
 
 static func _completos(valor: float) -> int:

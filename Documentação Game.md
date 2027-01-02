@@ -501,7 +501,7 @@ Estas palavras são iguais em todos os idiomas, menos Sucesso e Falha, que são 
 
 ### Ritmo das animações ✅ 🎮
 
-Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A mana gasta vem antes: os cristais voam da barra até a carta, os outros andam para trás, e só então a carta vai para a mesa. Na resposta, é igual, e o aviso aparece quando a carta chega. Quando um dado dá mana, cada cristal que se completa voa do dado até a barra. A próxima jogada do computador espera tudo aparecer.
+Uma coisa de cada vez: a carta chega à mesa, depois vem o aviso ou o dado, e só então as barras mudam. A mana gasta vem antes: os cristais voam da barra até a carta, os outros andam para trás, e só então a carta vai para a mesa. Na resposta, é igual, e o aviso aparece quando a carta chega. Quando um dado dá mana, cada cristal que se completa voa do dado até a barra. Quando uma Falha tira a mana, os cristais estouram um a um, do último para o primeiro, e os cacos caem da barra; se o 1 tira só a roxa, só os roxos estouram. A próxima jogada do computador espera tudo aparecer.
 
 - Quem compra, leva dano, se cura ou ganha escudo ou mana mostra um número ao lado da própria placa, como "+2" ou "-8".
 - A barra que mudou acende, e o pedaço que entrou ou saiu fica claro por um instante.

@@ -846,11 +846,14 @@ func _encher(barras: Barras, jogador: int) -> void:
 	var rola := avisos.rola_mana(jogador)
 	var antes: Array = barras_antes[jogador] if jogador < barras_antes.size() else []
 	# Fora dos dados grandes, só o do começo da vez dá mana, e quem ganha é o jogador da vez.
-	var voos := barras.mostrar(Barras.ler(regras, jogador), antes, {"dado": avisos.espera_do_dado(), "roxa": avisos.espera_da_roxa(), "premio": premio, "gasto": avisos.gasto_de(jogador), "voam": rola or jogador == regras.vez})
+	var voos := barras.mostrar(Barras.ler(regras, jogador), antes, {"dado": avisos.espera_do_dado(), "roxa": avisos.espera_da_roxa(), "premio": premio, "gasto": avisos.gasto_de(jogador), "voam": rola or jogador == regras.vez, "estouram": avisos.perdeu_mana(jogador)})
 	for voo in voos:
 		var na_barra := barras.lugar_do_cristal.bind(voo.lugar)
 		var cor: Color = Desenho.ROXO if voo.roxo else Desenho.CORES[1].lightened(0.12)
-		if voo.sai:
+		if voo.faz == "estoura":
+			efeitos.estourar_cristal(cor, voo.espera, na_barra)
+			avisos.cena = maxf(avisos.cena, voo.espera + Ritmo.ESTOURO)
+		elif voo.faz == "sai":
 			efeitos.voar_cristal(cor, true, voo.espera, na_barra, func(): return get_global_transform() * carta_em)
 		else:
 			var do_dado := efeitos.lugar_do_dado.bind(voo.roxo) if rola else _lugar_do_dadinho.bind(jogador)

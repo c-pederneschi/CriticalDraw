@@ -185,6 +185,11 @@ func gasto_de(jogador: int) -> int:
 	return eventos.reduce(func(soma, e): return soma + e[2] if e[0] == "gasto" and e[1] == jogador else soma, 0)
 
 
+## Uma Falha tirou a mana deste jogador: a da carta azul, a do dado da vez ou a da roxa.
+func perdeu_mana(jogador: int) -> bool:
+	return eventos.any(func(e): return e[1] == jogador and (e[0] in ["esvaziou", "sem_roxa"] or e[0] == "energia" and e[3] == Numeros.FALHA))
+
+
 ## Um dado grande está dando mana a este jogador.
 func rola_mana(jogador: int) -> bool:
 	return eventos.any(func(e): return e[0] in ["energia", "roxa"] and e[1] == jogador)
