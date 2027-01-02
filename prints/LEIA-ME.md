@@ -197,6 +197,18 @@ Hoje o botão da conta está desligado, com "em breve". Estas telas mostram como
 | `111-tutorial-arena-mao-nova.png` | Aviso da mão nova, com a explicação | Tutoriais > Arena > Sem cartas |
 | `112-tutorial-arena-escolher-alvo.png` | Escolha do alvo entre dois adversários | Tutoriais > Arena > Eliminar todos |
 
+## Efeitos nos quadros
+
+| Arquivo | Tela | Como se chega nela |
+|---|---|---|
+| `137-efeito-golpe-no-ar.png` | A chama da carta vermelha no ar | Usar o efeito de uma vermelha |
+| `138-efeito-golpe-acerta.png` | A chama acertando o quadro | Logo depois |
+| `139-efeito-escudo.png` | A proteção da carta amarela | Usar o efeito de uma amarela em você |
+| `140-efeito-cura-em-outro.png` | As luzes da carta verde | Usar o efeito de uma verde em outro jogador |
+| `141-efeito-mana.png` | As luzes da carta azul | Jogar uma azul |
+| `142-efeito-mana-roxa.png` | As luzes da mana roxa | Tirar 20 em uma azul |
+| `143-efeito-golpe-um-adversario.png` | A chama com um adversário só | Usar uma vermelha contra 1 adversário |
+
 ## O que não está aqui
 
 A tela de carregamento, a página de privacidade e a câmera do leitor de QR Code são páginas do navegador, fora do jogo.

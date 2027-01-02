@@ -30,6 +30,7 @@ const Salas := preload("res://scripts/salas.gd")
 const Avisos := preload("res://scripts/avisos.gd")
 const Janelas := preload("res://scripts/janelas.gd")
 const Placas := preload("res://scripts/placas.gd")
+const Magias := preload("res://scripts/magias.gd")
 const Video := preload("res://scripts/video.gd")
 const HUMANO := 0
 const ALTO_DO_REGISTRO := 170.0  # 6 linhas
@@ -85,6 +86,7 @@ var nome_voce := Label.new()
 var barras_voce := Barras.new(39.0)
 var carta_em := Rect2()  # a carta que está sendo paga: os cristais voam até ela
 var efeitos := Efeitos.new()
+var magias := Magias.new(self)  # os efeitos das cartas nos quadros
 var gire := Label.new()
 var botao_passar := Button.new()
 var botao_menu := Button.new()
@@ -102,7 +104,7 @@ func _ready() -> void:
 	var retratos := Retratos.new()
 	retratos.pronta.connect(_mostrar_jogo, CONNECT_ONE_SHOT)
 	add_child(retratos)
-	for no in [dado, mesa, registro, info, placar, contagem, emblema, placa_voce, aviso, mao, botao_historico, botao_passar, botao_menu, placas, efeitos, som, revisao, gire, tela_cheia]:
+	for no in [dado, mesa, registro, info, placar, contagem, emblema, placa_voce, aviso, mao, botao_historico, botao_passar, botao_menu, placas, efeitos, magias, som, revisao, gire, tela_cheia]:
 		add_child(no)
 	for no in [mesa, placa_voce]:
 		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -326,6 +328,7 @@ func limpar_partida() -> void:
 	revisao.limpar()
 	avisos.limpar()
 	efeitos.limpar()
+	magias.limpar()
 	ultima_mostrada = null
 	vez_mostrada = -1
 	cor_mostrada = -1
@@ -605,6 +608,7 @@ func atualizar() -> void:
 	queue_redraw()
 	# De onde sai a carta jogada: do lugar dela na mão ou do painel do adversário.
 	var de_quem := maxi(vez_mostrada, 0)
+	avisos.quem_agiu = de_quem
 	for evento in avisos.eventos.filter(avisos.eh_reacao):
 		de_quem = evento[1]  # a carta do topo é a de quem respondeu, fora da vez
 	placas.size = size
@@ -641,6 +645,7 @@ func atualizar() -> void:
 	efeitos.meio = _centro().y - 7
 	if regras == null:
 		efeitos.limpar()
+		magias.limpar()
 		return
 	botao_passar.text = Idiomas.texto("COMPRAR_TOTAL", {"total": regras.acumulado}) if regras.acumulado > 0 else Idiomas.texto("PASSAR")
 	avisos.chegada = avisos.preparo + Ritmo.JOGAR if trocou else 0.0
@@ -857,7 +862,7 @@ func _encher(barras: Barras, jogador: int, com_voos := true) -> void:
 	var rola := avisos.rola_mana(jogador)
 	var antes: Array = barras_antes[jogador] if jogador < barras_antes.size() else []
 	# Fora dos dados grandes, só o do começo da vez dá mana, e quem ganha é o jogador da vez.
-	var voos := barras.mostrar(Barras.ler(regras, jogador), antes, {"dado": avisos.espera_do_dado(), "roxa": avisos.espera_da_roxa(), "premio": premio, "gasto": avisos.gasto_de(jogador), "voam": rola or jogador == regras.vez, "estouram": avisos.perdeu_mana(jogador)})
+	var voos := barras.mostrar(Barras.ler(regras, jogador), antes, {"dado": avisos.espera_do_dado() + avisos.tempo_do_golpe(jogador), "roxa": avisos.espera_da_roxa(), "premio": premio, "gasto": avisos.gasto_de(jogador), "voam": rola or jogador == regras.vez, "estouram": avisos.perdeu_mana(jogador)})
 	for voo in voos if com_voos else []:
 		var na_barra := barras.lugar_do_cristal.bind(voo.lugar)
 		var cor: Color = Desenho.ROXO if voo.roxo else Desenho.CORES[1].lightened(0.12)

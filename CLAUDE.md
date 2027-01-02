@@ -31,6 +31,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 - `scripts/video.gd`: tela cheia e tamanho da janela no programa de computador.
 - `scripts/placas.gd`: os quadros dos jogadores na partida: o de um adversário só, a lista da direita e a lista inteira.
 - `scripts/efeitos.gd`: avisos flutuantes e animações.
+- `scripts/magias.gd`: os efeitos das cartas nos quadros dos jogadores (golpe, proteção e luzes). Quem decide quando eles aparecem é `scripts/avisos.gd`.
 - `scripts/ritmo.gd`: velocidade das animações. Mude aqui para deixar o jogo mais calmo ou mais rápido.
 - `scripts/barras.gd`: as barras de vida, mana e escudo.
 - `scripts/historico.gd`: a lista inteira do que aconteceu na partida, aberta pelo botão "Histórico".
@@ -139,6 +140,7 @@ Jogo de cartas que mistura UNO com RPG, com combate parecido com Magic, só que 
 
 - Histórico: cada carta jogada tem um número e a cor dela, com os efeitos embaixo; a partida continua enquanto a lista está aberta; na tela, ficam as 3 últimas linhas; não aparece no tutorial. Quem cai recupera o que perdeu, até 250 linhas; se quem criou a sala fechar o jogo e voltar, vêm as últimas 100.
 - Ordem das vezes: nos tutoriais não há esse dado; os quadros da mesa deslizam para a ordem sorteada; o aviso "Ordem" diz quem começa; o histórico mostra o número e a posição de cada um; o 20 e o 1 são só números; se o desempate também empatar, rola outro escondido; um bot que chega depois joga por último, e um que ocupa o lugar de outro fica com a posição dele.
+- Efeitos nos quadros, em todos os modos com vida, quando o dado para: na vermelha, uma chama voa do quadro de quem atacou até o do alvo, que pisca e balança, e só então a vida desce; na amarela, uma proteção se fecha em volta; na verde, na azul e na mana roxa, a borda acende e luzinhas sobem, mais fracas no dado da vez. Com Reverse, a chama volta de quem respondeu. Na Falha da vermelha não há chama: quem jogou se machuca. Uma arena com bonequinhos no lugar do dado foi testada, e o autor preferiu o dado.
 - Lista dos jogadores: você também aparece nela; segurar o botão ou os quadros mostra todos só enquanto segura, e um toque curto deixa aberta até outro toque; quem é atingido e não está entre os três aparece embaixo do botão por um momento; abre sozinha enquanto os dados da ordem rolam. Na Sobrevivência, a lista vale até com um bot só. A tela de mesa mostra todos em cima. No navegador não há tamanho de janela, só tela cheia.
 - A palavra do aviso de 1 carta: Last Card.
 - Multijogador (protótipo): a sala começa em Critical, com 4 lugares e as duas opções ligadas; mudar as configurações desmarca o "Pronto" de todos; quem cria a sala é o juiz; a partida espera quem caiu quando chega a vez dessa pessoa; o computador ocupa os lugares vazios, o de quem sai de propósito e o de quem não volta em 5 minutos; se quem criou a sala sair ou não voltar, ela fecha; quem é eliminado assiste até o fim; o apelido tem até 12 letras, e um repetido ganha um número.

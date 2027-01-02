@@ -37,7 +37,7 @@ func _ready() -> void:
 	var testes := [
 		_testar_toques, _testar_coringa, _testar_teclado, _testar_compra_automatica, _testar_acumulo,
 		_testar_menu_e_voltar, _testar_tela_cheia, _testar_avisos, _testar_leque, _testar_dedo,
-		_mostrar_situacoes, _testar_idiomas_na_mesa, _testar_efeitos_critical, _testar_brilho, _testar_erros,
+		_mostrar_situacoes, _testar_idiomas_na_mesa, _testar_efeitos_critical, _testar_magias, _testar_brilho, _testar_erros,
 		_testar_gasto, _testar_cristais, _testar_voo, _testar_estouro, _testar_folha_nova,
 		_testar_dado_da_vez, _testar_sucesso_e_falha, _testar_respostas_critical, _testar_aviso_da_resposta, _testar_fim_critical,
 		_testar_idiomas_critical, _testar_barras, _testar_quadro_apagado, _testar_nomes, _testar_historico,
@@ -1158,6 +1158,42 @@ func _testar_cristais() -> void:
 		var pontos: PackedVector2Array = Barras.pedaco(lugar, partes[0], partes[1])
 		_conferir(not Geometry2D.triangulate_polygon(pontos).is_empty(), "o pedaço %s pode ser pintado" % [partes])
 		_conferir(Array(pontos).all(func(p): return p.x >= 10 + 20 * partes[0] - 0.01 and p.x <= 10 + 20 * partes[1] + 0.01 and p.y >= 4.99 and p.y <= 17.01), "o pedaço %s para no lugar certo" % [partes])
+
+
+## Os efeitos das cartas aparecem nos quadros, e somem sozinhos.
+func _testar_magias() -> void:
+	var ataque := _num(0, 7)
+	await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 3)
+	_conferir(tela.magias._quadro(0) == tela.placa_voce.get_rect() and tela.magias._quadro(1) == tela.placas.lugar_de(1), "cada efeito fica no quadro do jogador")
+	# Quem ataca: o da vez; com Reverse, quem respondeu; na Falha, ninguém.
+	tela.avisos.quem_agiu = 2
+	tela.avisos.eventos = [["dano", 1, 7, 10]]
+	_conferir(tela.avisos.atacante_de(1) == 2 and tela.avisos.tempo_do_golpe(1) == tela.Ritmo.GOLPE and tela.avisos.tempo_do_golpe(0) == 0.0, "o golpe sai de quem jogou")
+	tela.avisos.eventos = [["REVERSE", 1, 1, {}], ["dano", 2, 7, 10]]
+	_conferir(tela.avisos.atacante_de(2) == 1, "com Reverse, o golpe volta de quem respondeu")
+	tela.avisos.eventos = [["dano", 2, 7, 1]]
+	_conferir(tela.avisos.atacante_de(2) == -1 and tela.avisos.tempo_do_golpe(2) == 0.0, "na Falha, não há golpe")
+	tela.avisos.eventos = []
+	for numero in [[20, 1], [10, 1], [1, 0]]:
+		await _preparar_critical([ataque, _num(0, 1), _num(2, 2)], 3)
+		tela.regras.dado_fixo = numero[0]
+		tela.pausa = 30.0
+		tela.janelas._jogar_com_efeito(ataque, -1, 1, false)
+		await _quadros()
+		_conferir(tela.magias.get_child_count() == numero[1], "com %d no dado, há %d golpe" % numero)
+	tela.magias.limpar()
+	for jogador in 4:
+		tela.magias.atacar(jogador, (jogador + 1) % 4, Color.RED, 0.0)
+		tela.magias.proteger(jogador, Color.YELLOW, 0.0)
+		tela.magias.iluminar(jogador, Color.GREEN, 0.0, 1.5)
+	await _esperar(0.3)
+	_conferir(tela.magias.get_child_count() >= 16, "os efeitos aparecem")
+	await _esperar(3.2)
+	_conferir(tela.magias.get_child_count() == 0, "os efeitos somem da tela depois")
+	tela.magias.atacar(0, 1, Color.RED, 0.1)  # sair no meio de um golpe não dá erro
+	tela.abrir_menu()
+	await _esperar(0.7)
+	_conferir(tela.magias.get_child_count() == 0, "no menu, não sobra nenhum")
 
 
 ## Uma jogada pode gastar e ganhar mana de uma vez, e a barra mostra as duas coisas.

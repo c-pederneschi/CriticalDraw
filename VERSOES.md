@@ -12,7 +12,8 @@ As versões até a 0.13.1 foram numeradas depois, pelo histórico do Git.
 
 | Versão | Data | O que mudou | Commit |
 | :--- | :--- | :--- | :--- |
-| 0.30.0 | 02/01/2027 | Quadros novos, com o número de cartas à esquerda; com vários adversários, lista na direita com "Ver todos"; tela cheia e tamanho da janela nas configurações; a mesa não é mais tratada como jogador; o botão de voltar some quando a partida acabou | |
+| 0.31.0 | 02/01/2027 | Efeitos das cartas nos quadros dos jogadores: a chama do ataque, a proteção do escudo e as luzes da cura e da mana | |
+| 0.30.0 | 02/01/2027 | Quadros novos, com o número de cartas à esquerda; com vários adversários, lista na direita com "Ver todos"; tela cheia e tamanho da janela nas configurações; a mesa não é mais tratada como jogador; o botão de voltar some quando a partida acabou | `f248511` |
 | 0.29.0 | 02/01/2027 | Todos rolam um D20 no começo da partida para definir a ordem | `7c3f672` |
 | 0.28.0 | 02/01/2027 | Na Falha, os cristais de mana estouram | `6bfc438` |
 | 0.27.0 | 02/01/2027 | Os cristais de mana voam até a carta e do dado até a barra; os completos têm um brilho sutil | `2de324d` |

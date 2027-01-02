@@ -18,6 +18,7 @@ const EMBLEMAS_DO_DADO := {"dano": 0, "vida": 0, "energia": 1, "escudo": 3}  # o
 
 var tela: Tela
 var eventos: Array = []  # avisos grandes que ainda vão aparecer
+var quem_agiu := 0  # de quem era a vez antes desta cena: é quem ataca
 var reacao_em := 0.0  # quando aparece o aviso de uma resposta; o que ela causou vem depois
 var preparo := 0.0  # os cristais que pagam a carta voam até ela, e só depois ela sai
 var chegada := 0.0  # segundos até a carta jogada chegar à mesa; os avisos vêm depois
@@ -85,7 +86,10 @@ func mostrar_eventos() -> void:
 		if nome == "gasto":
 			continue  # quem mostra é a barra
 		if nome == "vez":
-			tela.efeitos.rolar_vez(evento[3], tela.lugar_do_saldo(jogador), tela.regras.roxa(jogador) > 0)
+			var com_roxa := tela.regras.roxa(jogador) > 0
+			tela.efeitos.rolar_vez(evento[3], tela.lugar_do_saldo(jogador), com_roxa)
+			if not com_roxa and evento[3] != Numeros.FALHA:
+				tela.magias.iluminar(jogador, Desenho.MANA, Ritmo.ROLAR_VEZ, 0.5)  # mais fraco: acontece em toda vez
 			continue
 		if nome == "ordem":
 			tela.efeitos.rolar_ordem(evento[3], tela.lugar_do_saldo(jogador), tela.placas.raio_do_dado(jogador))
@@ -132,7 +136,7 @@ func mostrar_eventos() -> void:
 			"KO":
 				detalhe = tela.frase("TOMBOU" if _pode_voltar(jogador) else "ELIMINADO", jogador)
 				cor = Desenho.CORES[0]
-				tela.efeitos.tremer(tela, espera_do_dado())
+				tela.efeitos.tremer(tela, espera_do_dado() + tempo_do_golpe(jogador))
 			"BLOCK", "REVERSE" when resposta:
 				detalhe = tela.frase("BLOQUEOU" if nome == "BLOCK" else "DEVOLVEU", jogador)
 				cor = Desenho.LUZ
@@ -150,9 +154,9 @@ func mostrar_eventos() -> void:
 		if nome == "REVERSE" and not resposta:
 			tela.dado.create_tween().tween_property(tela.dado, "giro", 0.0, 0.6).from(-PI * tela.regras.sentido).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if jogador >= 0 and not nome in ["DRAW", "COMBO", "+7", "ORDEM"] and not resposta:
-			_sacudir(jogador, espera_dos_dados() if nome in ["KO", "SKIP"] else chegada)
+			_sacudir(jogador, espera_dos_dados() + tempo_do_golpe(jogador) if nome in ["KO", "SKIP"] else chegada)
 		var titulo := "+%d" % evento[2] if nome in ["+2", "+7"] else _palavra(nome)  # em uma pilha, o total: +4, +6...
-		tela.efeitos.avisar(titulo, detalhe, cor, 0, maxf(espera_dos_dados(), chegada) if nome in ["KO", "SKIP"] else chegada)
+		tela.efeitos.avisar(titulo, detalhe, cor, 0, maxf(espera_dos_dados() + tempo_do_golpe(jogador), chegada) if nome in ["KO", "SKIP"] else chegada)
 	eventos.clear()
 
 
@@ -219,6 +223,23 @@ func espera_da_roxa() -> float:
 	return 0.0
 
 
+## De onde vem o golpe que este jogador levou, ou -1. Na Falha não há golpe: quem jogou se machuca sozinho.
+func atacante_de(alvo: int) -> int:
+	if not eventos.any(func(e): return e[0] == "dano" and e[1] == alvo and e[3] != Numeros.FALHA):
+		return -1
+	if alvo != quem_agiu:
+		return quem_agiu
+	for evento in eventos:  # um Reverse devolveu o efeito: o golpe vem de quem respondeu
+		if evento[0] == "REVERSE" and eh_reacao(evento):
+			return evento[1]
+	return -1
+
+
+## O golpe leva um instante até acertar, e só então a vida desce.
+func tempo_do_golpe(jogador: int) -> float:
+	return Ritmo.GOLPE if atacante_de(jogador) >= 0 else 0.0
+
+
 ## Até o último dado parar.
 func espera_dos_dados() -> float:
 	return maxf(espera_do_dado(), espera_da_roxa())
@@ -282,6 +303,7 @@ func _mostrar_dado_roxo(evento: Array) -> void:
 	var texto := "+" + str(d20) if veio else Idiomas.texto("DADO_FALHA")
 	tela.efeitos.avisar(texto, tela.frase(Regras.chave_do_dado(d20, "roxa"), jogador, {"total": d20}), Desenho.ROXO.darkened(0.15), d20, espera_do_dado() + Ritmo.ANTES_DA_ROXA, Desenho.ROXO.darkened(0.15) if veio else Desenho.ESTANHO.darkened(0.25), not veio)
 	if veio:
+		tela.magias.iluminar(jogador, Desenho.ROXO, espera_da_roxa(), 1.5)
 		tela.efeitos.contar("+" + str(d20), Desenho.ROXO, 1, tela.lugar_do_saldo(jogador), espera_da_roxa() + 0.1)
 
 
@@ -312,10 +334,20 @@ func _mostrar_dado(evento: Array) -> void:
 		saldo = "+"  # encheu a barra
 	elif d20 == Numeros.FALHA and tipo in ["escudo", "energia"]:
 		saldo = "-"  # perdeu tudo
+	var acerta := espera + tempo_do_golpe(jogador)
 	if saldo[0] == "-":
-		_sacudir(jogador, espera)
+		_sacudir(jogador, acerta)
+	match tipo:
+		"dano" when atacante_de(jogador) >= 0:
+			tela.magias.atacar(atacante_de(jogador), jogador, cor.lightened(0.1), espera)
+		"vida":
+			tela.magias.iluminar(jogador, cor.lightened(0.25), espera)
+		"energia" when d20 != Numeros.FALHA:
+			tela.magias.iluminar(jogador, Desenho.MANA, espera)
+		"escudo" when d20 != Numeros.FALHA:
+			tela.magias.proteger(jogador, Desenho.LUZ, espera)
 	tela.efeitos.avisar(texto, tela.frase(Regras.chave_do_dado(d20, tipo), jogador, {"total": total}), cor, d20, chegada, cor_do_aviso)
-	tela.efeitos.contar(saldo, cor, EMBLEMAS_DO_DADO[tipo], tela.lugar_do_saldo(jogador), espera)
+	tela.efeitos.contar(saldo, cor, EMBLEMAS_DO_DADO[tipo], tela.lugar_do_saldo(jogador), acerta)
 
 
 ## Segundos até a pessoa terminar de ver as duas cartas de uma reação, ou 0.

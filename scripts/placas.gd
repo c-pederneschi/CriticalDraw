@@ -327,7 +327,7 @@ func _apagar(quadro: Control, jogador: int) -> void:
 		quadro.modulate.a = 0.45
 	else:
 		var apagar := quadro.create_tween()
-		apagar.tween_interval(tela.avisos.espera_do_dado())
+		apagar.tween_interval(tela.avisos.espera_do_dado() + tela.avisos.tempo_do_golpe(jogador))
 		apagar.tween_property(quadro, "modulate:a", 0.45, 0.01)
 		apagar.tween_callback(func(): tela.apagados[jogador] = true)
 

@@ -1,6 +1,6 @@
 # CriticalDraw: documento do jogo
 
-**Versão do jogo:** 0.30.0
+**Versão do jogo:** 0.31.0
 **Última atualização:** 02/01/2027
 
 Como ler este documento:
@@ -511,6 +511,20 @@ As azuis de número, Block e Reverse ficam douradas: o efeito delas não é pago
 | FALHA | Critical: o dado tirou 1 |
 
 Estas palavras são iguais em todos os idiomas, menos Sucesso e Falha, que são traduzidas.
+
+### Efeitos nos quadros dos jogadores 🟡 🎮
+
+Em todos os modos com vida, com qualquer número de jogadores. Aparecem quando o dado para, no quadro de quem recebe o efeito:
+
+| Cor | O que aparece |
+|---|---|
+| Vermelha | Uma chama voa do quadro de quem atacou até o do alvo, que pisca e balança. Só então a vida desce. Com Reverse, ela volta de quem respondeu. Na Falha, não há chama: quem jogou se machuca. |
+| Amarela | Uma proteção amarela se fecha em volta |
+| Verde | A borda acende em verde, com luzinhas subindo |
+| Azul | O mesmo, em azul; mais fraco no dado da vez |
+| Mana roxa | O mesmo, em roxo e mais forte |
+
+Uma arena com bonequinhos no lugar do dado foi testada em 02/01/2027, e o dono do jogo preferiu manter o dado.
 
 ### Ritmo das animações ✅ 🎮
 

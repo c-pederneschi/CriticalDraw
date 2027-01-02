@@ -48,6 +48,7 @@ func _ready() -> void:
 	await _partidas()
 	await _ondas()
 	await _mana_roxa()
+	await _magias()
 	await _janelas()
 	await _avisos()
 	await _fins()
@@ -620,6 +621,33 @@ func _dado(numero: int, vida := 26) -> void:
 		regras.dado_fixo = numero
 		regras.vida[1] = vida)
 	_jogar(regras.maos[0][0], -1, 1)
+
+
+## Os efeitos das cartas nos quadros dos jogadores.
+func _magias() -> void:
+	await _usar_magia(_num(0, 7), 12, 2)
+	await _foto("137-efeito-golpe-no-ar", Ritmo.GOLPE * 0.75)
+	await _foto("138-efeito-golpe-acerta", Ritmo.GOLPE * 0.25 + 0.15)
+	await _usar_magia(_num(3, 7), 12, 0)
+	await _foto("139-efeito-escudo", 0.7)
+	await _usar_magia(_num(2, 7), 12, 2)
+	await _foto("140-efeito-cura-em-outro", 0.9)
+	await _usar_magia(_num(1, 7), 12, -1)
+	await _foto("141-efeito-mana", 0.9)
+	await _usar_magia(_num(1, 7), 20, -1)
+	await _foto("142-efeito-mana-roxa", Ritmo.VIRADA + Ritmo.ANTES_DA_ROXA + Ritmo.ENTRAR + Ritmo.DADO + 0.9)
+	await _usar_magia(_num(0, 7), 12, 1, 1)
+	await _foto("143-efeito-golpe-um-adversario", Ritmo.GOLPE * 0.75)
+
+
+## Joga a carta com efeito e espera o dado parar.
+func _usar_magia(carta: Carta, numero: int, alvo: int, adversarios := 3) -> void:
+	await _pronta(adversarios, "critical", [carta, _num(3, 1), _num(2, 4), _carta(1, MAIS_DOIS), _carta(4, CORINGA)], func():
+		regras.descarte = [_num(carta.cor, 2), _num(carta.cor, 3)]
+		regras.cor_ativa = carta.cor
+		regras.dados_marcados = [numero, 13])
+	_jogar(carta, -1, alvo)
+	await _esperar(tela.avisos.preparo + Ritmo.JOGAR + Ritmo.ENTRAR + Ritmo.DADO)
 
 
 func _mana_roxa() -> void:

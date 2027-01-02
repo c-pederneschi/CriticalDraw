@@ -159,7 +159,8 @@ Nada muda para quem joga. Cada etapa tem o próprio envio, com todos os testes a
 - [x] Exportar em PNG tudo o que o jogo desenha, com um guia em `desenhos/`.
 - [ ] Desenhar as imagens novas.
 - [ ] Fazer o jogo usar as imagens de `desenhos/prontos/`.
-- [ ] Bonequinhos na tela (ideia do dono do jogo, para lembrar quando a melhora dos gráficos começar):
+- [x] Efeitos das 5 cores nos quadros dos jogadores.
+- [ ] Bonequinhos na tela (ideia do dono do jogo). Uma primeira versão, com arena no lugar do dado, não agradou: só voltar a isto se ele pedir.
   - Critical com alvo livre: na sua vez, aparecem todos os bonequinhos que você pode escolher. O escolhido vai para a sua frente.
   - Critical sem alvo livre: na sua vez, o bonequinho que você vai atacar já fica na sua frente.
   - Clássico: uma mesinha com os personagens jogando, com um gráfico um pouco melhor.
